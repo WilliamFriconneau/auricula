@@ -27,6 +27,13 @@ done
 echo "bundle structure OK"
 
 echo ""
+echo "== 3b. Check the bundle version matches the app version =="
+CODE_VERSION="$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' Sources/AuriculaApp/AppModel.swift)"
+PLIST_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+echo "code=$CODE_VERSION bundle=$PLIST_VERSION"
+[ -n "$CODE_VERSION" ] && [ "$CODE_VERSION" = "$PLIST_VERSION" ] || { echo "version mismatch" >&2; exit 1; }
+
+echo ""
 echo "== 4. Check the binary is universal (or at least runnable) =="
 file "$BIN" | grep -q "Mach-O" || { echo "binary is not Mach-O" >&2; exit 1; }
 file "$BIN"

@@ -41,8 +41,11 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
 }
 
 /// Scrolls its content, but takes the height of the content when it fits (up to `maxHeight`).
+enum PageHeight { static var unlimited = false }
+
 struct FitScroll<Content: View>: View {
-    static var maxHeight: CGFloat { 560 }
+    /// Maximum height of a page in the app. The renderer lifts it to show a whole page.
+    static var maxHeight: CGFloat { PageHeight.unlimited ? 4000 : 560 }
     @State private var measured: CGFloat = 0
     @ViewBuilder var content: () -> Content
 
@@ -179,7 +182,7 @@ private struct HeadphonesPage: View {
                     IconChip(symbol: out.symbol, kind: out.chipKind, size: Layout.headerChip)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
-                            Text(out.displayName).font(Fonts.font(13.5, .semibold)).lineLimit(1).truncationMode(.middle)
+                            NameText(name: out.displayName, size: 13.5, weight: .semibold).lineLimit(1).truncationMode(.middle)
                                 .help(out.displayName)
                             if current { Pill(text: Loc.t("Current output")) }
                         }

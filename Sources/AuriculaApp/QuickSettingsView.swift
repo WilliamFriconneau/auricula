@@ -34,8 +34,8 @@ public struct QuickSettingsView: View {
         return HStack(spacing: Layout.chipGap) {
             IconChip(symbol: model.activeSymbol, kind: model.activeChipKind, size: Layout.headerChip)
             VStack(alignment: .leading, spacing: 1) {
-                Text(name)
-                    .font(Fonts.font(14, .semibold)).lineLimit(1).truncationMode(.middle)
+                NameText(name: name, size: 14, weight: .semibold)
+                    .lineLimit(1).truncationMode(.middle)
                     .help(name)
                 Text(Loc.t("Current output")).font(Fonts.font(11.5)).foregroundColor(t.secondary)
             }
@@ -67,12 +67,17 @@ public struct QuickSettingsView: View {
         }
     }
 
-    /// One line: no limit on this output (the name is already in the header).
+    /// One line with a small icon: the lock for outputs that are never limited (speakers, screens),
+    /// a plain statement for an output that is simply not ticked.
     private var noLimitLine: some View {
-        HStack(spacing: 8) {
-            Text(Loc.t("No limit on this output")).font(Fonts.font(13)).lineLimit(1).minimumScaleFactor(0.85)
-            Spacer(minLength: 4)
-            Pill(text: Loc.t("No limit"))
+        let never = model.activeKnown.map { !$0.canBeHeadphone } ?? false
+        return HStack(spacing: 8) {
+            Image(systemName: never ? "lock.fill" : "speaker.wave.2")
+                .font(.system(size: 12, weight: .semibold)).foregroundColor(t.secondary)
+                .frame(width: 16)
+            Text(never ? Loc.t("Speakers: never limited") : Loc.t("No limit on this output"))
+                .font(Fonts.font(13)).lineLimit(1).minimumScaleFactor(0.85)
+            Spacer(minLength: 0)
         }
     }
 

@@ -27,7 +27,7 @@ struct EarbudsPage: View {
                 IconChip(symbol: "airpods", kind: .blue, size: Layout.headerChip)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(controller.deviceName ?? Loc.t("No earbuds detected")).font(Fonts.font(13.5, .semibold))
+                        NameText(name: controller.deviceName ?? Loc.t("No earbuds detected"), size: 13.5, weight: .semibold)
                             .lineLimit(1).truncationMode(.middle)
                         HelpButton(text: helpText)
                     }

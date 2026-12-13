@@ -26,6 +26,8 @@ public enum MenuRenderer {
     }
 
     private static func render<V: View>(_ view: V, to url: URL, dark: Bool) throws {
+        // A render shows the whole page, without the height limit used in the app.
+        PageHeight.unlimited = true
         let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         let host = NSHostingView(rootView: view.environment(\.colorScheme, dark ? .dark : .light))
         host.appearance = appearance

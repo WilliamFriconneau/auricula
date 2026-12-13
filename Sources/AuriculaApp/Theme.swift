@@ -110,6 +110,39 @@ struct Theme {
 
 // MARK: - Building blocks
 
+/// An output or device name. The project code "0xAF" is set in a monospaced face, so that the
+/// zero cannot be mistaken for the letter O in the proportional font.
+struct NameText: View {
+    let name: String
+    var size: CGFloat
+    var weight: Font.Weight = .regular
+    static let code = "0xAF"
+
+    var body: some View {
+        if name.contains(NameText.code) {
+            Text(attributed)
+        } else {
+            Text(name).font(Fonts.font(size, weight))
+        }
+    }
+
+    private var attributed: AttributedString {
+        var out = AttributedString()
+        let parts = name.components(separatedBy: NameText.code)
+        for (i, part) in parts.enumerated() {
+            var a = AttributedString(part)
+            a.font = Fonts.font(size, weight)
+            out += a
+            if i < parts.count - 1 {
+                var c = AttributedString(NameText.code)
+                c.font = .system(size: size, weight: weight, design: .monospaced)
+                out += c
+            }
+        }
+        return out
+    }
+}
+
 struct IconChip: View {
     @Environment(\.colorScheme) private var scheme
     let symbol: String

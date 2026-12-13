@@ -8,11 +8,13 @@ A small, free macOS menu bar app for headphones and earbuds.
 - **Headset microphone blocker.** Never uses the Bluetooth headset microphone, so
   Bluetooth audio stays in high quality instead of dropping to call mode.
 - **Quick settings in the menu bar, everything else in a Settings window** (tabs: Headphones,
-  Limiter, Microphone, Earbuds, About).
+  Limiter, Microphone, Earbuds, About). Only the outputs you tick as headphones are limited;
+  speakers and screens never are.
 - **Earbud controls** for AirReps (Airoha chip) earbuds and Nothing / CMF earbuds:
-  battery, firmware version, noise control, EQ preset, gestures, name.
+  battery, firmware version, and the settings in three groups (sound, controls, connection),
+  name.
 
-![Quick settings (render of the real view with demonstration data)](docs/menu-render.png)
+![Quick settings of a limited headphone (render of the real view with demonstration data)](docs/menu-render.png)
 
 Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later.
 Licence: GPL-3.0-or-later. Settings are stored only on your Mac.

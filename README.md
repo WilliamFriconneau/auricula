@@ -3,13 +3,16 @@
 A small, free macOS menu bar app for headphones and earbuds.
 
 - **Output limiter in dB.** Keeps the sound below a level you choose, per headphone.
+  You tell Auricula which outputs are headphones; speakers, screens and virtual
+  outputs are never limited, and a new Bluetooth output is not limited until you say so.
 - **Headset microphone blocker.** Never uses the Bluetooth headset microphone, so
   Bluetooth audio stays in high quality instead of dropping to call mode.
-- **Global settings with per-headphone overrides.**
+- **Quick settings in the menu bar, everything else in a Settings window** (tabs: Headphones,
+  Limiter, Microphone, Earbuds, About).
 - **Earbud controls** for AirReps (Airoha chip) earbuds and Nothing / CMF earbuds:
   battery, firmware version, noise control, EQ preset, gestures, name.
 
-![Auricula menu (render of the real view with demonstration data)](docs/menu-render.png)
+![Quick settings (render of the real view with demonstration data)](docs/menu-render.png)
 
 Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later.
 Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
@@ -19,7 +22,7 @@ Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
 The interface is in English and French. It follows the language of your Mac
 (System Settings > General > Language & Region, or the per-app language setting);
 any other language falls back to English.
-[French render of the menu](docs/menu-render-fr.png).
+[French render of the quick settings](docs/menu-render-fr.png).
 
 Translations live in `Sources/AuriculaApp/Resources/<language>.lproj/Localizable.strings`
 (the keys are the English strings) and `Resources/<language>.lproj/InfoPlist.strings`
@@ -109,3 +112,15 @@ range of RFC 7042 (`00-00-5E-00-53-xx`).
 ## Licence
 
 GPL-3.0-or-later. See `LICENSE` and `NOTICE.md`.
+
+## Fonts
+
+The interface uses [Geist](https://github.com/vercel/geist-font) (SIL Open Font License 1.1;
+licence next to the font files in `Sources/AuriculaApp/Resources/Fonts`). If the font cannot be
+loaded, the system font is used.
+
+## Checking the interface without hardware
+
+`scripts/render-ui.sh <folder>` renders the quick settings and the five Settings tabs, for two
+demonstration scenarios (earbuds, speakers), light and dark: 24 PNG files. They are renders of
+the real views with fictional data, not screen captures.

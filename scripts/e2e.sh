@@ -1,7 +1,7 @@
 #!/bin/sh
 # End-to-end smoke test for the packaged app. Runs on a Mac with Xcode command-line
 # tools. It builds the bundle, checks the signature and the localisation, renders the
-# four real views to PNG and verifies the bundle structure. No hardware is needed.
+# real views to PNG and verifies the bundle structure. No hardware is needed.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -24,6 +24,8 @@ for f in "Contents/MacOS/Auricula" "Contents/Info.plist" \
          "Contents/Resources/LICENSE" "Contents/Resources/fr.lproj" "Contents/Resources/en.lproj"; do
   if [ ! -e "$APP/$f" ]; then echo "missing: $f" >&2; exit 1; fi
 done
+find "$APP/Contents/Resources/Auricula_AuriculaApp.bundle" -name "Geist-Regular.ttf" | grep -q . || { echo "missing: embedded font" >&2; exit 1; }
+find "$APP/Contents/Resources/Auricula_AuriculaApp.bundle" -name "OFL-Geist.txt" | grep -q . || { echo "missing: font licence" >&2; exit 1; }
 echo "bundle structure OK"
 
 echo ""
@@ -39,7 +41,7 @@ file "$BIN" | grep -q "Mach-O" || { echo "binary is not Mach-O" >&2; exit 1; }
 file "$BIN"
 
 echo ""
-echo "== 5. Render the four real views and check they are valid PNGs =="
+echo "== 5. Render the real views (24 images) and check they are valid PNGs =="
 check_png() {
   path="$1"
   [ -s "$path" ] || { echo "render missing or empty: $path" >&2; exit 1; }
@@ -48,10 +50,12 @@ check_png() {
   [ "$sig" = "89504e470d0a1a0a" ] || { echo "not a PNG: $path" >&2; exit 1; }
   echo "  OK $path ($(wc -c < "$path" | tr -d ' ') bytes)"
 }
-for scene in menu settings speakers earbuds; do
-  "$BIN" --render-$scene "$TMP/$scene.png"
-  check_png "$TMP/$scene.png"
-  check_png "$TMP/$scene.dark.png"
+sh scripts/render-ui.sh "$TMP/ui" "$BIN"
+for scenario in earbuds speakers; do
+  for view in rapide casques limiteur micro ecouteurs apropos; do
+    check_png "$TMP/ui/$view-$scenario.png"
+    check_png "$TMP/ui/$view-$scenario.dark.png"
+  done
 done
 
 echo ""

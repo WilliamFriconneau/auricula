@@ -1,24 +1,28 @@
-## Shorter menu, real Settings window
+## New interface
 
-- The menu-bar view is now short: status, limiter on/off, the maximum-volume slider
-  with a risk badge, and two buttons (Settings…, Quit).
-- All the detailed settings moved to a real Settings window (⌘,): per-headphone scope,
-  limiter mode, calibration, microphone, and the earbuds controls.
+- **Quick settings** in the menu bar (Control Center style): the active output, the limiter
+  switch with its level (slider and Safe / Loud / Risky badge), the headset-microphone switch,
+  and a link to the Settings window (⌘,).
+- **Settings window** with tabs: Headphones, Limiter, Microphone, Earbuds, About.
+- New look: dark theme with cards, coloured icon chips and coral accents (light theme too),
+  and the Geist font (SIL OFL 1.1) bundled with its licence.
 
-## Limiter only acts on headphones
+## You choose the headphones
 
-- The limiter no longer acts on built-in speakers or HDMI/Display output. When the
-  output is not a headphone or earbuds, the menu shows "No headphone connected: no limit".
-- Bluetooth, Bluetooth LE and USB audio are treated as headphones; a built-in port is
-  checked by its name (a plugged-in headphone is detected, an empty jack is not).
+- The "All headphones / This headphone" choice is gone. The Headphones tab lists every output
+  Auricula has seen, each with a "This is a headphone" box and its own limit.
+- A new output is never limited until you tick it. For a new Bluetooth output the quick settings
+  ask once: "New output: is it a headphone?" (Yes / No, no system notification).
+- Speakers, screens (HDMI) and virtual outputs are never limited, even if ticked by mistake.
+  When the output is not a designated headphone, the quick settings say so with its real name.
+- Settings from earlier versions are migrated: a headphone that had its own settings becomes a
+  ticked output with those values; everything else starts from the defaults.
 
 ## Maximum volume in plain words
 
-- The slider is labelled "Headphone maximum volume" and shows the limit as a percentage
-  of the volume slider with the dB in parentheses (e.g. "60 % of volume (85 dB)").
-- A risk badge shows the category of the chosen maximum:
-  - **Safe** (≤ 85 dB), **Loud** (86–95 dB), **Risky** (> 95 dB).
-- Two limiter modes in the Settings window:
+- The limit is shown in dB with a risk badge: **Safe** (≤ 85 dB), **Loud** (86–95 dB),
+  **Risky** (> 95 dB). The detail is in "?" help buttons.
+- Two limiter modes (Limiter tab):
   - **Simple**: blocks the volume slider (no permission needed).
   - **Precise**: limits the sound itself (asks for the system-audio-recording permission).
 

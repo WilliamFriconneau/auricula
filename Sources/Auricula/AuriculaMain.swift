@@ -32,6 +32,45 @@ struct AuriculaEntry {
                 exit(1)
             }
         }
+        if let path = argument(after: "--render-settings") {
+            _ = NSApplication.shared
+            let base = URL(fileURLWithPath: path)
+            do {
+                try MenuRenderer.renderSettingsPNG(to: base, appearance: .aqua)
+                let dark = base.deletingPathExtension().appendingPathExtension("dark.png")
+                try MenuRenderer.renderSettingsPNG(to: dark, appearance: .darkAqua)
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
+                exit(1)
+            }
+        }
+        if let path = argument(after: "--render-speakers") {
+            _ = NSApplication.shared
+            let base = URL(fileURLWithPath: path)
+            do {
+                try MenuRenderer.renderSpeakersPNG(to: base, appearance: .aqua)
+                let dark = base.deletingPathExtension().appendingPathExtension("dark.png")
+                try MenuRenderer.renderSpeakersPNG(to: dark, appearance: .darkAqua)
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
+                exit(1)
+            }
+        }
+        if let path = argument(after: "--render-earbuds") {
+            _ = NSApplication.shared
+            let base = URL(fileURLWithPath: path)
+            do {
+                try MenuRenderer.renderEarbudsPNG(to: base, appearance: .aqua)
+                let dark = base.deletingPathExtension().appendingPathExtension("dark.png")
+                try MenuRenderer.renderEarbudsPNG(to: dark, appearance: .darkAqua)
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
+                exit(1)
+            }
+        }
         AuriculaApplication.main()
     }
 }
@@ -46,5 +85,9 @@ struct AuriculaApplication: App {
             Image(systemName: "headphones")
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView(model: model)
+        }
     }
 }

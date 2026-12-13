@@ -163,6 +163,34 @@ final class OutputDevicePolicyTests: XCTestCase {
     }
 }
 
+final class LimiterDisplayTests: XCTestCase {
+    func testVolumePercent() {
+        // 85 dB target, 100 dB calibration: volume cap at -15 dB → ~42 %.
+        let p85 = LimiterDisplay.volumePercent(targetDB: 85, calibratedMaxDB: 100)
+        XCTAssertEqual(p85, 42.17, accuracy: 0.5)
+        // 100 dB target, 100 dB calibration: full volume → 100 %.
+        XCTAssertEqual(LimiterDisplay.volumePercent(targetDB: 100, calibratedMaxDB: 100), 100, accuracy: 0.01)
+        // 60 dB target, 100 dB calibration: -40 dB → 10 %.
+        XCTAssertEqual(LimiterDisplay.volumePercent(targetDB: 60, calibratedMaxDB: 100), 10, accuracy: 0.01)
+        // Above calibration: clamped to 100 %.
+        XCTAssertEqual(LimiterDisplay.volumePercent(targetDB: 110, calibratedMaxDB: 100), 100, accuracy: 0.01)
+    }
+
+    func testRiskCategory() {
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 80), .safe)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 85), .safe)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 86), .loud)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 95), .loud)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 96), .risky)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 110), .risky)
+    }
+
+    func testThresholdsAreDocumented() {
+        XCTAssertEqual(RiskCategory.safeMaxDB, 85)
+        XCTAssertEqual(RiskCategory.loudMaxDB, 95)
+    }
+}
+
 final class HeadphoneDetectionTests: XCTestCase {
     func testDetectsAirRepsByService() {
         XCTAssertEqual(HeadphoneDetection.detect(name: "Some Buds", services: [HeadphoneDetection.airRepsService]), .airReps)

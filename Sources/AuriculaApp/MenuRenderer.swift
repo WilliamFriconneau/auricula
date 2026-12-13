@@ -2,15 +2,44 @@
 import AppKit
 import SwiftUI
 
-/// Renders the real menu view to a PNG file (used for documentation; it is a render, not a
-/// screen capture). Uses fixed demonstration data and touches no audio or Bluetooth device.
+/// Renders the real views to PNG files (used for documentation; they are renders, not
+/// screen captures). Uses fixed demonstration data and touches no audio or Bluetooth device.
 @MainActor
 public enum MenuRenderer {
+    /// Renders the short menu-bar view.
     public static func renderPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
         let model = AppModel.demo()
         let root = MenuView(model: model)
             .background(Color(nsColor: .windowBackgroundColor))
-        let host = NSHostingView(rootView: root)
+        try render(root, to: url, appearance: appearance)
+    }
+
+    /// Renders the Settings window.
+    public static func renderSettingsPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
+        let model = AppModel.demo()
+        let root = SettingsView(model: model)
+            .background(Color(nsColor: .windowBackgroundColor))
+        try render(root, to: url, appearance: appearance)
+    }
+
+    /// Renders the menu with a "speakers" demo (no headphone connected).
+    public static func renderSpeakersPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
+        let model = AppModel.demoSpeakers()
+        let root = MenuView(model: model)
+            .background(Color(nsColor: .windowBackgroundColor))
+        try render(root, to: url, appearance: appearance)
+    }
+
+    /// Renders the Settings window with a 0xAF earbuds demo (detected, menus active).
+    public static func renderEarbudsPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
+        let model = AppModel.demoEarbuds()
+        let root = SettingsView(model: model)
+            .background(Color(nsColor: .windowBackgroundColor))
+        try render(root, to: url, appearance: appearance)
+    }
+
+    private static func render<V: View>(_ view: V, to url: URL, appearance: NSAppearance.Name) throws {
+        let host = NSHostingView(rootView: view)
         host.appearance = NSAppearance(named: appearance)
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)

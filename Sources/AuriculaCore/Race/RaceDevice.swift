@@ -9,6 +9,15 @@ public struct RaceDeviceState: Equatable, Sendable {
     public var name: String?
     public var readOnlyReason: UserMessage?
 
+    public init(checkDevice: CheckDeviceInfo? = nil, settings: YFYSettingsSnapshot? = nil,
+                firmwareVersion: String? = nil, name: String? = nil, readOnlyReason: UserMessage? = nil) {
+        self.checkDevice = checkDevice
+        self.settings = settings
+        self.firmwareVersion = firmwareVersion
+        self.name = name
+        self.readOnlyReason = readOnlyReason
+    }
+
     public var battery: RaceBattery? { checkDevice?.battery }
 
     /// Raw answers as hex, to help add a model to the catalogue. Contains no address.

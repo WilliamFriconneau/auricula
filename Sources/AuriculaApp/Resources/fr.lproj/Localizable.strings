@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Keys are the English strings. Keep both files in step (checked by LocalizationTests). */
 
+"%@ %% of volume (%@ dB)" = "%@ %% du volume (%@ dB)";
 "%@ changed and confirmed." = "%@ : modifié et vérifié.";
-"%@ dB" = "%@ dB";
 "%@ failed (error %@)." = "Échec de %@ (erreur %@).";
+"At what level does your headphone sound at maximum volume? Leave the default if you do not know." = "À quel niveau sonne ton casque au volume maximum ? Laisse la valeur par défaut si tu ne sais pas.";
 "A name must be 1 to 32 bytes long." = "Un nom doit faire de 1 à 32 octets.";
 "ANC → Off → Transparency" = "Réduction de bruit → Désactivé → Transparence";
 "ANC ↔ Transparency" = "Réduction de bruit ↔ Transparence";
@@ -23,6 +24,7 @@
 "Bluetooth access is not allowed for Auricula." = "Auricula n'a pas l'autorisation d'utiliser le Bluetooth.";
 "Bluetooth is off or unavailable." = "Le Bluetooth est désactivé ou indisponible.";
 "Built-in microphone" = "Micro intégré";
+"Calibration" = "Étalonnage";
 "Calibration: full volume ≈ %@ dB" = "Étalonnage : volume maximal ≈ %@ dB";
 "Case" = "Boîtier";
 "Changed and confirmed." = "Modifié et vérifié.";
@@ -48,6 +50,7 @@
 "Game Mode" = "Mode Jeu";
 "Head Tracked" = "Tête suivie";
 "Headphone controls" = "Réglages des écouteurs";
+"Headphone maximum volume" = "Volume maximum du casque";
 "Hide popup" = "Masquer le popup";
 "In-Ear Detection" = "Détection du port";
 "In-ear detection" = "Détection du port";
@@ -58,15 +61,15 @@
 "iOS Connect Popup" = "Popup de connexion iOS";
 "Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode." = "Garde le son Bluetooth en haute qualité. Une app qui choisit elle-même le micro du casque peut quand même passer en mode appel.";
 "L" = "G";
-"Levels are estimates from your calibration; macOS cannot measure the sound at your ear." = "Les niveaux sont estimés à partir de votre étalonnage : macOS ne peut pas mesurer le son dans votre oreille.";
 "Limit output level" = "Limiter le niveau de sortie";
+"Limiter mode" = "Mode du limiteur";
 "Limiter off" = "Limiteur désactivé";
+"Loud" = "Fort";
 "Looking for a connected Airoha (AirReps) device…" = "Recherche d'un appareil Airoha (AirReps) connecté…";
 "Looking for a connected Nothing / CMF device…" = "Recherche d'un appareil Nothing / CMF connecté…";
 "Looking for connected earbuds…" = "Recherche d'écouteurs connectés…";
 "Low latency" = "Faible latence";
 "Malformed frame." = "Trame mal formée.";
-"Maximum" = "Maximum";
 "Meditation" = "Méditation";
 "Memory key %@ cannot be written." = "La clé mémoire %@ ne peut pas être écrite.";
 "Microphone" = "Micro";
@@ -97,10 +100,12 @@
 "Off → Transparency → Adaptive" = "Désactivé → Transparence → Adaptatif";
 "On" = "Activé";
 "Original" = "Original";
-"Output limiter" = "Limiteur de sortie";
 "Output: %@" = "Sortie : %@";
 "Own settings for this headphone." = "Réglages propres à ce casque.";
+"Per-headphone settings" = "Réglages par casque";
 "Play / Pause" = "Lecture / Pause";
+"Precise" = "Précis";
+"Precise: limits the sound itself (asks for audio access). The audio is analysed in real time and lowered when it would exceed the maximum." = "Précis : limite le son lui-même (demande l'accès audio). L'audio est analysé en temps réel et baissé quand il dépasserait le maximum.";
 "Pop" = "Pop";
 "Preset %@" = "Préréglage %@";
 "Previous Track" = "Morceau précédent";
@@ -116,15 +121,20 @@
 "Read-only" = "Lecture seule";
 "Read-only." = "Lecture seule.";
 "Rename" = "Renommer";
+"Risky" = "Risqué";
 "Rock" = "Rock";
+"Safe" = "Sûr";
 "Safe mode: nothing is changed." = "Mode sans échec : rien n'est modifié.";
 "Same as all headphones until you change something." = "Comme pour tous les casques, tant que vous ne changez rien.";
+"Settings…" = "Réglages…";
 "Setting %@ is not supported by this device." = "Le réglage %@ n'est pas pris en charge par cet appareil.";
 "Setting %@ must be read first: changes are blocked." = "Le réglage %@ doit d'abord être lu : les modifications sont bloquées.";
 "Settings for" = "Réglages pour";
 "Show popup" = "Afficher le popup";
 "Signal limiter active" = "Limiteur de signal actif";
 "Signal limiter unavailable (%@). Volume cap active." = "Limiteur de signal indisponible (%@). Plafond de volume actif.";
+"Simple" = "Simple";
+"Simple: blocks the volume slider (no permission needed). The system volume cannot go above the maximum, but a very loud app can still sound loud." = "Simple : bloque le curseur de volume (aucune autorisation). Le volume du système ne peut pas dépasser le maximum, mais une app très sonore peut quand même faire du bruit.";
 "Spatial Audio · Head Tracking" = "Audio spatial · Suivi de la tête";
 "Sub-command %@ is not allowed." = "La sous-commande %@ n'est pas autorisée.";
 "The control service was not found on the device." = "Le service de contrôle est introuvable sur l'appareil.";
@@ -163,7 +173,6 @@
 "Value out of range." = "Valeur hors limites.";
 "Voice Control" = "Commande vocale";
 "Volume cap active" = "Plafond de volume actif";
-"Volume cap only (no audio capture)" = "Plafond de volume seulement (sans capture audio)";
 "Wind Noise Reduction" = "Réduction du bruit du vent";
 "no sound received; is system audio recording allowed?" = "aucun son reçu ; l'enregistrement de l'audio du système est-il autorisé ?";
 "≈ %@ dB (estimate)" = "≈ %@ dB (estimation)";

@@ -71,6 +71,54 @@ public final class AppModel: ObservableObject {
         return m
     }
 
+    /// Demo with a built-in speaker output (no headphone connected).
+    public static func demoSpeakers() -> AppModel {
+        let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo.speakers") ?? .standard)
+        m.store = SettingsStore()
+        m.store.global.limiterEnabled = true
+        m.output = AudioDevice(id: 1, uid: "demo-speakers", name: "MacBook Pro Speakers",
+                               transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false)
+        m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                              transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
+        m.limiterMode = .off
+        return m
+    }
+
+    /// Demo with a 0xAF earbuds detected (menus active).
+    public static func demoEarbuds() -> AppModel {
+        let m = demo()
+        // Build a valid CHECK_DEVICE payload for project 0xAF.
+        // flags1 = newProtocol | battery | gameMode | fiveTaps | wind = 0xBF.
+        let checkPayload: [UInt8] = [0x09, 0xAF, 0xBF, 0x00, 0x00, 0x15, 0x01, 0x00, 0x00, 80, 75, 90, 5]
+        guard let check = CheckDeviceInfo(payload: checkPayload) else { return m }
+        // Build a valid settings payload (0x0A).
+        var settingsRaw = [UInt8](repeating: 0xFF, count: 38)
+        settingsRaw[0] = 0x0A
+        settingsRaw[1] = 1   // ear detection: on
+        settingsRaw[3] = 0   // popup: show
+        settingsRaw[4] = 1   // double tap L: play/pause
+        settingsRaw[5] = 1   // double tap R: play/pause
+        settingsRaw[6] = 1   // long press L: ANC ↔ Trans
+        settingsRaw[7] = 1   // long press R: ANC ↔ Trans
+        settingsRaw[8] = 1   // ANC scene: traffic
+        settingsRaw[9] = 2   // ANC mode: on
+        settingsRaw[10] = 0x30 // EQ: 3 presets, preset 0
+        settingsRaw[11] = 0  // game mode: off
+        settingsRaw[14] = 1  // five tap L: toggle game
+        settingsRaw[15] = 1  // five tap R: toggle game
+        settingsRaw[16] = 1  // wind noise: on
+        settingsRaw[20] = 2  // head tracking: head-tracked
+        settingsRaw[36] = 1  // multipoint: on
+        guard let settings = YFYSettingsSnapshot(payload: settingsRaw) else { return m }
+        let state = RaceDeviceState(checkDevice: check, settings: settings,
+                                    firmwareVersion: "1.0.0", name: "Example Earbuds", readOnlyReason: nil)
+        m.headphones.race = state
+        m.headphones.raceReadOnly = false
+        m.headphones.deviceName = "Example Earbuds"
+        m.headphones.status = Loc.t("Read OK. Each change is read back to check it.")
+        return m
+    }
+
     var outputKey: DeviceKey? { output?.key }
     var hasOverride: Bool { outputKey.map(store.hasOverride) ?? false }
     var effective: AudioSettings { store.resolved(for: outputKey) }

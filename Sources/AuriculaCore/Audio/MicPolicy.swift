@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Minimal description of a Core Audio input device, for the microphone policy.
+public struct InputDeviceInfo: Equatable, Sendable {
+    public enum Transport: Equatable, Sendable { case builtIn, bluetooth, usb, virtual, other }
+    public var id: UInt32
+    public var uid: String
+    public var name: String
+    public var transport: Transport
+    public var isAlive: Bool
+
+    public init(id: UInt32, uid: String, name: String, transport: Transport, isAlive: Bool = true) {
+        self.id = id
+        self.uid = uid
+        self.name = name
+        self.transport = transport
+        self.isAlive = isAlive
+    }
+}
+
+/// Decides whether the default input must be moved off a Bluetooth headset microphone,
+/// and to which device. Original logic (no third-party code).
+public enum MicPolicy {
+    /// Returns the device to switch to, or nil to leave the default input alone.
+    public static func replacement(current: InputDeviceInfo?, inputs: [InputDeviceInfo],
+                                   settings: SettingsStore, preferredUID: String? = nil) -> InputDeviceInfo? {
+        guard let current, current.transport == .bluetooth else { return nil }
+        guard settings.resolved(for: DeviceKey(coreAudioUID: current.uid)).blockHeadsetMic else { return nil }
+        let candidates = inputs.filter { $0.isAlive && $0.transport != .bluetooth && $0.id != current.id }
+        if let preferredUID, let p = candidates.first(where: { $0.uid == preferredUID }) { return p }
+        // Built-in first, then wired (USB / other), virtual devices last.
+        let order: [InputDeviceInfo.Transport] = [.builtIn, .usb, .other, .virtual]
+        for t in order { if let d = candidates.first(where: { $0.transport == t }) { return d } }
+        return nil
+    }
+}

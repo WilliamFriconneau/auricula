@@ -75,17 +75,27 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
     public var declined: [DeviceKey] = []
+    /// Set by the migration from a version before 0.1.2 that had no per-device entry: those versions
+    /// treated every wireless headphone as a headphone, so the first one seen after the update keeps
+    /// that status. Cleared once used.
+    public var legacyHeadphone: LegacyHeadphoneAdoption?
 
     public init() {}
 
     public func output(_ key: DeviceKey) -> KnownOutput? { outputs.first { $0.key == key } }
 
-    /// Records an output that is present now. A new output is never a headphone until the user says so.
+    /// Records an output that is present now. A new output is never a headphone until the user says so,
+    /// except the first wireless headphone seen after a migration (see `legacyHeadphone`).
     public mutating func noteSeen(key: DeviceKey, name: String, kind: OutputTransport, now: Date = Date()) {
         if let i = outputs.firstIndex(where: { $0.key == key }) {
             outputs[i].name = name
             outputs[i].kind = kind
             outputs[i].lastSeen = now
+        } else if let adopt = legacyHeadphone, kind == .bluetooth || kind == .bluetoothLE,
+                  OutputDevicePolicy.shouldAct(name: name, transport: kind) {
+            outputs.append(KnownOutput(key: key, name: name, kind: kind, isHeadphone: true,
+                                       limiterEnabled: adopt.limiterEnabled, targetDB: adopt.targetDB, lastSeen: now))
+            legacyHeadphone = nil
         } else {
             outputs.append(KnownOutput(key: key, name: name, kind: kind, isHeadphone: false,
                                        limiterEnabled: false, targetDB: global.defaultTargetDB, lastSeen: now))
@@ -201,18 +211,35 @@ public struct LegacySettingsStore: Codable, Equatable, Sendable {
     public init() {}
 
     /// Keys that had an override become known outputs, marked as headphones, with their values.
-    /// Everything else starts from the defaults.
+    /// Without any override, the first wireless headphone seen afterwards is marked (see
+    /// `SettingsStore.legacyHeadphone`). Every other output starts unmarked.
     public func migrated(now: Date) -> SettingsStore {
         var s = SettingsStore()
         s.global.blockHeadsetMic = global.blockHeadsetMic
         s.global.calibratedMaxDB = global.calibratedMaxDB
         s.global.useVolumeCap = global.useVolumeCap
+        s.global.defaultTargetDB = min(max(global.targetDB, AudioSettings.targetRange.lowerBound),
+                                       AudioSettings.targetRange.upperBound)
         for (key, o) in overrides.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             let kind: OutputTransport = key.rawValue.hasPrefix("bt:") ? .bluetooth : .unknown
             s.outputs.append(KnownOutput(key: key, name: names[key] ?? "", kind: kind, isHeadphone: true,
                                          limiterEnabled: o.limiterEnabled ?? global.limiterEnabled,
                                          targetDB: o.targetDB ?? global.targetDB, lastSeen: now))
         }
+        if overrides.isEmpty {
+            s.legacyHeadphone = LegacyHeadphoneAdoption(limiterEnabled: global.limiterEnabled,
+                                                        targetDB: s.global.defaultTargetDB)
+        }
         return s
+    }
+}
+
+/// Limiter values given to the wireless headphone adopted after a migration.
+public struct LegacyHeadphoneAdoption: Codable, Equatable, Sendable {
+    public var limiterEnabled: Bool
+    public var targetDB: Double
+    public init(limiterEnabled: Bool, targetDB: Double) {
+        self.limiterEnabled = limiterEnabled
+        self.targetDB = targetDB
     }
 }

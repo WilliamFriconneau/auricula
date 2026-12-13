@@ -22,6 +22,11 @@ public struct InputDeviceInfo: Equatable, Sendable {
 /// Decides whether the default input must be moved off a Bluetooth headset microphone,
 /// and to which device. Original logic (no third-party code).
 public enum MicPolicy {
+    /// Whether a headset microphone (a live Bluetooth input) is present, i.e. whether blocking it can matter.
+    public static func headsetMicPresent(_ inputs: [InputDeviceInfo]) -> Bool {
+        inputs.contains { $0.isAlive && $0.transport == .bluetooth }
+    }
+
     /// Returns the device to switch to, or nil to leave the default input alone.
     public static func replacement(current: InputDeviceInfo?, inputs: [InputDeviceInfo],
                                    settings: SettingsStore, preferredUID: String? = nil) -> InputDeviceInfo? {

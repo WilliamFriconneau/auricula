@@ -326,9 +326,11 @@ private struct MicPage: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Toggle(isOn: model.binding(\.blockHeadsetMic)) {
                         RowTitle(symbol: "mic.slash", kind: .violet, title: Loc.t("Block headset microphone"),
-                                 help: Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode."))
+                                 help: Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode."),
+                                 subtitle: model.headsetMicPresent ? nil : Loc.t("No headset connected"))
                     }
                     .toggleStyle(CoralToggleStyle())
+                    .disabled(!model.headsetMicPresent)
                     Divider1()
                     HStack {
                         Text(Loc.t("Current input")).font(Fonts.font(12.5)).foregroundColor(t.secondary)

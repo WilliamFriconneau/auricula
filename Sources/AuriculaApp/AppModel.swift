@@ -18,6 +18,8 @@ public final class AppModel: ObservableObject {
     @Published var micMessage: String?
     @Published var limiterMode: LimiterMode = .off
     @Published var estimatedLevel: Double?
+    /// A headset microphone is present: the "Block headset microphone" switch can matter.
+    @Published var headsetMicPresent = false
     let headphones = HeadphoneController()
 
     private let live: Bool
@@ -87,6 +89,7 @@ public final class AppModel: ObservableObject {
         m.limiterMode = .signalLimiter
         m.estimatedLevel = 78
         m.micMessage = nil
+        m.headsetMicPresent = true
         return m
     }
 
@@ -199,6 +202,8 @@ public final class AppModel: ObservableObject {
             updated.noteSeen(key: d.key, name: d.name, kind: OutputTransport(rawValue: d.transport), now: now)
         }
         if updated != store { store = updated }
+        let headset = MicPolicy.headsetMicPresent(all.filter(\.hasInput).map(\.inputInfo))
+        if headset != headsetMicPresent { headsetMicPresent = headset }
         if live { applySettings() }
     }
 

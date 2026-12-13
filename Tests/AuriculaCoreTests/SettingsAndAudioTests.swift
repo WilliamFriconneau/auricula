@@ -180,7 +180,9 @@ final class SettingsTests: XCTestCase {
         XCTAssertFalse(s.global.blockHeadsetMic)
         XCTAssertEqual(s.global.calibratedMaxDB, 105)
         XCTAssertTrue(s.global.useVolumeCap)
-        XCTAssertEqual(s.global.defaultTargetDB, 85)
+        XCTAssertEqual(s.global.defaultTargetDB, 88)
+        // Per-device entries existed: no wireless headphone is adopted later.
+        XCTAssertNil(s.legacyHeadphone)
         XCTAssertEqual(s.outputs.count, 2)
         let a = try XCTUnwrap(s.output(buds))
         XCTAssertTrue(a.isHeadphone)
@@ -197,8 +199,64 @@ final class SettingsTests: XCTestCase {
         XCTAssertNil(s.output(speakers))
         // The migrated store is stable once saved.
         XCTAssertEqual(SettingsStore.decoded(from: try s.encoded()), s)
-        // Empty legacy preferences give defaults.
-        XCTAssertEqual(SettingsStore.decoded(from: try JSONEncoder().encode(LegacySettingsStore())), SettingsStore())
+        // Empty legacy preferences give defaults, plus the pending wireless headphone adoption.
+        var empty = SettingsStore.decoded(from: try JSONEncoder().encode(LegacySettingsStore()))
+        XCTAssertEqual(empty.legacyHeadphone, LegacyHeadphoneAdoption(limiterEnabled: false, targetDB: 85))
+        empty.legacyHeadphone = nil
+        XCTAssertEqual(empty, SettingsStore())
+    }
+
+    /// Fictitious preferences in the exact shape written by 0.1.1 (global settings only, empty
+    /// override and name lists), then the outputs as they appear after the update.
+    func testMigrationOfGlobalOnlyPreferencesAdoptsTheFirstWirelessHeadphone() throws {
+        let stored = #"{"global":{"blockHeadsetMic":true,"calibratedMaxDB":102,"limiterEnabled":true,"targetDB":82,"useVolumeCap":true},"names":[],"overrides":[]}"#
+        var s = SettingsStore.decoded(from: Data(stored.utf8), now: Date(timeIntervalSince1970: 1_000))
+        XCTAssertEqual(s.schema, SettingsStore.currentSchema)
+        XCTAssertTrue(s.global.blockHeadsetMic)
+        XCTAssertEqual(s.global.calibratedMaxDB, 102)
+        XCTAssertTrue(s.global.useVolumeCap)
+        XCTAssertEqual(s.global.defaultTargetDB, 82)
+        XCTAssertTrue(s.outputs.isEmpty)
+        XCTAssertNotNil(s.legacyHeadphone)
+
+        // Saved, then read again at the next launch: the pending adoption survives.
+        s = SettingsStore.decoded(from: try s.encoded())
+        XCTAssertNotNil(s.legacyHeadphone)
+
+        // Speakers and a virtual device come first: never marked, and they do not use the adoption.
+        let virtualKey = DeviceKey(coreAudioUID: "PlaceholderVirtualDevice")
+        s.noteSeen(key: speakers, name: "Placeholder Speakers", kind: .builtIn)
+        s.noteSeen(key: virtualKey, name: "Placeholder Virtual", kind: .virtual)
+        XCTAssertFalse(s.output(speakers)!.isHeadphone)
+        XCTAssertFalse(s.output(virtualKey)!.isHeadphone)
+        XCTAssertNil(s.plan(for: speakers))
+        XCTAssertNotNil(s.legacyHeadphone)
+
+        // The earbuds: marked as a headphone with the 0.1.1 limiter values.
+        s.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        let a = try XCTUnwrap(s.output(buds))
+        XCTAssertTrue(a.isHeadphone)
+        XCTAssertTrue(a.limiterEnabled)
+        XCTAssertEqual(a.targetDB, 82)
+        XCTAssertEqual(s.plan(for: buds), LimiterPlan(targetDB: 82, calibratedMaxDB: 102, useVolumeCap: true))
+        XCTAssertNil(s.legacyHeadphone)
+
+        // Any later wireless output starts unmarked and gets the question.
+        s.noteSeen(key: other, name: "Placeholder Speaker", kind: .bluetooth)
+        XCTAssertFalse(s.output(other)!.isHeadphone)
+        XCTAssertTrue(s.needsQuestion(other))
+        XCTAssertNil(s.plan(for: other))
+        XCTAssertEqual(SettingsStore.decoded(from: try s.encoded()), s)
+    }
+
+    func testMigrationKeepsAnOffLimiterOff() {
+        let stored = #"{"global":{"blockHeadsetMic":false,"calibratedMaxDB":100,"limiterEnabled":false,"targetDB":85,"useVolumeCap":false},"names":[],"overrides":[]}"#
+        var s = SettingsStore.decoded(from: Data(stored.utf8))
+        XCTAssertFalse(s.global.blockHeadsetMic)
+        s.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        XCTAssertTrue(s.output(buds)!.isHeadphone)
+        XCTAssertFalse(s.output(buds)!.limiterEnabled)
+        XCTAssertNil(s.plan(for: buds))
     }
 }
 
@@ -267,6 +325,15 @@ final class MicPolicyTests: XCTestCase {
         XCTAssertEqual(MicPolicy.replacement(current: bt, inputs: [virt, usb, bt], settings: s), usb)
         XCTAssertEqual(MicPolicy.replacement(current: bt, inputs: [virt, usb, builtIn, bt], settings: s, preferredUID: "usb-placeholder"), usb)
         XCTAssertNil(MicPolicy.replacement(current: bt, inputs: [bt], settings: s))
+    }
+
+    func testHeadsetMicPresence() {
+        XCTAssertTrue(MicPolicy.headsetMicPresent([builtIn, bt]))
+        XCTAssertFalse(MicPolicy.headsetMicPresent([builtIn, usb, virt]))
+        XCTAssertFalse(MicPolicy.headsetMicPresent([]))
+        var gone = bt
+        gone.isAlive = false
+        XCTAssertFalse(MicPolicy.headsetMicPresent([builtIn, gone]))
     }
 
     func testLeavesNonBluetoothAndRespectsSetting() {

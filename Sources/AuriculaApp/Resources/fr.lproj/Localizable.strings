@@ -117,6 +117,7 @@
 "No connected Airoha device found." = "Aucun appareil Airoha connecté trouvé.";
 "No connected Nothing / CMF device found." = "Aucun appareil Nothing / CMF connecté trouvé.";
 "No earbuds detected" = "Aucun écouteur détecté";
+"No headset connected" = "Aucun casque branché";
 "No input device" = "Aucune entrée audio";
 "No limit on this output" = "Pas de limite sur cette sortie";
 "No output device" = "Aucune sortie audio";

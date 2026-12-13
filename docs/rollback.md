@@ -41,6 +41,31 @@ If the problem is small and a quick fix is possible, publish 0.1.3 on top of 0.1
 instead of rolling back. The 0.1.1 release stays available as the last known-good
 version before the 0.1.x series.
 
+## Going back to 0.1.1 on a Mac
+
+0.1.2 reads the 0.1.1 preferences (`settings.v1`) and saves its own in a new key
+(`settings.v2`); it never changes or deletes `settings.v1`. So 0.1.1 finds its settings again.
+
+Before installing 0.1.2, keep a copy of the preferences and of the 0.1.1 app, outside the
+repository:
+
+```sh
+mkdir -p ~/Backups/auricula-0.1.1 && cd ~/Backups/auricula-0.1.1
+defaults export dev.loculus.auricula preferences-0.1.1.plist
+gh release download v0.1.1 -R WilliamFriconneau/auricula -O Auricula-0.1.1.zip
+shasum -a 256 Auricula-0.1.1.zip   # compare with the digest shown on the 0.1.1 release
+```
+
+To go back:
+
+```sh
+osascript -e 'quit app "Auricula"'
+cd ~/Backups/auricula-0.1.1
+rm -rf /Applications/Auricula.app && ditto -x -k Auricula-0.1.1.zip /Applications/
+defaults import dev.loculus.auricula preferences-0.1.1.plist
+open /Applications/Auricula.app
+```
+
 ## What is NOT affected by a rollback
 
 - The `main` branch history: the 0.1.2 commits stay in the history. A rollback only
@@ -50,7 +75,10 @@ version before the 0.1.x series.
 
 ## Before publishing (checklist)
 
-- [ ] Real write test on 0xAF earbuds done (read, write, re-read).
+- [ ] The app was launched on a Mac: 0.1.1 preferences migrated, speakers not limited.
+- [ ] Preferences and the 0.1.1 app are saved (see above).
+- [ ] Real write test on 0xAF earbuds (read, write, re-read): not required for 0.1.2,
+      and the release notes do not claim it.
 - [ ] CI green on `main` (build, unit tests, E2E smoke test).
 - [ ] The 0.1.1 release is still available on GitHub (the rollback target).
 - [ ] `docs/release-notes-v0.1.2.md` is reviewed.

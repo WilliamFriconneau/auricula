@@ -115,9 +115,11 @@ public struct QuickSettingsView: View {
         Card {
             Toggle(isOn: model.binding(\.blockHeadsetMic)) {
                 RowTitle(symbol: "mic.slash", kind: .violet, title: Loc.t("Block headset microphone"),
-                         size: Layout.headerChip, weight: .medium, shrinks: true)
+                         size: Layout.headerChip, weight: .medium, shrinks: true,
+                         subtitle: model.headsetMicPresent ? nil : Loc.t("No headset connected"))
             }
             .toggleStyle(CoralToggleStyle())
+            .disabled(!model.headsetMicPresent)
         }
     }
 

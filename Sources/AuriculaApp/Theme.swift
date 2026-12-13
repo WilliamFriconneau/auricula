@@ -188,11 +188,21 @@ struct RowTitle: View {
     var weight: Font.Weight = .semibold
     /// Narrow places (quick settings): allow a slight shrink instead of truncating.
     var shrinks = false
+    /// Short state line under the title (for example why the row is unavailable).
+    var subtitle: String?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         HStack(spacing: Layout.chipGap) {
-            IconChip(symbol: symbol, kind: kind, size: size)
-            Text(title).font(Fonts.font(13.5, weight)).lineLimit(1).minimumScaleFactor(shrinks ? 0.85 : 1)
+            IconChip(symbol: symbol, kind: kind, size: size).opacity(enabled ? 1 : 0.5)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(Fonts.font(13.5, weight)).lineLimit(1).minimumScaleFactor(shrinks ? 0.85 : 1)
+                    .foregroundColor(enabled ? Theme(scheme).text : Theme(scheme).secondary)
+                if let subtitle {
+                    Text(subtitle).font(Fonts.font(11.5)).foregroundColor(Theme(scheme).secondary).lineLimit(1)
+                }
+            }
             if let help { HelpButton(text: help) }
         }
     }

@@ -62,7 +62,7 @@ final class LocalizationTests: XCTestCase {
             s.options.forEach { keys.insert($0.1) }
         }
         NothingANCMode.allCases.forEach { keys.insert($0.label) }
-        for p: UInt8 in [0x00, 0x91, 0x92] { RaceModelCatalog.sceneLabels(projectId: p).forEach { keys.insert($0) } }
+        for p: UInt8 in [0x00, 0x91, 0x92, 0xAF] { RaceModelCatalog.sceneLabels(projectId: p).forEach { keys.insert($0) } }
         for family in [NothingEQFamily.nothing, .cmf] {
             let model = NothingModel(base: "B000", name: "-", ancLevel: 0, hasInEar: false, eqFamily: family)
             model.eqPresets.forEach { keys.insert($0.1) }
@@ -71,7 +71,7 @@ final class LocalizationTests: XCTestCase {
             TransportError.timeout, TransportError.notConnected, TransportError.unexpectedAnswer,
             RaceGuardError.noCheckDevice, RaceGuardError.noValidSettingsRead,
             RaceGuardError.unknownModel(projectId: 1), RaceGuardError.unsupportedSetting(1),
-            RaceGuardError.capabilityMissing("The device does not report low latency."), RaceGuardError.valueOutOfRange,
+            RaceGuardError.capabilityMissing("The device does not report Game Mode."), RaceGuardError.valueOutOfRange,
             RaceGuardError.nameNotRead, RaceGuardError.invalidName,
             RacePolicyError.commandNotAllowed(1), RacePolicyError.subcommandNotAllowed(1),
             RacePolicyError.nvkeyNotWritable(1), RacePolicyError.malformed,

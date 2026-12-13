@@ -25,6 +25,57 @@ final class HeadphoneController: ObservableObject {
 
     var nothingWritable: Bool { nothing?.model != nil }
 
+    /// Automatically detects the connected earbuds (Airoha first, then Nothing) and reads them.
+    /// Called at launch and when the user asks to re-detect. Read-only: nothing is written.
+    func autoDetect() {
+        guard !busy else { return }
+        disconnect()
+        busy = true
+        status = Loc.t("Looking for connected earbuds…")
+        Task {
+            defer { busy = false }
+            // Try Airoha (AirReps) first.
+            let t = BLERaceTransport()
+            bleTransport = t
+            do {
+                let name = try await t.connect()
+                let dev = RaceDevice(transport: t)
+                raceDevice = dev
+                race = try await dev.readAll()
+                raceReadOnly = dev.isReadOnly
+                kind = .race
+                deviceName = name
+                status = dev.isReadOnly ? Loc.t(dev.state.readOnlyReason ?? "Read-only.") : Loc.t("Read OK. Each change is read back to check it.")
+                return
+            } catch {
+                // No Airoha device or read failed: try Nothing.
+                bleTransport = nil
+            }
+            // Try Nothing / CMF.
+            guard let device = NothingRFCOMMTransport.candidates().first else {
+                status = Loc.t("Unsupported earbuds.")
+                return
+            }
+            deviceName = device.name
+            let fastPair = await FastPairProbe.modelId(device: device)
+            let model = fastPair.flatMap(NothingCatalog.model(fastPairId:))
+            let rf = NothingRFCOMMTransport()
+            rfcomm = rf
+            do {
+                try await rf.open(device: device, service: NothingRFCOMMTransport.controlService)
+                let dev = NothingDevice(transport: rf, model: model)
+                dev.onUpdate = { [weak self] st in Task { @MainActor in self?.nothing = st } }
+                nothingDevice = dev
+                nothing = try await dev.readAll()
+                kind = .nothing
+                status = model.map { Loc.t("Read OK (%@).", $0.name) } ?? Loc.t("Model not recognised: read-only.")
+            } catch {
+                rfcomm = nil
+                status = Loc.t("Read failed: %@", Loc.describe(error))
+            }
+        }
+    }
+
     func readRace() {
         disconnect()
         busy = true

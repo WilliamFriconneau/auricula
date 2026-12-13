@@ -81,6 +81,11 @@ Nothing is sent to the earbuds until you press a **Read** button. Then:
   change is read back to confirm it. Unknown models are **read-only**; the "Copy raw
   answers" button copies the read answers (without any address) so support for a
   model can be added.
+
+  The RACE/YFY protocol handling and the setting labels follow the open-source
+  [AirReps Studio](https://github.com/airpodsreplicas/airreps-studio) project
+  (MIT licence), whose macOS bridge code is the reference for the CoreBluetooth GATT
+  transport used here.
 - **Nothing / CMF (classic Bluetooth, RFCOMM).** Reads battery, firmware, noise
   control, EQ preset, low latency and in-ear detection. Changes are allowed only for
   models identified through their Fast Pair id, and only after reading the same

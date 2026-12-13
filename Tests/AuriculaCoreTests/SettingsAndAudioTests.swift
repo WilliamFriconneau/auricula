@@ -122,3 +122,73 @@ final class MicPolicyTests: XCTestCase {
         XCTAssertNil(MicPolicy.replacement(current: bt, inputs: [builtIn, bt], settings: s))
     }
 }
+
+final class OutputDevicePolicyTests: XCTestCase {
+    func testBluetoothAndUSBAct() {
+        XCTAssertTrue(OutputDevicePolicy.shouldAct(name: "AirPods Pro", transport: .bluetooth))
+        XCTAssertTrue(OutputDevicePolicy.shouldAct(name: "Some Buds", transport: .bluetoothLE))
+        XCTAssertTrue(OutputDevicePolicy.shouldAct(name: "USB Headphones", transport: .usb))
+    }
+
+    func testDisplayAndSoftwareDoNotAct() {
+        XCTAssertFalse(OutputDevicePolicy.shouldAct(name: "Display Audio", transport: .display))
+        XCTAssertFalse(OutputDevicePolicy.shouldAct(name: "BlackHole", transport: .virtual))
+        XCTAssertFalse(OutputDevicePolicy.shouldAct(name: "Aggregate", transport: .aggregate))
+        XCTAssertFalse(OutputDevicePolicy.shouldAct(name: "Unknown", transport: .unknown))
+    }
+
+    func testBuiltInSpeakersDoNotAct() {
+        XCTAssertFalse(OutputDevicePolicy.shouldAct(name: "MacBook Pro Speakers", transport: .builtIn))
+        XCTAssertFalse(OutputDevicePolicy.shouldAct(name: "Haut-parleurs MacBook Pro", transport: .builtIn))
+    }
+
+    func testBuiltInJackActs() {
+        XCTAssertTrue(OutputDevicePolicy.shouldAct(name: "MacBook Pro Headphones", transport: .builtIn))
+        XCTAssertTrue(OutputDevicePolicy.shouldAct(name: "MacBook Pro Jack", transport: .builtIn))
+        XCTAssertTrue(OutputDevicePolicy.shouldAct(name: "Casque USB", transport: .builtIn))
+    }
+
+    func testBuiltInAmbiguousDoesNotAct() {
+        // When the name does not mention speakers or a headphone, do not act (safer).
+        XCTAssertFalse(OutputDevicePolicy.shouldAct(name: "MacBook Pro", transport: .builtIn))
+    }
+
+    func testRawTransportMapping() {
+        XCTAssertEqual(OutputTransport(rawValue: 1), .builtIn)
+        XCTAssertEqual(OutputTransport(rawValue: 2), .usb)
+        XCTAssertEqual(OutputTransport(rawValue: 5), .display)
+        XCTAssertEqual(OutputTransport(rawValue: 6), .bluetooth)
+        XCTAssertEqual(OutputTransport(rawValue: 10), .bluetoothLE)
+        XCTAssertEqual(OutputTransport(rawValue: 99), .unknown)
+    }
+}
+
+final class HeadphoneDetectionTests: XCTestCase {
+    func testDetectsAirRepsByService() {
+        XCTAssertEqual(HeadphoneDetection.detect(name: "Some Buds", services: [HeadphoneDetection.airRepsService]), .airReps)
+    }
+
+    func testDetectsNothingByService() {
+        XCTAssertEqual(HeadphoneDetection.detect(name: "Some Buds", services: [HeadphoneDetection.nothingService]), .nothing)
+    }
+
+    func testDetectsAirRepsByName() {
+        XCTAssertEqual(HeadphoneDetection.detect(name: "AirReps Pro", services: []), .airReps)
+        XCTAssertEqual(HeadphoneDetection.detect(name: "Airoha Buds", services: []), .airReps)
+    }
+
+    func testDetectsNothingByName() {
+        XCTAssertEqual(HeadphoneDetection.detect(name: "Nothing Ear", services: []), .nothing)
+        XCTAssertEqual(HeadphoneDetection.detect(name: "CMF Buds", services: []), .nothing)
+    }
+
+    func testUnknown() {
+        XCTAssertEqual(HeadphoneDetection.detect(name: "Some Buds", services: []), .unknown)
+        XCTAssertEqual(HeadphoneDetection.detect(name: "", services: []), .unknown)
+    }
+
+    func testServiceTakesPrecedenceOverName() {
+        // The service UUID is the most reliable signal.
+        XCTAssertEqual(HeadphoneDetection.detect(name: "Nothing Ear", services: [HeadphoneDetection.airRepsService]), .airReps)
+    }
+}

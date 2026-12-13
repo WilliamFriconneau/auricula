@@ -162,6 +162,12 @@ final class RaceGuardTests: XCTestCase {
         g.record(settings: snap)
         XCTAssertEqual(try g.authorize(.ancMode, value: 1), .legacy)
     }
+
+    func testProject0AFInCatalog() {
+        let model = RaceModelCatalog.known[0xAF]
+        XCTAssertNotNil(model)
+        XCTAssertEqual(model?.ancSceneLabels, ["Traffic", "Indoor", "Meditation"])
+    }
 }
 
 final class RaceDeviceTests: XCTestCase {
@@ -217,5 +223,41 @@ final class RaceDeviceTests: XCTestCase {
         XCTAssertEqual(fake.partnerName, "Test Buds")
         XCTAssertEqual(dev.state.name, "Test Buds")
         XCTAssertEqual(fake.sentWrites.count, 2)
+    }
+
+    func testProject0xAFIsKnownAndWritable() async throws {
+        let fake = FakeRaceDevice(projectId: 0xAF, flags1: 0x80 | 0x04 | 0x08 | 0x10 | 0x20)
+        var s = [UInt8](repeating: 0xFF, count: 38)
+        s[0] = 0x0A
+        s[1] = 1      // ear detection
+        s[3] = 0      // popup: show
+        s[4] = 1; s[5] = 1
+        s[6] = 1; s[7] = 1
+        s[8] = 1      // scene
+        s[9] = 2      // ANC on
+        s[10] = 0x30  // EQ
+        s[14] = 1     // five tap L
+        s[15] = 1     // five tap R
+        s[16] = 1     // wind noise
+        s[20] = 2     // head tracking: head-tracked
+        s[36] = 1     // multipoint: on
+        fake.settings = s
+        let dev = RaceDevice(transport: fake)
+        dev.settleDelay = 0
+        try await dev.readAll()
+        XCTAssertEqual(dev.state.checkDevice?.projectId, 0xAF)
+        XCTAssertFalse(dev.isReadOnly)
+        let snap = dev.state.settings!
+        XCTAssertTrue(snap.isSupported(YFYSetting.popup))
+        XCTAssertTrue(snap.isSupported(YFYSetting.windNoise))
+        XCTAssertTrue(snap.isSupported(YFYSetting.multipoint))
+        XCTAssertTrue(snap.isSupported(YFYSetting.headTracking))
+        XCTAssertTrue(snap.isSupported(YFYSetting.fiveTapLeft))
+        XCTAssertTrue(snap.isSupported(YFYSetting.fiveTapRight))
+        // Write the popup (hide it) and confirm the read-back.
+        try await dev.write(YFYSetting.popup, value: 1)
+        XCTAssertEqual(dev.state.settings?[3], 1)
+        let subs = fake.received.filter { $0.command == RaceCommand.vendor }.map { $0.payload[0] }
+        XCTAssertTrue(subs.contains(0x0F))
     }
 }

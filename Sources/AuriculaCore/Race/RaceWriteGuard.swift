@@ -17,6 +17,7 @@ public enum RaceModelCatalog {
     public static let known: [UInt8: KnownRaceModel] = [
         0x91: KnownRaceModel(projectId: 0x91, name: "YFY project 0x91", ancSceneLabels: yfyAltSceneLabels),
         0x92: KnownRaceModel(projectId: 0x92, name: "YFY project 0x92", ancSceneLabels: yfyAltSceneLabels),
+        0xAF: KnownRaceModel(projectId: 0xAF, name: "YFY project 0xAF", ancSceneLabels: ab1562SceneLabels),
     ]
 
     public static func model(projectId: UInt8) -> KnownRaceModel? { known[projectId] }
@@ -93,12 +94,23 @@ public struct RaceWriteGuard: Sendable {
         guard snapshot.isSupported(setting) else { throw RaceGuardError.unsupportedSetting(setting.rawValue) }
         switch setting {
         case .gameMode where !device.flags1.contains(.gameMode):
-            throw RaceGuardError.capabilityMissing("The device does not report low latency.")
+            throw RaceGuardError.capabilityMissing("The device does not report Game Mode.")
         case .earDetection where device.flags1.contains(.hidesEarDetection):
             throw RaceGuardError.capabilityMissing("The device does not report ear detection.")
+        case .fiveTapLeft where !device.flags1.contains(.fiveTaps),
+             .fiveTapRight where !device.flags1.contains(.fiveTaps):
+            throw RaceGuardError.capabilityMissing("The device does not report five taps.")
+        case .windNoise where !device.flags1.contains(.wind):
+            throw RaceGuardError.capabilityMissing("The device does not report wind noise reduction.")
         default: break
         }
         guard setting.allowedValues.contains(value) else { throw RaceGuardError.valueOutOfRange }
+        if setting == .headTracking {
+            // The Studio hides head tracking when the stored value is 0 or 0xFF.
+            guard let raw = snapshot[setting.rawValue], (1...3).contains(raw) else {
+                throw RaceGuardError.capabilityMissing("The device does not report head tracking.")
+            }
+        }
         if setting == .eqPreset {
             let count = YFYEqPreset(byte: snapshot[setting.rawValue] ?? 0).count
             guard Int(value) < count else { throw RaceGuardError.valueOutOfRange }

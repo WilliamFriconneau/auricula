@@ -30,8 +30,14 @@ public struct MenuView: View {
             Image(systemName: "headphones")
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "Auricula").font(.headline)
-                Text(model.output.map { Loc.t("Output: %@", $0.name) } ?? Loc.t("No output device"))
-                    .font(.caption).foregroundColor(.secondary).lineLimit(1)
+                if let out = model.output {
+                    Text(Loc.t("Output: %@", out.name)).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                    if !model.outputIsHeadphone {
+                        Text(Loc.t("No headphone connected: no limit")).font(.caption).foregroundColor(.orange)
+                    }
+                } else {
+                    Text(Loc.t("No output device")).font(.caption).foregroundColor(.secondary)
+                }
             }
             Spacer()
         }
@@ -119,11 +125,11 @@ struct HeadphoneSection: View {
         GroupBox {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Button(Loc.t("Read AirReps / Airoha")) { controller.readRace() }
-                    Button(Loc.t("Read Nothing / CMF")) { controller.readNothing() }
+                    Button(Loc.t("Re-detect")) { controller.autoDetect() }
+                        .controlSize(.small)
+                        .disabled(controller.busy)
+                    Spacer()
                 }
-                .controlSize(.small)
-                .disabled(controller.busy)
                 if let name = controller.deviceName { Text(name).font(.callout.bold()) }
                 if let race = controller.race { raceView(race) }
                 if let nothing = controller.nothing { nothingView(nothing) }
@@ -143,9 +149,13 @@ struct HeadphoneSection: View {
         if let fw = s.firmwareVersion { Text(Loc.t("Firmware %@", fw)).font(.caption) }
         if let settings = s.settings {
             ForEach([YFYSetting.ancMode, .ancScene, .eqPreset, .gameMode, .earDetection,
+                     .popup, .windNoise, .multipoint, .headTracking,
                      .doubleTapLeft, .doubleTapRight, .longPressLeft, .longPressRight,
-                     .tripleTapLeft, .tripleTapRight], id: \.rawValue) { setting in
-                if let raw = settings[setting.rawValue] { settingRow(setting, raw: raw, projectId: s.checkDevice?.projectId) }
+                     .tripleTapLeft, .tripleTapRight, .fiveTapLeft, .fiveTapRight], id: \.rawValue) { setting in
+                // Head tracking is hidden when the stored value is 0 (not supported by the device).
+                if let raw = settings[setting.rawValue], setting != .headTracking || (1...3).contains(raw) {
+                    settingRow(setting, raw: raw, projectId: s.checkDevice?.projectId)
+                }
             }
         }
         if !controller.raceReadOnly {

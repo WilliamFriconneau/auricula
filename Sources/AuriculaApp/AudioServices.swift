@@ -83,6 +83,10 @@ final class LimiterController {
         self.device = device
         self.settings = settings
         guard let device, device.hasOutput, settings.limiterEnabled else { stopAll(); report(); return }
+        // Only act on headphones and earbuds, not on built-in speakers or HDMI/Display.
+        guard OutputDevicePolicy.shouldAct(name: device.name, transport: OutputTransport(rawValue: device.transport)) else {
+            stopAll(); report(); return
+        }
 
         let wantSignal = !settings.useVolumeCap && LimiterController.signalLimiterAvailable
         if wantSignal {

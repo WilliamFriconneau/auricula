@@ -5,7 +5,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.1.1"
+    public static let version = "0.1.2"
 }
 
 @MainActor
@@ -52,6 +52,8 @@ public final class AppModel: ObservableObject {
             self?.estimatedLevel = level
         }
         applySettings()
+        // Automatically detect connected earbuds (read-only).
+        headphones.autoDetect()
     }
 
     /// Fixed demonstration data, used to render the menu. No system access.
@@ -72,6 +74,12 @@ public final class AppModel: ObservableObject {
     var outputKey: DeviceKey? { output?.key }
     var hasOverride: Bool { outputKey.map(store.hasOverride) ?? false }
     var effective: AudioSettings { store.resolved(for: outputKey) }
+
+    /// True when the current output is a headphone or earbuds (the limiter can act).
+    var outputIsHeadphone: Bool {
+        guard let output else { return false }
+        return OutputDevicePolicy.shouldAct(name: output.name, transport: OutputTransport(rawValue: output.transport))
+    }
 
     func refreshDevices() {
         let all = CA.devices()

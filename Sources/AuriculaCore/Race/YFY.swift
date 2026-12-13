@@ -91,8 +91,12 @@ public struct YFYSettingsSnapshot: Equatable, Sendable {
 }
 
 /// The settings Auricula exposes. Raw value = setting id (index in the 0x0A array).
+///
+/// Labels and value tables are the ones the MIT-licensed airreps-studio client uses for the
+/// YFY (TigerBuilder) projects, so the app shows the same names as the Studio (see NOTICE.md).
 public enum YFYSetting: UInt8, CaseIterable, Sendable {
     case earDetection = 1
+    case popup = 3
     case doubleTapLeft = 4
     case doubleTapRight = 5
     case longPressLeft = 6
@@ -103,17 +107,25 @@ public enum YFYSetting: UInt8, CaseIterable, Sendable {
     case gameMode = 11
     case tripleTapLeft = 12
     case tripleTapRight = 13
+    case fiveTapLeft = 14
+    case fiveTapRight = 15
+    case windNoise = 16
+    case headTracking = 20
+    case multipoint = 36
 
     /// Accepted values for writes.
     public var allowedValues: ClosedRange<UInt16> {
         switch self {
-        case .earDetection, .gameMode: return 0...1
+        case .earDetection, .gameMode, .windNoise, .popup: return 0...1
         case .doubleTapLeft, .doubleTapRight: return 0...4
         case .longPressLeft, .longPressRight: return 0...11
         case .ancScene: return 1...3
         case .ancMode: return 1...4
         case .eqPreset: return 0...15
         case .tripleTapLeft, .tripleTapRight: return 0...2
+        case .fiveTapLeft, .fiveTapRight: return 0...1
+        case .headTracking: return 1...3
+        case .multipoint: return 1...2
         }
     }
 
@@ -123,29 +135,40 @@ public enum YFYSetting: UInt8, CaseIterable, Sendable {
         case .ancMode: return [(1, "Off"), (2, "Noise cancelling"), (3, "Transparency"), (4, "Adaptive")]
         case .ancScene: return [(1, "Traffic"), (2, "Indoor"), (3, "Meditation")]
         case .doubleTapLeft, .doubleTapRight:
-            return [(0, "Voice control"), (1, "Play/Pause"), (2, "Next track"), (3, "Previous track"), (4, "Off")]
+            return [(0, "Voice Control"), (1, "Play / Pause"), (2, "Next Track"), (3, "Previous Track"), (4, "Off")]
         case .longPressLeft, .longPressRight:
-            return [(0, "Action 0"), (1, "Action 1"), (2, "Action 2"), (3, "Action 3"), (11, "Action 11")]
+            return [(0, "Off"), (1, "ANC ↔ Transparency"), (2, "ANC → Off → Transparency"),
+                    (3, "Off → Transparency → Adaptive"), (11, "Cycle all 4 modes")]
         case .tripleTapLeft, .tripleTapRight:
-            return [(0, "Off"), (1, "ANC / Transparency"), (2, "ANC / Off / Transparency")]
-        case .earDetection, .gameMode: return [(0, "Off"), (1, "On")]
+            return [(0, "Off"), (1, "ANC ↔ Transparency"), (2, "ANC → Off → Transparency")]
+        case .fiveTapLeft, .fiveTapRight: return [(0, "Off"), (1, "Toggle Game Mode")]
+        case .headTracking: return [(1, "Off"), (2, "Head Tracked"), (3, "Fixed")]
+        case .multipoint: return [(1, "On"), (2, "Off")]
+        case .popup: return [(0, "Show popup"), (1, "Hide popup")]
+        case .earDetection, .gameMode, .windNoise: return [(0, "Off"), (1, "On")]
         case .eqPreset: return []
         }
     }
 
     public var label: String {
         switch self {
-        case .earDetection: return "Ear detection"
-        case .doubleTapLeft: return "Double tap (L)"
-        case .doubleTapRight: return "Double tap (R)"
-        case .longPressLeft: return "Long press (L)"
-        case .longPressRight: return "Long press (R)"
+        case .earDetection: return "In-Ear Detection"
+        case .popup: return "iOS Connect Popup"
+        case .doubleTapLeft: return "Double-tap (L)"
+        case .doubleTapRight: return "Double-tap (R)"
+        case .longPressLeft: return "Press & hold (L)"
+        case .longPressRight: return "Press & hold (R)"
         case .ancScene: return "ANC scene"
-        case .ancMode: return "Noise control"
+        case .ancMode: return "Noise Control"
         case .eqPreset: return "EQ preset"
-        case .gameMode: return "Low latency"
-        case .tripleTapLeft: return "Triple tap (L)"
-        case .tripleTapRight: return "Triple tap (R)"
+        case .gameMode: return "Game Mode"
+        case .tripleTapLeft: return "Triple-tap (L)"
+        case .tripleTapRight: return "Triple-tap (R)"
+        case .fiveTapLeft: return "Five taps (L)"
+        case .fiveTapRight: return "Five taps (R)"
+        case .windNoise: return "Wind Noise Reduction"
+        case .headTracking: return "Spatial Audio · Head Tracking"
+        case .multipoint: return "Multipoint"
         }
     }
 }

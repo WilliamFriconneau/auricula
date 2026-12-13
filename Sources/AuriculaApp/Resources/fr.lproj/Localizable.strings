@@ -19,8 +19,8 @@
 "ANC low" = "Réduction de bruit faible";
 "ANC mid" = "Réduction de bruit moyenne";
 "ANC scene" = "Environnement de réduction de bruit";
-"ANC → Off → Transparency" = "Réduction de bruit → Désactivé → Transparence";
-"ANC ↔ Transparency" = "Réduction de bruit ↔ Transparence";
+"ANC → Off → Transparency" = "Réduction → Arrêt → Transparence";
+"ANC ↔ Transparency" = "Réduction ↔ Transparence";
 "Another request is in progress." = "Une autre demande est en cours.";
 "Balanced" = "Équilibré";
 "Battery" = "Batterie";

@@ -14,8 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unit tests
         run: swift test
-      - name: App bundle
-        run: ./scripts/build-app.sh
+      - name: App bundle + E2E smoke test
+        run: ./scripts/e2e.sh
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

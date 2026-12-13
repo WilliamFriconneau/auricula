@@ -19,5 +19,5 @@ jobs:
         run: swift build
       - name: Unit tests
         run: swift test
-      - name: App bundle
-        run: ./scripts/build-app.sh
+      - name: App bundle + E2E smoke test
+        run: ./scripts/e2e.sh

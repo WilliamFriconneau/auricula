@@ -56,6 +56,17 @@ public struct LimiterPlan: Equatable, Sendable {
     public var useVolumeCap: Bool
 }
 
+/// What the quick settings show for the current output.
+public enum OutputState: Equatable, Sendable {
+    case noOutput
+    /// Marked as a headphone: the limiter controls are shown.
+    case limited(KnownOutput)
+    /// Could be a headphone, not marked yet: "no limit" plus the "is it a headphone?" question.
+    case question(KnownOutput)
+    /// Never limited (speakers, displays, virtual) or refused by the user: "no limit" only.
+    case noLimit
+}
+
 public struct SettingsStore: Codable, Equatable, Sendable {
     public static let currentSchema = 2
 
@@ -91,7 +102,14 @@ public struct SettingsStore: Codable, Equatable, Sendable {
             outputs[i].limiterEnabled = true
         }
         outputs[i].isHeadphone = value
+        // Unticking is an answer too: the first-connection question is not asked again.
         declined.removeAll { $0 == key }
+        if !value { declined.append(key) }
+    }
+
+    /// Answer to the first-connection question: "yes" marks the output as a headphone, "no" remembers the refusal.
+    public mutating func answer(_ key: DeviceKey, isHeadphone: Bool) {
+        if isHeadphone { setHeadphone(key, true) } else if output(key) != nil { decline(key) }
     }
 
     public mutating func setLimiter(_ key: DeviceKey, _ value: Bool) {
@@ -111,6 +129,22 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public mutating func forget(_ key: DeviceKey) {
         outputs.removeAll { $0.key == key }
         declined.removeAll { $0 == key }
+    }
+
+    /// Whether the user can ask to forget this output: never the current output, nor one that is
+    /// always there (speakers, displays and other outputs that can never be a headphone).
+    public func canForget(_ key: DeviceKey, current: DeviceKey?) -> Bool {
+        guard let o = output(key), key != current else { return false }
+        return o.canBeHeadphone
+    }
+
+    /// What the quick settings show for the current output.
+    public func state(for key: DeviceKey?) -> OutputState {
+        guard let key else { return .noOutput }
+        guard let o = output(key) else { return .noLimit }
+        if o.isHeadphone && o.canBeHeadphone { return .limited(o) }
+        if needsQuestion(key) { return .question(o) }
+        return .noLimit
     }
 
     /// True when the first-connection question should be shown for this output.

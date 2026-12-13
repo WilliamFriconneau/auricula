@@ -1,9 +1,10 @@
 ## New interface
 
 - **Quick settings** in the menu bar (Control Center style): the active output, the limiter
-  switch with its level (slider and Safe / Loud / Risky badge), the headset-microphone switch,
+  switch with its level (slider and Moderate / High / Dangerous badge), the headset-microphone switch,
   and a link to the Settings window (⌘,).
-- **Settings window** with tabs: Headphones, Limiter, Microphone, Earbuds, About.
+- **Settings window** with tabs: Headphones, Limiter, Microphone, Earbuds, About. The Earbuds tab
+  groups the settings in three cards (Sound, Controls, Connection); two-state settings are switches.
 - New look: dark theme with cards, coloured icon chips and coral accents (light theme too),
   and the Geist font (SIL OFL 1.1) bundled with its licence.
 
@@ -12,7 +13,10 @@
 - The "All headphones / This headphone" choice is gone. The Headphones tab lists every output
   Auricula has seen, each with a "This is a headphone" box and its own limit.
 - A new output is never limited until you tick it. For a new Bluetooth output the quick settings
-  ask once: "New output: is it a headphone?" (Yes / No, no system notification).
+  ask once: "Is this a headphone?" (Yes / No, no system notification). No keeps the output
+  unlimited and the question is not asked again; you can still tick it in the Headphones tab.
+- An output you no longer use can be forgotten from the Headphones tab (trash button, with a
+  confirmation). The current output and the built-in speakers cannot be forgotten.
 - Speakers, screens (HDMI) and virtual outputs are never limited, even if ticked by mistake.
   When the output is not a designated headphone, the quick settings say so with its real name.
 - Settings from earlier versions are migrated: a headphone that had its own settings becomes a
@@ -20,8 +24,9 @@
 
 ## Maximum volume in plain words
 
-- The limit is shown in dB with a risk badge: **Safe** (≤ 85 dB), **Loud** (86–95 dB),
-  **Risky** (> 95 dB). The detail is in "?" help buttons.
+- The limit is shown in dB with a risk badge: **Moderate** (≤ 85 dB), **High** (86–95 dB),
+  **Dangerous** (> 95 dB). The detail, with the source of the 85 dB(A) threshold (directive
+  2003/10/EC), is in "?" help buttons.
 - Two limiter modes (Limiter tab):
   - **Simple**: blocks the volume slider (no permission needed).
   - **Precise**: limits the sound itself (asks for the system-audio-recording permission).

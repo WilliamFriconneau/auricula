@@ -41,7 +41,7 @@ file "$BIN" | grep -q "Mach-O" || { echo "binary is not Mach-O" >&2; exit 1; }
 file "$BIN"
 
 echo ""
-echo "== 5. Render the real views (24 images) and check they are valid PNGs =="
+echo "== 5. Render the real views (30 images) and check they are valid PNGs =="
 check_png() {
   path="$1"
   [ -s "$path" ] || { echo "render missing or empty: $path" >&2; exit 1; }
@@ -57,6 +57,13 @@ for scenario in earbuds speakers; do
     check_png "$TMP/ui/$view-$scenario.dark.png"
   done
 done
+
+for view in rapide casques; do
+  check_png "$TMP/ui/$view-newoutput.png"
+  check_png "$TMP/ui/$view-newoutput.dark.png"
+done
+check_png "$TMP/ui/rapide-earbuds.en.png"
+check_png "$TMP/ui/ecouteurs-earbuds.en.png"
 
 echo ""
 echo "== 6. Localisation probe (fr + en) =="

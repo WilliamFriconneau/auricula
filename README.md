@@ -122,5 +122,7 @@ loaded, the system font is used.
 ## Checking the interface without hardware
 
 `scripts/render-ui.sh <folder>` renders the quick settings and the five Settings tabs, for two
-demonstration scenarios (earbuds, speakers), light and dark: 24 PNG files. They are renders of
+demonstration scenarios (earbuds, speakers), light and dark, plus a "new output" scenario (quick
+settings and Headphones tab) and English renders of the quick settings and the Earbuds tab:
+30 PNG files. They are renders of
 the real views with fictional data, not screen captures.

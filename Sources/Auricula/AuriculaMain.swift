@@ -22,15 +22,16 @@ struct AuriculaEntry {
         if arguments.contains("--render-quick") || arguments.contains("--render-tab") {
             _ = NSApplication.shared
             let scenario = argument(after: "--scenario") ?? "earbuds"
+            let lightOnly = arguments.contains("--light-only")
             do {
                 if let path = argument(after: "--render-quick") {
-                    try MenuRenderer.renderQuick(to: URL(fileURLWithPath: path), scenario: scenario)
+                    try MenuRenderer.renderQuick(to: URL(fileURLWithPath: path), scenario: scenario, lightOnly: lightOnly)
                 } else if let name = argument(after: "--render-tab"),
                           let i = arguments.firstIndex(of: "--render-tab"), i + 2 < arguments.count,
                           let tab = SettingsTab(rawValue: name) {
-                    try MenuRenderer.renderTab(tab, to: URL(fileURLWithPath: arguments[i + 2]), scenario: scenario)
+                    try MenuRenderer.renderTab(tab, to: URL(fileURLWithPath: arguments[i + 2]), scenario: scenario, lightOnly: lightOnly)
                 } else {
-                    FileHandle.standardError.write(Data("usage: --render-tab casques|limiteur|micro|ecouteurs|apropos <png> --scenario earbuds|speakers\n".utf8))
+                    FileHandle.standardError.write(Data("usage: --render-tab casques|limiteur|micro|ecouteurs|apropos <png> --scenario earbuds|speakers|newoutput [--light-only]\n".utf8))
                     exit(2)
                 }
                 exit(0)

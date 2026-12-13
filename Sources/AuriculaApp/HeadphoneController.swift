@@ -12,7 +12,7 @@ final class HeadphoneController: ObservableObject {
 
     @Published var kind: Kind = .none
     @Published var busy = false
-    @Published var status = Loc.t("Not connected. Reading never changes the headphones.")
+    @Published var status = Loc.t("Not connected.")
     @Published var deviceName: String?
     @Published var race: RaceDeviceState?
     @Published var raceReadOnly = true
@@ -45,7 +45,7 @@ final class HeadphoneController: ObservableObject {
                 raceReadOnly = dev.isReadOnly
                 kind = .race
                 deviceName = name
-                status = dev.isReadOnly ? Loc.t(dev.state.readOnlyReason ?? "Read-only.") : Loc.t("Read OK. Each change is read back to check it.")
+                status = dev.isReadOnly ? Loc.t(dev.state.readOnlyReason ?? "Read-only.") : Loc.t("Connected.")
                 return
             } catch {
                 // No Airoha device or read failed: try Nothing.
@@ -91,7 +91,7 @@ final class HeadphoneController: ObservableObject {
                 race = try await dev.readAll()
                 raceReadOnly = dev.isReadOnly
                 kind = .race
-                status = dev.isReadOnly ? Loc.t(dev.state.readOnlyReason ?? "Read-only.") : Loc.t("Read OK. Each change is read back to check it.")
+                status = dev.isReadOnly ? Loc.t(dev.state.readOnlyReason ?? "Read-only.") : Loc.t("Connected.")
             } catch {
                 race = raceDevice?.state
                 status = Loc.t("Read failed: %@", Loc.describe(error))

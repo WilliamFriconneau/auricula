@@ -79,6 +79,75 @@ final class SettingsTests: XCTestCase {
         XCTAssertNil(store.output(other))
     }
 
+    // MARK: First-connection question, speakers, forgetting an output
+
+    func testQuestionYesTicksTheOutputAndStartsLimiting() {
+        var store = SettingsStore()
+        store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        guard case .question(let o) = store.state(for: buds) else { return XCTFail("expected the question") }
+        XCTAssertEqual(o.key, buds)
+        XCTAssertNil(store.plan(for: buds))
+        store.answer(buds, isHeadphone: true)
+        guard case .limited(let after) = store.state(for: buds) else { return XCTFail("expected limited") }
+        XCTAssertTrue(after.isHeadphone)
+        XCTAssertEqual(store.plan(for: buds)?.targetDB, store.global.defaultTargetDB)
+        XCTAssertFalse(store.needsQuestion(buds))
+    }
+
+    func testQuestionNoKeepsTheOutputUnlimitedAndIsNotAskedAgain() {
+        var store = SettingsStore()
+        store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        store.answer(buds, isHeadphone: false)
+        XCTAssertEqual(store.state(for: buds), .noLimit)
+        XCTAssertNil(store.plan(for: buds))
+        XCTAssertFalse(store.output(buds)!.isHeadphone)
+        // Seeing the output again does not bring the question back.
+        store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        XCTAssertEqual(store.state(for: buds), .noLimit)
+        // Unticking a headphone counts as an answer as well.
+        store.answer(buds, isHeadphone: true)
+        store.setHeadphone(buds, false)
+        XCTAssertEqual(store.state(for: buds), .noLimit)
+        // Answering for an unknown output changes nothing.
+        store.answer(other, isHeadphone: false)
+        XCTAssertTrue(store.declined.contains(buds) && !store.declined.contains(other))
+    }
+
+    func testSpeakersGetNoQuestionAndCannotBeTicked() {
+        var store = SettingsStore()
+        store.noteSeen(key: speakers, name: "MacBook Pro Speakers", kind: .builtIn)
+        XCTAssertFalse(store.output(speakers)!.canBeHeadphone)
+        XCTAssertEqual(store.state(for: speakers), .noLimit)
+        store.answer(speakers, isHeadphone: true)
+        XCTAssertEqual(store.state(for: speakers), .noLimit)
+        XCTAssertFalse(store.output(speakers)!.isHeadphone)
+        XCTAssertNil(store.plan(for: speakers))
+        XCTAssertEqual(store.state(for: nil), .noOutput)
+        XCTAssertEqual(store.state(for: other), .noLimit)
+    }
+
+    func testForgettingAnOutput() {
+        var store = SettingsStore()
+        store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        store.noteSeen(key: other, name: "Other Buds", kind: .bluetooth)
+        store.noteSeen(key: speakers, name: "MacBook Pro Speakers", kind: .builtIn)
+        store.setHeadphone(buds, true)
+        // Not the current output, not the speakers.
+        XCTAssertFalse(store.canForget(buds, current: buds))
+        XCTAssertTrue(store.canForget(buds, current: other))
+        XCTAssertFalse(store.canForget(speakers, current: other))
+        XCTAssertFalse(store.canForget(DeviceKey(rawValue: "uid:unknown"), current: nil))
+        store.decline(other)
+        store.forget(other)
+        XCTAssertNil(store.output(other))
+        XCTAssertFalse(store.declined.contains(other))
+        XCTAssertEqual(store.outputs.count, 2)
+        // Seen again, it comes back as a new output: not limited, question asked.
+        store.noteSeen(key: other, name: "Other Buds", kind: .bluetooth)
+        XCTAssertEqual(store.state(for: other), .question(store.output(other)!))
+        XCTAssertNil(store.plan(for: other))
+    }
+
     func testRoundTrip() throws {
         var store = SettingsStore()
         store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth, now: Date(timeIntervalSince1970: 1_000))

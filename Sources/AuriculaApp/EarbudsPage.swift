@@ -12,7 +12,7 @@ struct EarbudsPage: View {
     private var t: Theme { Theme(scheme) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Layout.cardSpacing) {
             detectionCard
             if let race = controller.race { raceCards(race) }
             if let nothing = controller.nothing { nothingCard(nothing) }
@@ -22,19 +22,21 @@ struct EarbudsPage: View {
     // MARK: Detection
 
     private var detectionCard: some View {
-        Card(padding: 12) {
-            HStack(spacing: 10) {
-                IconChip(symbol: "airpods", kind: .blue, size: 30)
+        Card {
+            HStack(spacing: Layout.chipGap) {
+                IconChip(symbol: "airpods", kind: .blue, size: Layout.headerChip)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(controller.deviceName ?? Loc.t("No earbuds detected")).font(Fonts.font(13.5, .semibold)).lineLimit(1)
-                    Text(controller.status).font(Fonts.font(11.5)).foregroundColor(t.secondary)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Text(controller.deviceName ?? Loc.t("No earbuds detected")).font(Fonts.font(13.5, .semibold))
+                            .lineLimit(1).truncationMode(.middle)
+                        HelpButton(text: helpText)
+                    }
+                    Text(statusLine).font(Fonts.font(11.5)).foregroundColor(t.secondary)
+                        .lineLimit(1).truncationMode(.tail)
                 }
                 Spacer(minLength: 8)
                 if controller.raceReadOnly && controller.race != nil || controller.nothing != nil && !controller.nothingWritable {
-                    Text(Loc.t("Read-only")).font(Fonts.font(11, .semibold)).foregroundColor(t.risk(.loud))
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(Capsule().fill(t.risk(.loud).opacity(0.16))).fixedSize()
+                    Pill(text: Loc.t("Read-only"), tint: t.risk(.loud))
                 }
                 Button(Loc.t("Re-detect")) { controller.autoDetect() }
                     .buttonStyle(PillButtonStyle(primary: true, small: true))
@@ -43,48 +45,69 @@ struct EarbudsPage: View {
         }
     }
 
-    // MARK: AirReps / Airoha (RACE)
+    private var helpText: String {
+        var text = Loc.t("A read never changes the earbuds. Each change is read back to check it.")
+        if let fw = controller.race?.firmwareVersion ?? controller.nothing?.firmware { text += "\n" + Loc.t("Firmware %@", fw) }
+        return text
+    }
 
-    @ViewBuilder private func raceCards(_ s: RaceDeviceState) -> some View {
-        if s.battery != nil || s.firmwareVersion != nil {
-            Card(padding: 12) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: "battery.75", kind: .green, size: 24)
-                    if let b = s.battery {
-                        Text(Loc.t("Battery  L %@  R %@  Case %@", pct(b.left?.percent), pct(b.right?.percent), pct(b.caseLevel?.percent)))
-                            .font(Fonts.font(12.5)).monospacedDigit().lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    if let fw = s.firmwareVersion {
-                        Text(Loc.t("Firmware %@", fw)).font(Fonts.font(12)).foregroundColor(t.secondary).lineLimit(1)
-                    }
-                }
+    private var statusLine: String {
+        if let race = controller.race, let line = batteryLine(race) { return line }
+        if let n = controller.nothing, !n.battery.isEmpty {
+            return n.battery.map { "\(partName($0)) \(pct($0.percent))" }.joined(separator: " · ")
+        }
+        return controller.status
+    }
+
+    private func group<C: View>(_ symbol: String, _ title: String, @ViewBuilder _ rows: @escaping () -> C) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                RowTitle(symbol: symbol, kind: .blue, title: title)
+                Divider1()
+                rows()
             }
         }
+    }
+
+    // MARK: AirReps / Airoha (RACE)
+
+    private static let soundSettings: [YFYSetting] = [.ancMode, .ancScene, .eqPreset, .gameMode, .windNoise, .headTracking]
+    private static let controlSettings: [YFYSetting] = [.doubleTapLeft, .doubleTapRight, .longPressLeft, .longPressRight,
+                                                        .tripleTapLeft, .tripleTapRight, .fiveTapLeft, .fiveTapRight]
+    private static let connectionSettings: [YFYSetting] = [.multipoint, .popup, .earDetection]
+
+    @ViewBuilder private func raceCards(_ s: RaceDeviceState) -> some View {
         if let settings = s.settings {
-            let shown = [YFYSetting.ancMode, .ancScene, .eqPreset, .gameMode, .earDetection,
-                         .popup, .windNoise, .multipoint, .headTracking,
-                         .doubleTapLeft, .doubleTapRight, .longPressLeft, .longPressRight,
-                         .tripleTapLeft, .tripleTapRight, .fiveTapLeft, .fiveTapRight]
-                .filter { setting in
+            let present: ([YFYSetting]) -> [YFYSetting] = { list in
+                list.filter { setting in
                     // Head tracking is hidden when the stored value is 0 (not supported by the device).
                     guard let raw = settings[setting.rawValue] else { return false }
                     return setting != .headTracking || (1...3).contains(raw)
                 }
-            Card(padding: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(shown, id: \.rawValue) { setting in
-                        if let raw = settings[setting.rawValue] {
-                            settingCell(setting, raw: raw, projectId: s.checkDevice?.projectId)
-                        }
-                    }
+            }
+            let sound = present(Self.soundSettings)
+            let controls = present(Self.controlSettings)
+            let connection = present(Self.connectionSettings)
+            if !sound.isEmpty {
+                group("speaker.wave.2", Loc.t("Sound")) {
+                    ForEach(sound, id: \.rawValue) { setting in settingRow(setting, settings: settings, projectId: s.checkDevice?.projectId) }
+                }
+            }
+            if !controls.isEmpty {
+                group("hand.tap", Loc.t("Controls")) {
+                    ForEach(controls, id: \.rawValue) { setting in settingRow(setting, settings: settings, projectId: s.checkDevice?.projectId) }
+                }
+            }
+            if !connection.isEmpty {
+                group("antenna.radiowaves.left.and.right", Loc.t("Connection")) {
+                    ForEach(connection, id: \.rawValue) { setting in settingRow(setting, settings: settings, projectId: s.checkDevice?.projectId) }
                 }
             }
         }
         if !controller.raceReadOnly {
-            Card(padding: 12) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: "pencil", kind: .amber, size: 24)
+            Card {
+                HStack(spacing: Layout.chipGap) {
+                    IconChip(symbol: "pencil", kind: .blue, size: Layout.rowChip)
                     TextField(Loc.t("New name"), text: $newName).textFieldStyle(.roundedBorder)
                     Button(Loc.t("Rename")) { controller.renameRace(newName) }
                         .buttonStyle(PillButtonStyle(primary: false, small: true))
@@ -100,8 +123,39 @@ struct EarbudsPage: View {
         }
     }
 
-    private func settingCell(_ setting: YFYSetting, raw: UInt8, projectId: UInt8?) -> some View {
+    private func batteryLine(_ s: RaceDeviceState) -> String? {
+        guard let b = s.battery else { return nil }
+        return Loc.t("Left %@ · Right %@ · Case %@", pct(b.left?.percent), pct(b.right?.percent), pct(b.caseLevel?.percent))
+    }
+
+    /// Two-state settings: (value when on, value when off).
+    private func switchValues(_ setting: YFYSetting) -> (on: UInt16, off: UInt16)? {
+        switch setting {
+        case .gameMode, .windNoise, .earDetection: return (1, 0)
+        case .popup: return (0, 1)
+        case .multipoint: return (1, 2)
+        default: return nil
+        }
+    }
+
+    private func settingRow(_ setting: YFYSetting, settings: YFYSettingsSnapshot, projectId: UInt8?) -> some View {
+        let raw = settings[setting.rawValue] ?? 0
         let value = setting == .eqPreset ? UInt16(raw & 0x0F) : UInt16(raw)
+        let locked = controller.raceReadOnly || controller.busy
+        return row(Loc.t(setting.label)) {
+            if let sw = switchValues(setting) {
+                Toggle("", isOn: Binding(get: { value == sw.on }, set: { controller.writeRace(setting, $0 ? sw.on : sw.off) }))
+                    .labelsHidden().toggleStyle(CoralToggleStyle())
+                    .disabled(locked)
+            } else {
+                MenuPicker(options: options(for: setting, raw: raw, value: value, projectId: projectId),
+                           selection: Binding(get: { value }, set: { controller.writeRace(setting, $0) }))
+                    .disabled(locked)
+            }
+        }
+    }
+
+    private func options(for setting: YFYSetting, raw: UInt8, value: UInt16, projectId: UInt8?) -> [(UInt16, String)] {
         var options = setting.options
         if setting == .ancScene, let p = projectId {
             options = RaceModelCatalog.sceneLabels(projectId: p).enumerated().map { (UInt16($0.offset + 1), $0.element) }
@@ -110,75 +164,62 @@ struct EarbudsPage: View {
             options = (0..<YFYEqPreset(byte: raw).count).map { (UInt16($0), Loc.t("Preset %@", String($0 + 1))) }
         }
         if !options.contains(where: { $0.0 == value }) { options.append((value, Loc.t("Value %@", String(value)))) }
-        return cell(Loc.t(setting.label)) {
-            Picker("", selection: Binding(get: { value }, set: { controller.writeRace(setting, $0) })) {
-                ForEach(options, id: \.0) { Text(Loc.t($0.1)).tag($0.0) }
-            }
-            .labelsHidden()
-            .disabled(controller.raceReadOnly || controller.busy)
-        }
+        return options.map { ($0.0, Loc.t($0.1)) }
     }
 
-    private func cell<C: View>(_ label: String, @ViewBuilder _ control: () -> C) -> some View {
+    private func row<C: View>(_ label: String, @ViewBuilder _ control: () -> C) -> some View {
         HStack(spacing: 12) {
-            Text(label).font(Fonts.font(12.5)).foregroundColor(t.text)
-                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(label).font(Fonts.font(12.5)).foregroundColor(t.text).lineLimit(1)
             Spacer(minLength: 8)
-            control().controlSize(.small).fixedSize()
+            control()
         }
+        .frame(minHeight: Layout.rowHeight)
     }
 
     // MARK: Nothing / CMF
 
     @ViewBuilder private func nothingCard(_ s: NothingDeviceState) -> some View {
-        if !s.battery.isEmpty || s.firmware != nil {
-            Card(padding: 12) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: "battery.75", kind: .green, size: 24)
-                    if !s.battery.isEmpty {
-                        Text(Loc.t("Battery  %@", s.battery.map { "\(partName($0)) \($0.percent) %" }.joined(separator: "  ")))
-                            .font(Fonts.font(12.5)).monospacedDigit().lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    if let fw = s.firmware { Text(Loc.t("Firmware %@", fw)).font(Fonts.font(12)).foregroundColor(t.secondary) }
-                }
-            }
-        }
         if let model = s.model {
-            Card(padding: 12) {
-                VStack(alignment: .leading, spacing: 8) {
+            let hasSound = !model.supportedANCModes.isEmpty || s.eqIndex != nil || s.lowLatency != nil
+            if hasSound {
+                group("speaker.wave.2", Loc.t("Sound")) {
                     if !model.supportedANCModes.isEmpty {
-                        cell(Loc.t("Noise control")) {
-                            Picker("", selection: Binding(get: { ancMode(s.anc) }, set: { m in
+                        row(Loc.t("Noise control")) {
+                            MenuPicker(options: model.supportedANCModes.map { ($0, Loc.t($0.label)) },
+                                       selection: Binding(get: { ancMode(s.anc) }, set: { m in
                                 controller.nothingAction { try await $0.setANC(m) }
-                            })) {
-                                ForEach(model.supportedANCModes, id: \.rawValue) { Text(Loc.t($0.label)).tag($0) }
-                            }.labelsHidden().disabled(controller.busy)
+                            })).disabled(controller.busy)
                         }
                     }
                     if let eq = s.eqIndex {
-                        cell(Loc.t("EQ")) {
-                            Picker("", selection: Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } })) {
-                                ForEach(model.eqPresets, id: \.0) { Text(Loc.t($0.1)).tag($0.0) }
-                                if !model.eqPresets.contains(where: { $0.0 == eq }) { Text(Loc.t("Custom")).tag(eq) }
-                            }.labelsHidden().disabled(controller.busy)
+                        row(Loc.t("EQ")) {
+                            MenuPicker(options: eqOptions(model, eq), selection: Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } }))
+                                .disabled(controller.busy)
                         }
                     }
                     if let ll = s.lowLatency {
-                        Toggle(isOn: Binding(get: { ll }, set: { v in controller.nothingAction { try await $0.setLowLatency(v) } })) {
-                            Text(Loc.t("Low latency")).font(Fonts.font(12.5))
+                        row(Loc.t("Low latency")) {
+                            Toggle("", isOn: Binding(get: { ll }, set: { v in controller.nothingAction { try await $0.setLowLatency(v) } }))
+                                .labelsHidden().toggleStyle(CoralToggleStyle()).disabled(controller.busy)
                         }
-                        .toggleStyle(CoralToggleStyle()).disabled(controller.busy)
                     }
-                    if let ie = s.inEar {
-                        Toggle(isOn: Binding(get: { ie }, set: { v in controller.nothingAction { try await $0.setInEar(v) } })) {
-                            Text(Loc.t("In-ear detection")).font(Fonts.font(12.5))
-                        }
-                        .toggleStyle(CoralToggleStyle()).disabled(controller.busy)
+                }
+            }
+            if let ie = s.inEar {
+                group("antenna.radiowaves.left.and.right", Loc.t("Connection")) {
+                    row(Loc.t("In-ear detection")) {
+                        Toggle("", isOn: Binding(get: { ie }, set: { v in controller.nothingAction { try await $0.setInEar(v) } }))
+                            .labelsHidden().toggleStyle(CoralToggleStyle()).disabled(controller.busy)
                     }
                 }
             }
         }
+    }
+
+    private func eqOptions(_ model: NothingModel, _ eq: UInt8) -> [(UInt8, String)] {
+        var opts = model.eqPresets.map { ($0.0, Loc.t($0.1)) }
+        if !model.eqPresets.contains(where: { $0.0 == eq }) { opts.append((eq, Loc.t("Custom"))) }
+        return opts
     }
 
     private func ancMode(_ s: NothingANCState?) -> NothingANCMode {
@@ -191,12 +232,15 @@ struct EarbudsPage: View {
 
     private func partName(_ e: NothingBatteryEntry) -> String {
         switch e.part {
-        case .left: return Loc.t("L")
-        case .right: return Loc.t("R")
+        case .left: return Loc.t("Left")
+        case .right: return Loc.t("Right")
         case .caseBox: return Loc.t("Case")
         case .single, .none: return Loc.t("Battery")
         }
     }
 
-    private func pct(_ v: Int?) -> String { v.map { Loc.t("%@ %%", String($0)) } ?? "–" }
+    /// Percentage with the local convention (a no-break space before "%" in French).
+    private func pct(_ v: Int?) -> String {
+        v.map { Loc.language == "fr" ? "\($0)\u{00A0}%" : "\($0)%" } ?? "–"
+    }
 }

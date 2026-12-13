@@ -18,19 +18,26 @@ extension KnownOutput {
         return s
     }
 
-    /// One short line about the type of output.
-    var kindLine: String {
-        let base: String
+    /// Chip colour: coral for an output that can be a headphone, grey for the ones that never are.
+    var chipKind: Theme.Chip { canBeHeadphone ? .coral : .gray }
+
+    private var typeName: String {
         switch kind {
-        case .bluetooth: base = Loc.t("Bluetooth")
-        case .bluetoothLE: base = Loc.t("Bluetooth LE")
-        case .usb: base = Loc.t("USB")
-        case .builtIn: base = Loc.t("Built-in")
-        case .display: base = Loc.t("Display or HDMI")
-        case .virtual, .aggregate, .autoAggregate: base = Loc.t("Virtual")
-        default: base = Loc.t("Other output")
+        case .bluetooth: return Loc.t("Bluetooth")
+        case .bluetoothLE: return Loc.t("Bluetooth LE")
+        case .usb: return Loc.t("USB")
+        case .builtIn: return Loc.t("Built-in")
+        case .display: return Loc.t("Display or HDMI")
+        case .virtual, .aggregate, .autoAggregate: return Loc.t("Virtual")
+        default: return Loc.t("Other output")
         }
-        return canBeHeadphone ? base : Loc.t("%@ · never limited", base)
+    }
+
+    /// One short line: the type of output, and whether it is limited and at which level.
+    var kindLine: String {
+        guard canBeHeadphone else { return typeName }
+        if isLimited { return Loc.t("%@ · limit %@", typeName, Loc.t("%@ dB", String(Int(targetDB.rounded())))) }
+        return Loc.t("%@ · no limit", typeName)
     }
 }
 
@@ -40,4 +47,6 @@ extension AppModel {
         if let k = activeKnown { return k.symbol }
         return output == nil ? "speaker.slash" : "speaker.wave.2"
     }
+
+    var activeChipKind: Theme.Chip { activeKnown?.chipKind ?? .gray }
 }

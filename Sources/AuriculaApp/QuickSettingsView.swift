@@ -13,68 +13,73 @@ public struct QuickSettingsView: View {
 
     private var t: Theme { Theme(scheme) }
 
+    public static let width: CGFloat = 320
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Layout.cardSpacing) {
             header
             outputCard
             micCard
             footer
         }
-        .padding(14)
-        .frame(width: 300)
+        .padding(12)
+        .frame(width: QuickSettingsView.width)
         .themed()
     }
 
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 10) {
-            IconChip(symbol: model.activeSymbol, kind: .coral, size: 32)
+        let name = model.output?.name ?? Loc.t("No output device")
+        return HStack(spacing: Layout.chipGap) {
+            IconChip(symbol: model.activeSymbol, kind: model.activeChipKind, size: Layout.headerChip)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.output?.name ?? Loc.t("No output device"))
-                    .font(Fonts.font(14, .semibold)).lineLimit(1).truncationMode(.tail)
-                Text(Loc.t("Active output")).font(Fonts.font(11.5)).foregroundColor(t.secondary)
+                Text(name)
+                    .font(Fonts.font(14, .semibold)).lineLimit(1).truncationMode(.middle)
+                    .help(name)
+                Text(Loc.t("Current output")).font(Fonts.font(11.5)).foregroundColor(t.secondary)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, Layout.cardPadding)
     }
 
     // MARK: Limiter / no limit / question
 
     @ViewBuilder private var outputCard: some View {
         switch model.activeState {
-        case .designated(let known):
-            Card(padding: 12) { limiterContent(known) }
+        case .limited(let known):
+            Card { limiterContent(known) }
         case .question(let known):
-            Card(padding: 12) { question(known) }
-        case .notDesignated:
-            Card(padding: 12) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: "shield.slash", kind: .gray, size: 26)
-                    Text(Loc.t("%@: no limit", model.output?.name ?? "")).font(Fonts.font(13))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+            Card {
+                VStack(alignment: .leading, spacing: 10) {
+                    noLimitLine
+                    Divider1()
+                    question(known)
                 }
             }
-        case .none:
-            Card(padding: 12) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: "shield.slash", kind: .gray, size: 26)
-                    Text(Loc.t("No output device")).font(Fonts.font(13)).foregroundColor(t.secondary)
-                    Spacer(minLength: 0)
-                }
+        case .noLimit:
+            Card { noLimitLine }
+        case .noOutput:
+            Card {
+                Text(Loc.t("No output device")).font(Fonts.font(13)).foregroundColor(t.secondary)
             }
+        }
+    }
+
+    /// One line: no limit on this output (the name is already in the header).
+    private var noLimitLine: some View {
+        HStack(spacing: 8) {
+            Text(Loc.t("No limit on this output")).font(Fonts.font(13)).lineLimit(1).minimumScaleFactor(0.85)
+            Spacer(minLength: 4)
+            Pill(text: Loc.t("No limit"))
         }
     }
 
     private func limiterContent(_ known: KnownOutput) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: Binding(get: { known.limiterEnabled }, set: { model.setLimiter(known.key, $0) })) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: "ear", kind: .green, size: 26)
-                    Text(Loc.t("Limiter")).font(Fonts.font(13, .medium))
-                }
+                RowTitle(symbol: "ear", kind: .green, title: Loc.t("Limiter"), size: Layout.headerChip)
             }
             .toggleStyle(CoralToggleStyle())
             HStack(spacing: 10) {
@@ -82,7 +87,7 @@ public struct QuickSettingsView: View {
                             range: AudioSettings.targetRange)
                     .disabled(!known.limiterEnabled)
                 Text(Loc.t("%@ dB", String(Int(known.targetDB.rounded()))))
-                    .font(Fonts.font(12, .medium)).monospacedDigit().frame(width: 44, alignment: .trailing)
+                    .font(Fonts.font(12, .medium)).monospacedDigit().lineLimit(1).fixedSize()
                 RiskBadge(targetDB: known.targetDB).opacity(known.limiterEnabled ? 1 : 0.4)
             }
         }
@@ -90,10 +95,8 @@ public struct QuickSettingsView: View {
 
     private func question(_ known: KnownOutput) -> some View {
         HStack(spacing: 8) {
-            IconChip(symbol: "questionmark", kind: .amber, size: 26)
-            Text(Loc.t("New output: is it a headphone?")).font(Fonts.font(12.5))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            Text(Loc.t("Is this a headphone?")).font(Fonts.font(13)).lineLimit(1)
+            Spacer(minLength: 4)
             Button(Loc.t("Yes")) { model.answer(known.key, isHeadphone: true) }
                 .buttonStyle(PillButtonStyle(primary: true, small: true))
             Button(Loc.t("No")) { model.answer(known.key, isHeadphone: false) }
@@ -104,13 +107,10 @@ public struct QuickSettingsView: View {
     // MARK: Microphone
 
     private var micCard: some View {
-        Card(padding: 12) {
+        Card {
             Toggle(isOn: model.binding(\.blockHeadsetMic)) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: "mic.slash", kind: .violet, size: 26)
-                    Text(Loc.t("Headset microphone blocked")).font(Fonts.font(13, .medium))
-                        .lineLimit(1).minimumScaleFactor(0.9)
-                }
+                RowTitle(symbol: "mic.slash", kind: .violet, title: Loc.t("Block headset microphone"),
+                         size: Layout.headerChip, weight: .medium, shrinks: true)
             }
             .toggleStyle(CoralToggleStyle())
         }
@@ -119,19 +119,26 @@ public struct QuickSettingsView: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack {
-            Button(Loc.t("Settings…")) { openSettings() }
-                .buttonStyle(.plain)
-                .font(Fonts.font(12.5, .medium))
-                .foregroundColor(t.coralText)
+        VStack(spacing: 0) {
+            footerRow(Loc.t("Settings…"), shortcut: "⌘,") { openSettings() }
                 .keyboardShortcut(",", modifiers: .command)
-            Spacer()
-            Button(Loc.t("Quit")) { NSApplication.shared.terminate(nil) }
-                .buttonStyle(.plain)
-                .font(Fonts.font(12))
-                .foregroundColor(t.secondary)
+            footerRow(Loc.t("Quit"), shortcut: "⌘Q") { NSApplication.shared.terminate(nil) }
+                .keyboardShortcut("q", modifiers: .command)
         }
-        .padding(.horizontal, 4)
+    }
+
+    private func footerRow(_ title: String, shortcut: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title).font(Fonts.font(13)).foregroundColor(t.text)
+                Spacer()
+                Text(verbatim: shortcut).font(Fonts.font(12)).foregroundColor(t.secondary)
+            }
+            .padding(.horizontal, Layout.cardPadding)
+            .frame(height: 28)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func openSettings() {

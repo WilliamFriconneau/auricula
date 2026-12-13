@@ -21,7 +21,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
         let s: String
         switch self {
         case .casques: s = "headphones"
-        case .limiteur: s = "gauge.with.needle"
+        case .limiteur: s = "ear"
         case .micro: s = "mic"
         case .ecouteurs: s = "airpods"
         case .apropos: s = "info"
@@ -40,14 +40,38 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Settings window (⌘,): a tab bar of icon pills, then one page per tab.
+/// Scrolls its content, but takes the height of the content when it fits (up to `maxHeight`).
+struct FitScroll<Content: View>: View {
+    static var maxHeight: CGFloat { 560 }
+    @State private var measured: CGFloat = 0
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            content()
+                .background(GeometryReader { geo in
+                    Color.clear.preference(key: ContentHeightKey.self, value: geo.size.height)
+                })
+        }
+        .onPreferenceChange(ContentHeightKey.self) { measured = $0 }
+        .frame(height: measured > 0 ? min(measured, FitScroll.maxHeight) : FitScroll.maxHeight)
+    }
+}
+
+private struct ContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// The Settings window (⌘,): a centred tab bar of icon pills, then one page per tab.
+/// The height follows the page, up to `FitScroll.maxHeight`; a longer page scrolls.
 public struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var headphones: HeadphoneController
     @State private var tab: SettingsTab
     @Environment(\.colorScheme) private var scheme
 
-    public static let size = CGSize(width: 620, height: 460)
+    public static let width: CGFloat = 620
 
     public init(model: AppModel, initialTab: SettingsTab = .casques) {
         self.model = model
@@ -61,35 +85,44 @@ public struct SettingsView: View {
         VStack(spacing: 0) {
             tabBar
             Rectangle().fill(t.divider).frame(height: 1)
-            ScrollView {
+            FitScroll {
                 page
-                    .padding(20)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 16).padding(.bottom, 20)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .id(tab)
         }
-        .frame(width: SettingsView.size.width, height: SettingsView.size.height)
+        .frame(width: SettingsView.width)
         .themed()
     }
 
     private var tabBar: some View {
         HStack(spacing: 4) {
             ForEach(SettingsTab.allCases) { item in
+                let on = tab == item
                 Button { tab = item } label: {
                     HStack(spacing: 7) {
-                        IconChip(symbol: item.symbol, kind: item.chip, size: 22)
-                        Text(item.title).font(Fonts.font(12.5, .medium)).lineLimit(1).fixedSize()
+                        IconChip(symbol: item.symbol, kind: item.chip, size: Layout.rowChip, muted: !on)
+                        // The bold title is laid out invisibly so the tab keeps its width when selected.
+                        ZStack {
+                            Text(item.title).font(Fonts.font(12.5, .semibold)).hidden()
+                            Text(item.title).font(Fonts.font(12.5, on ? .semibold : .medium))
+                        }
+                        .lineLimit(1).fixedSize()
                     }
                     .padding(.horizontal, 10).padding(.vertical, 6)
-                    .foregroundColor(tab == item ? t.text : t.secondary)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(tab == item ? t.card : Color.clear))
+                    .foregroundColor(on ? t.text : t.secondary)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? t.selectedFill : Color.clear))
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(tab == item ? t.cardBorder : Color.clear, lineWidth: 1))
+                        .stroke(on ? t.selectedBorder : Color.clear, lineWidth: 1))
+                    .shadow(color: on ? t.cardShadow : .clear, radius: 2, y: 1)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
-            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 14).padding(.vertical, 10)
     }
 
@@ -108,6 +141,7 @@ public struct SettingsView: View {
 
 private struct HeadphonesPage: View {
     @ObservedObject var model: AppModel
+    @State private var forgetting: KnownOutput?
     @Environment(\.colorScheme) private var scheme
     private var t: Theme { Theme(scheme) }
 
@@ -120,48 +154,53 @@ private struct HeadphonesPage: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Layout.cardSpacing) {
             if sorted.isEmpty {
                 Card { Text(Loc.t("No output seen yet")).font(Fonts.font(13)).foregroundColor(t.secondary) }
             }
             ForEach(sorted) { out in row(out) }
         }
+        .alert(Loc.t("Forget this output?"), isPresented: Binding(get: { forgetting != nil },
+                                                                   set: { if !$0 { forgetting = nil } }),
+               presenting: forgetting) { out in
+            Button(Loc.t("Forget"), role: .destructive) { model.forget(out.key) }
+            Button(Loc.t("Cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(Loc.t("It will come back as a new output the next time it is connected."))
+        }
     }
 
     private func row(_ out: KnownOutput) -> some View {
-        let active = out.key == model.outputKey
-        return Card(padding: 12) {
+        let current = out.key == model.outputKey
+        let ticked = out.isHeadphone && out.canBeHeadphone
+        return Card {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    IconChip(symbol: out.symbol, kind: out.isHeadphone && out.canBeHeadphone ? .coral : .gray, size: 30)
+                HStack(spacing: Layout.chipGap) {
+                    IconChip(symbol: out.symbol, kind: out.chipKind, size: Layout.headerChip)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
-                            Text(out.displayName).font(Fonts.font(13.5, .semibold)).lineLimit(1)
-                            if active { activeBadge }
+                            Text(out.displayName).font(Fonts.font(13.5, .semibold)).lineLimit(1).truncationMode(.middle)
+                                .help(out.displayName)
+                            if current { Pill(text: Loc.t("Current output")) }
                         }
                         Text(out.kindLine).font(Fonts.font(11.5)).foregroundColor(t.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 8)
-                    Toggle(isOn: Binding(get: { out.isHeadphone && out.canBeHeadphone },
-                                         set: { model.setHeadphone(out.key, $0) })) {
-                        Text(Loc.t("This is a headphone")).font(Fonts.font(12.5)).lineLimit(1).fixedSize()
+                    if out.canBeHeadphone {
+                        Toggle(isOn: Binding(get: { ticked }, set: { model.setHeadphone(out.key, $0) })) {
+                            Text(Loc.t("This is a headphone")).font(Fonts.font(12.5)).lineLimit(1).fixedSize()
+                        }
+                        .toggleStyle(CheckboxStyle())
+                        .fixedSize()
+                        .help(Loc.t("Only outputs you mark as headphones are ever limited."))
+                    } else {
+                        Pill(text: Loc.t("Never limited"), symbol: "lock.fill")
+                            .help(Loc.t("Speakers, screens and virtual outputs are never limited."))
                     }
-                    .toggleStyle(CoralToggleStyle())
-                    .fixedSize()
-                    .disabled(!out.canBeHeadphone)
-                    .help(out.canBeHeadphone ? Loc.t("Only outputs you mark as headphones are ever limited.")
-                                             : Loc.t("Speakers, screens and virtual outputs are never limited."))
-                    Button { model.forget(out.key) } label: {
-                        Image(systemName: "trash").font(.system(size: 12)).foregroundColor(t.secondary)
-                            .frame(width: 24, height: 24)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(active)
-                    .opacity(active ? 0.3 : 1)
-                    .help(Loc.t("Forget this output"))
+                    forgetButton(out)
                 }
-                if out.isHeadphone && out.canBeHeadphone {
-                    Rectangle().fill(t.divider).frame(height: 1)
+                if ticked {
+                    Divider1()
                     HStack(spacing: 10) {
                         Toggle(isOn: Binding(get: { out.limiterEnabled }, set: { model.setLimiter(out.key, $0) })) {
                             Text(Loc.t("Limiter")).font(Fonts.font(12.5, .medium))
@@ -171,7 +210,7 @@ private struct HeadphonesPage: View {
                                     range: AudioSettings.targetRange)
                             .disabled(!out.limiterEnabled)
                         Text(Loc.t("%@ dB", String(Int(out.targetDB.rounded()))))
-                            .font(Fonts.font(12, .medium)).monospacedDigit().frame(width: 46, alignment: .trailing)
+                            .font(Fonts.font(12, .medium)).monospacedDigit().lineLimit(1).fixedSize()
                         RiskBadge(targetDB: out.targetDB).opacity(out.limiterEnabled ? 1 : 0.4)
                     }
                 }
@@ -179,12 +218,19 @@ private struct HeadphonesPage: View {
         }
     }
 
-    private var activeBadge: some View {
-        Text(Loc.t("Active"))
-            .font(Fonts.font(10.5, .semibold)).foregroundColor(t.coralText)
-            .padding(.horizontal, 7).padding(.vertical, 1.5)
-            .background(Capsule().fill(t.coralBottom.opacity(0.16)))
-            .fixedSize()
+    /// Trash button, 24 pt hit area; hidden (but the space is kept) for the current output and for
+    /// outputs that are always there.
+    @ViewBuilder private func forgetButton(_ out: KnownOutput) -> some View {
+        if model.canForget(out.key) {
+            Button { forgetting = out } label: {
+                Image(systemName: "trash").font(.system(size: 12.5)).foregroundColor(t.secondary)
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Loc.t("Forget this output"))
+        } else {
+            Color.clear.frame(width: 24, height: 24)
+        }
     }
 }
 
@@ -195,17 +241,24 @@ private struct LimiterPage: View {
     @Environment(\.colorScheme) private var scheme
     private var t: Theme { Theme(scheme) }
 
+    private var sourceLine: String {
+        Loc.t("85 dB(A): action level for 8 hours of exposure a day (European directive 2003/10/EC). The dB shown are estimated from the calibration.")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Layout.cardSpacing) {
             Card {
                 VStack(alignment: .leading, spacing: 10) {
-                    cardTitle("slider.horizontal.3", .green, Loc.t("Limiter mode"),
-                              help: Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access."))
-                    HStack(spacing: 8) {
-                        choice(Loc.t("Simple"), selected: model.store.global.useVolumeCap) { model.store.global.useVolumeCap = true }
-                        choice(Loc.t("Precise"), selected: !model.store.global.useVolumeCap) { model.store.global.useVolumeCap = false }
-                        Spacer()
+                    HStack(spacing: Layout.chipGap) {
+                        RowTitle(symbol: "ear", kind: .green, title: Loc.t("Limiter mode"),
+                                 help: Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access.") + "\n\n" + sourceLine)
+                        Spacer(minLength: 8)
+                        SegmentedControl(options: [(true, Loc.t("Simple")), (false, Loc.t("Precise"))],
+                                         selection: model.binding(\.useVolumeCap))
                     }
+                    Text(model.store.global.useVolumeCap ? Loc.t("Blocks the Mac volume slider")
+                                                         : Loc.t("Limits the sound itself (audio recording permission)"))
+                        .font(Fonts.font(11.5)).foregroundColor(t.secondary)
                     if !LimiterController.signalLimiterAvailable {
                         Text(Loc.t("Precise mode needs macOS 14.2 or later."))
                             .font(Fonts.font(11.5)).foregroundColor(t.risk(.loud))
@@ -213,61 +266,47 @@ private struct LimiterPage: View {
                 }
             }
             Card {
-                VStack(alignment: .leading, spacing: 8) {
-                    cardTitle("gauge.with.needle", .blue, Loc.t("Calibration"),
-                              help: Loc.t("The level your headphones reach at full volume. Leave 100 dB if you do not know."))
-                    HStack {
-                        Text(Loc.t("Full volume ≈ %@ dB", String(Int(model.store.global.calibratedMaxDB))))
-                            .font(Fonts.font(13)).monospacedDigit()
-                        Spacer()
-                        Stepper("", value: model.binding(\.calibratedMaxDB), in: AudioSettings.calibrationRange, step: 1)
-                            .labelsHidden()
-                    }
+                HStack(spacing: Layout.chipGap) {
+                    RowTitle(symbol: "ear", kind: .green, title: Loc.t("Real volume at 100%"),
+                             help: Loc.t("The level your headphones reach at full volume. Leave 100 dB if you do not know."))
+                    Spacer(minLength: 8)
+                    Text(Loc.t("%@ dB", String(Int(model.store.global.calibratedMaxDB))))
+                        .font(Fonts.font(13, .medium)).monospacedDigit().lineLimit(1).fixedSize()
+                    StepperControl(value: model.binding(\.calibratedMaxDB), range: AudioSettings.calibrationRange)
                 }
             }
             Card {
-                VStack(alignment: .leading, spacing: 8) {
-                    cardTitle("ear", .coral, Loc.t("Limit for a new headphone"),
-                              help: Loc.t("Proposed when you mark an output as a headphone. Each headphone then keeps its own limit."))
+                VStack(alignment: .leading, spacing: 10) {
+                    RowTitle(symbol: "ear", kind: .green, title: Loc.t("Limit offered when you tick a headphone"),
+                             help: Loc.t("Proposed when you mark an output as a headphone. Each headphone then keeps its own limit."))
                     HStack(spacing: 10) {
                         CoralSlider(value: model.binding(\.defaultTargetDB), range: AudioSettings.targetRange)
                         Text(Loc.t("%@ dB", String(Int(model.store.global.defaultTargetDB.rounded()))))
-                            .font(Fonts.font(12, .medium)).monospacedDigit().frame(width: 46, alignment: .trailing)
+                            .font(Fonts.font(12, .medium)).monospacedDigit().lineLimit(1).fixedSize()
                         RiskBadge(targetDB: model.store.global.defaultTargetDB)
                     }
                 }
             }
             Card {
-                HStack(spacing: 10) {
-                    Text(Loc.t("Levels")).font(Fonts.font(12.5, .medium))
-                    Spacer(minLength: 4)
-                    threshold(.safe, Loc.t("Safe ≤ 85 dB"))
-                    threshold(.loud, Loc.t("Loud 86–95 dB"))
-                    threshold(.risky, Loc.t("Risky > 95 dB"))
+                VStack(alignment: .leading, spacing: 10) {
+                    RowTitle(symbol: "ear", kind: .green, title: Loc.t("Levels"), help: sourceLine)
+                    HStack(spacing: 18) {
+                        legend(.safe, Loc.t("Moderate ≤ 85 dB"))
+                        legend(.loud, Loc.t("High 86–95 dB"))
+                        legend(.risky, Loc.t("Dangerous > 95 dB"))
+                        Spacer(minLength: 0)
+                    }
                 }
             }
         }
     }
 
-    private func cardTitle(_ symbol: String, _ chip: Theme.Chip, _ title: String, help: String) -> some View {
-        HStack(spacing: 10) {
-            IconChip(symbol: symbol, kind: chip, size: 24)
-            Text(title).font(Fonts.font(13.5, .semibold))
-            HelpButton(text: help)
-            Spacer()
+    /// Static legend entry: a colour dot and its text (not a button).
+    private func legend(_ c: RiskCategory, _ text: String) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(t.risk(c)).frame(width: 9, height: 9)
+            Text(text).font(Fonts.font(12)).lineLimit(1).fixedSize()
         }
-    }
-
-    private func choice(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .buttonStyle(PillButtonStyle(primary: selected))
-    }
-
-    private func threshold(_ c: RiskCategory, _ text: String) -> some View {
-        Text(text).font(Fonts.font(11.5, .semibold)).foregroundColor(t.risk(c))
-            .padding(.horizontal, 9).padding(.vertical, 3)
-            .background(Capsule().fill(t.risk(c).opacity(0.16)))
-            .fixedSize()
     }
 }
 
@@ -279,22 +318,20 @@ private struct MicPage: View {
     private var t: Theme { Theme(scheme) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Layout.cardSpacing) {
             Card {
                 VStack(alignment: .leading, spacing: 12) {
                     Toggle(isOn: model.binding(\.blockHeadsetMic)) {
-                        HStack(spacing: 10) {
-                            IconChip(symbol: "mic.slash", kind: .violet, size: 26)
-                            Text(Loc.t("Never use the headset microphone")).font(Fonts.font(13.5, .semibold))
-                            HelpButton(text: Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode."))
-                        }
+                        RowTitle(symbol: "mic.slash", kind: .violet, title: Loc.t("Block headset microphone"),
+                                 help: Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode."))
                     }
                     .toggleStyle(CoralToggleStyle())
-                    Rectangle().fill(t.divider).frame(height: 1)
+                    Divider1()
                     HStack {
                         Text(Loc.t("Current input")).font(Fonts.font(12.5)).foregroundColor(t.secondary)
                         Spacer()
-                        Text(model.input?.name ?? Loc.t("No input device")).font(Fonts.font(12.5, .medium)).lineLimit(1)
+                        Text(model.input?.name ?? Loc.t("No input device")).font(Fonts.font(12.5, .medium))
+                            .lineLimit(1).truncationMode(.middle)
                     }
                     if let msg = model.micMessage {
                         Text(msg).font(Fonts.font(11.5)).foregroundColor(t.secondary)
@@ -313,7 +350,7 @@ private struct AboutPage: View {
     private static let repository = "https://github.com/WilliamFriconneau/auricula"
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Layout.cardSpacing) {
             Card {
                 HStack(spacing: 14) {
                     IconChip(symbol: "headphones", kind: .coral, size: 52)
@@ -326,29 +363,28 @@ private struct AboutPage: View {
             }
             Card {
                 VStack(alignment: .leading, spacing: 10) {
-                    line("scroll", .green, Loc.t("Licence"), "GPL-3.0")
-                    Rectangle().fill(t.divider).frame(height: 1)
-                    line("antenna.radiowaves.left.and.right", .blue, Loc.t("Protocol source"), Loc.t("AirReps Studio (MIT)"))
-                    Rectangle().fill(t.divider).frame(height: 1)
-                    line("textformat", .violet, Loc.t("Font"), Fonts.isGeist ? "Geist (OFL 1.1)" : Loc.t("System font"))
+                    line("scroll", Loc.t("Licence"), "GPL-3.0")
+                    Divider1()
+                    line("antenna.radiowaves.left.and.right", Loc.t("Earbuds protocol"), Loc.t("AirReps Studio (MIT)"))
+                    Divider1()
+                    line("textformat", Loc.t("Font"), Fonts.isGeist ? "Geist (OFL 1.1)" : Loc.t("System font"))
                 }
             }
             if let url = URL(string: AboutPage.repository) {
                 Link(destination: url) {
                     Text(Loc.t("Source code on GitHub")).font(Fonts.font(12.5, .medium))
-                        .foregroundColor(t.onCoral)
-                        .padding(.horizontal, 15).padding(.vertical, 6)
-                        .background(Capsule().fill(t.coralGradient))
+                        .foregroundColor(t.coralText).underline()
                 }
                 .buttonStyle(.plain)
+                .padding(.horizontal, Layout.cardPadding)
                 .help(Loc.t("Open the project page"))
             }
         }
     }
 
-    private func line(_ symbol: String, _ chip: Theme.Chip, _ title: String, _ value: String) -> some View {
-        HStack(spacing: 10) {
-            IconChip(symbol: symbol, kind: chip, size: 24)
+    private func line(_ symbol: String, _ title: String, _ value: String) -> some View {
+        HStack(spacing: Layout.chipGap) {
+            IconChip(symbol: symbol, kind: .gray, size: Layout.rowChip)
             Text(title).font(Fonts.font(13)).foregroundColor(t.secondary)
             Spacer()
             Text(value).font(Fonts.font(13, .medium))

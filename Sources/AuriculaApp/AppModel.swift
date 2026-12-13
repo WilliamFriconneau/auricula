@@ -111,9 +111,38 @@ public final class AppModel: ObservableObject {
         return m
     }
 
-    /// Demo model for a scenario, with the earbuds detected (read values are fictional) when relevant.
+    /// New-output scenario: the current output is a Bluetooth speaker the app has just seen, not marked
+    /// as a headphone yet (the question is asked); the earbuds and the speakers are already known.
+    public static func demoNewOutput() -> AppModel {
+        let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo.new") ?? .standard)
+        let day: TimeInterval = 86_400
+        let now = Date()
+        var st = SettingsStore()
+        let buds = DeviceKey(rawValue: "demo:earbuds")
+        st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now.addingTimeInterval(-2 * day))
+        st.setHeadphone(buds, true)
+        st.setTarget(buds, 80)
+        let speakers = DeviceKey(rawValue: "demo:speakers")
+        st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now.addingTimeInterval(-day))
+        let wireless = DeviceKey(rawValue: "demo:bluetooth")
+        st.noteSeen(key: wireless, name: Loc.t("Bluetooth speaker"), kind: .bluetooth, now: now)
+        m.store = st
+        m.output = AudioDevice(id: 1, uid: "demo-bluetooth", name: Loc.t("Bluetooth speaker"),
+                               transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
+                               demoKey: wireless)
+        m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                              transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
+        m.limiterMode = .off
+        return m
+    }
+
+    /// Demo model for a scenario (earbuds, speakers, newoutput).
     public static func demo(scenario: String) -> AppModel {
-        scenario == "speakers" ? demoSpeakers() : demoEarbuds()
+        switch scenario {
+        case "speakers": return demoSpeakers()
+        case "newoutput": return demoNewOutput()
+        default: return demoEarbuds()
+        }
     }
 
     /// Demo with a 0xAF earbuds detected (menus active).
@@ -147,7 +176,7 @@ public final class AppModel: ObservableObject {
         m.headphones.race = state
         m.headphones.raceReadOnly = false
         m.headphones.deviceName = Loc.t("AirReps (0xAF project)")
-        m.headphones.status = Loc.t("Read OK. Each change is read back to check it.")
+        m.headphones.status = Loc.t("Connected.")
         return m
     }
 
@@ -156,14 +185,9 @@ public final class AppModel: ObservableObject {
     var outputTransport: OutputTransport { output.map { OutputTransport(rawValue: $0.transport) } ?? .unknown }
 
     /// What the quick settings show for the active output.
-    enum ActiveState { case none, designated(KnownOutput), notDesignated, question(KnownOutput) }
+    var activeState: OutputState { store.state(for: outputKey) }
 
-    var activeState: ActiveState {
-        guard let known = activeKnown else { return output == nil ? .none : .notDesignated }
-        if known.isHeadphone && known.canBeHeadphone { return .designated(known) }
-        if store.needsQuestion(known.key) { return .question(known) }
-        return .notDesignated
-    }
+    func canForget(_ key: DeviceKey) -> Bool { store.canForget(key, current: outputKey) }
 
     func refreshDevices() {
         let all = CA.devices()
@@ -187,9 +211,7 @@ public final class AppModel: ObservableObject {
     func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
     func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }
     func forget(_ key: DeviceKey) { store.forget(key) }
-    func answer(_ key: DeviceKey, isHeadphone: Bool) {
-        if isHeadphone { store.setHeadphone(key, true) } else { store.decline(key) }
-    }
+    func answer(_ key: DeviceKey, isHeadphone: Bool) { store.answer(key, isHeadphone: isHeadphone) }
 
     func binding<T>(_ field: WritableKeyPath<AudioSettings, T>) -> Binding<T> {
         Binding(get: { [unowned self] in store.global[keyPath: field] },

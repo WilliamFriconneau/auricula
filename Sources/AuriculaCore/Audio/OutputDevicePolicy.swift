@@ -16,21 +16,27 @@ public enum OutputTransport: Equatable, Sendable, Codable {
     case autoAggregate
     case bluetoothLE
 
-    /// Maps the raw CoreAudio `kAudioDeviceTransportType…` value.
+    /// Maps the raw CoreAudio `kAudioDeviceTransportType…` value, a four-character code
+    /// ('bltn', 'blue', …). Thunderbolt, PCI and continuity devices stay `unknown` (never limited).
     public init(rawValue: UInt32) {
         switch rawValue {
-        case 1: self = .builtIn
-        case 2: self = .usb
-        case 3: self = .fireWire
-        case 4: self = .network
-        case 5: self = .display
-        case 6: self = .bluetooth
-        case 7: self = .virtual
-        case 8: self = .aggregate
-        case 9: self = .autoAggregate
-        case 10: self = .bluetoothLE
+        case OutputTransport.fourCC("bltn"): self = .builtIn
+        case OutputTransport.fourCC("usb "): self = .usb
+        case OutputTransport.fourCC("1394"): self = .fireWire
+        case OutputTransport.fourCC("airp"), OutputTransport.fourCC("eavb"): self = .network
+        case OutputTransport.fourCC("hdmi"), OutputTransport.fourCC("dprt"): self = .display
+        case OutputTransport.fourCC("blue"): self = .bluetooth
+        case OutputTransport.fourCC("blea"): self = .bluetoothLE
+        case OutputTransport.fourCC("virt"): self = .virtual
+        case OutputTransport.fourCC("grup"): self = .aggregate
+        case OutputTransport.fourCC("fgrp"): self = .autoAggregate
         default: self = .unknown
         }
+    }
+
+    /// Big-endian four-character code, as CoreAudio defines its constants.
+    public static func fourCC(_ code: String) -> UInt32 {
+        code.utf8.prefix(4).reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
     }
 }
 

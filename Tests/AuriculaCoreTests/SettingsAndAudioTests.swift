@@ -375,12 +375,21 @@ final class OutputDevicePolicyTests: XCTestCase {
     }
 
     func testRawTransportMapping() {
-        XCTAssertEqual(OutputTransport(rawValue: 1), .builtIn)
-        XCTAssertEqual(OutputTransport(rawValue: 2), .usb)
-        XCTAssertEqual(OutputTransport(rawValue: 5), .display)
-        XCTAssertEqual(OutputTransport(rawValue: 6), .bluetooth)
-        XCTAssertEqual(OutputTransport(rawValue: 10), .bluetoothLE)
-        XCTAssertEqual(OutputTransport(rawValue: 99), .unknown)
+        // Values of the CoreAudio kAudioDeviceTransportType… constants (four-character codes).
+        XCTAssertEqual(OutputTransport.fourCC("bltn"), 1_651_274_862)
+        XCTAssertEqual(OutputTransport(rawValue: 1_651_274_862), .builtIn)       // 'bltn'
+        XCTAssertEqual(OutputTransport(rawValue: 1_970_496_032), .usb)           // 'usb '
+        XCTAssertEqual(OutputTransport(rawValue: 1_751_412_073), .display)       // 'hdmi'
+        XCTAssertEqual(OutputTransport(rawValue: 1_685_090_932), .display)       // 'dprt'
+        XCTAssertEqual(OutputTransport(rawValue: 1_651_275_109), .bluetooth)     // 'blue'
+        XCTAssertEqual(OutputTransport(rawValue: 1_651_271_009), .bluetoothLE)   // 'blea'
+        XCTAssertEqual(OutputTransport(rawValue: 1_986_622_068), .virtual)       // 'virt'
+        XCTAssertEqual(OutputTransport(rawValue: 1_634_300_528), .network)       // 'airp'
+        XCTAssertEqual(OutputTransport(rawValue: 1_735_554_416), .aggregate)     // 'grup'
+        XCTAssertEqual(OutputTransport(rawValue: 1_953_002_862), .unknown)       // 'thun'
+        XCTAssertEqual(OutputTransport(rawValue: 0), .unknown)
+        // The small numbers used before this fix are not CoreAudio values.
+        XCTAssertEqual(OutputTransport(rawValue: 6), .unknown)
     }
 }
 

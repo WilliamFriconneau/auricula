@@ -51,8 +51,9 @@ final class HeadphoneController: ObservableObject {
                 // No Airoha device or read failed: try Nothing.
                 bleTransport = nil
             }
-            // Try Nothing / CMF.
-            guard let device = NothingRFCOMMTransport.candidates().first else {
+            // Try Nothing / CMF. The list of paired devices is read off the main thread: the first
+            // call can wait for the Bluetooth permission and must never freeze the menu.
+            guard let device = await HeadphoneController.firstNothingCandidate(timeout: 6) else {
                 status = Loc.t("Unsupported earbuds.")
                 return
             }
@@ -73,6 +74,17 @@ final class HeadphoneController: ObservableObject {
                 rfcomm = nil
                 status = Loc.t("Read failed: %@", Loc.describe(error))
             }
+        }
+    }
+
+    /// First connected Nothing / CMF device, read on a background queue; nil after `timeout`.
+    private nonisolated static func firstNothingCandidate(timeout: TimeInterval) async -> IOBluetoothDevice? {
+        await withCheckedContinuation { (cont: CheckedContinuation<IOBluetoothDevice?, Never>) in
+            let once = ResumeOnce(cont)
+            DispatchQueue.global(qos: .userInitiated).async {
+                once.resume(NothingRFCOMMTransport.candidates().first)
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { once.resume(nil) }
         }
     }
 
@@ -130,7 +142,7 @@ final class HeadphoneController: ObservableObject {
         status = Loc.t("Looking for a connected Nothing / CMF device…")
         Task {
             defer { busy = false }
-            guard let device = NothingRFCOMMTransport.candidates().first else {
+            guard let device = await HeadphoneController.firstNothingCandidate(timeout: 6) else {
                 status = Loc.t("No connected Nothing / CMF device found.")
                 return
             }
@@ -181,5 +193,19 @@ final class HeadphoneController: ObservableObject {
         nothing = nil
         deviceName = nil
         kind = .none
+    }
+}
+
+/// Resumes a continuation once, from whichever queue answers first (result or timeout).
+private final class ResumeOnce<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cont: CheckedContinuation<T, Never>?
+    init(_ cont: CheckedContinuation<T, Never>) { self.cont = cont }
+    func resume(_ value: T) {
+        lock.lock()
+        let c = cont
+        cont = nil
+        lock.unlock()
+        c?.resume(returning: value)
     }
 }

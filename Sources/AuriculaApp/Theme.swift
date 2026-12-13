@@ -44,7 +44,7 @@ enum Layout {
     static let headerChip: CGFloat = 26
     static let rowChip: CGFloat = 22
     static let chipGap: CGFloat = 10
-    static let menuWidth: CGFloat = 180
+    static let menuWidth: CGFloat = 240
     static let rowHeight: CGFloat = 30
 }
 

@@ -14,6 +14,18 @@ A small, free macOS menu bar app for headphones and earbuds.
 Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later.
 Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
 
+## Languages
+
+The interface is in English and French. It follows the language of your Mac
+(System Settings > General > Language & Region, or the per-app language setting);
+any other language falls back to English.
+[French render of the menu](docs/menu-render-fr.png).
+
+Translations live in `Sources/AuriculaApp/Resources/<language>.lproj/Localizable.strings`
+(the keys are the English strings) and `Resources/<language>.lproj/InfoPlist.strings`
+(permission messages). `swift test` fails if a string shown in the app has no
+French translation.
+
 ## Install
 
 1. Download `Auricula.zip` from the

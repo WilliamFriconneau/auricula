@@ -15,10 +15,23 @@ else
   BIN="$(swift build -c release --show-bin-path)/Auricula"
 fi
 
+BIN_DIR="$(dirname "$BIN")"
 cp "$BIN" "$APP/Contents/MacOS/Auricula"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Localized Info.plist strings (permission texts) belong to the app bundle itself.
+for lproj in Resources/*.lproj; do cp -R "$lproj" "$APP/Contents/Resources/"; done
+# SwiftPM resource bundle (interface translations). Bundle.module looks in Contents/Resources.
+cp -R "$BIN_DIR/Auricula_AuriculaApp.bundle" "$APP/Contents/Resources/"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
 codesign --force --deep --sign - "$APP"
 codesign --verify --verbose "$APP"
+# Packaging check: the translations must load from inside the app.
+FR="$("$APP/Contents/MacOS/Auricula" --l10n-probe Quit -AppleLanguages '(fr)')"
+EN="$("$APP/Contents/MacOS/Auricula" --l10n-probe Quit -AppleLanguages '(en)')"
+echo "l10n probe: fr=[$FR] en=[$EN]"
+if [ "$FR" != "$(printf 'fr\tQuitter')" ] || [ "$EN" != "$(printf 'en\tQuit')" ]; then
+  echo "localization check failed" >&2
+  exit 1
+fi
 ditto -c -k --keepParent "$APP" "$OUT/Auricula.zip"
 echo "built $OUT/Auricula.zip"

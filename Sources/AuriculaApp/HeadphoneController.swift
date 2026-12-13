@@ -12,7 +12,7 @@ final class HeadphoneController: ObservableObject {
 
     @Published var kind: Kind = .none
     @Published var busy = false
-    @Published var status = "Not connected. Reading never changes the headphones."
+    @Published var status = Loc.t("Not connected. Reading never changes the headphones.")
     @Published var deviceName: String?
     @Published var race: RaceDeviceState?
     @Published var raceReadOnly = true
@@ -28,7 +28,7 @@ final class HeadphoneController: ObservableObject {
     func readRace() {
         disconnect()
         busy = true
-        status = "Looking for a connected Airoha (AirReps) device…"
+        status = Loc.t("Looking for a connected Airoha (AirReps) device…")
         Task {
             defer { busy = false }
             let t = BLERaceTransport()
@@ -40,10 +40,10 @@ final class HeadphoneController: ObservableObject {
                 race = try await dev.readAll()
                 raceReadOnly = dev.isReadOnly
                 kind = .race
-                status = dev.isReadOnly ? (dev.state.readOnlyReason ?? "Read-only.") : "Read OK. Changes are re-read after each write."
+                status = dev.isReadOnly ? Loc.t(dev.state.readOnlyReason ?? "Read-only.") : Loc.t("Read OK. Each change is read back to check it.")
             } catch {
                 race = raceDevice?.state
-                status = "Read failed: \(error)"
+                status = Loc.t("Read failed: %@", Loc.describe(error))
             }
         }
     }
@@ -55,8 +55,8 @@ final class HeadphoneController: ObservableObject {
             defer { busy = false }
             do {
                 try await dev.write(setting, value: value)
-                status = "\(setting.label) changed and confirmed."
-            } catch { status = "Not changed: \(error)" }
+                status = Loc.t("%@ changed and confirmed.", Loc.t(setting.label))
+            } catch { status = Loc.t("Not changed: %@", Loc.describe(error)) }
             race = dev.state
         }
     }
@@ -66,8 +66,8 @@ final class HeadphoneController: ObservableObject {
         busy = true
         Task {
             defer { busy = false }
-            do { try await dev.rename(to: name); status = "Name changed on both earbuds." } catch {
-                status = "Name not changed: \(error)"
+            do { try await dev.rename(to: name); status = Loc.t("Name changed on both earbuds.") } catch {
+                status = Loc.t("Name not changed: %@", Loc.describe(error))
             }
             race = dev.state
         }
@@ -76,11 +76,11 @@ final class HeadphoneController: ObservableObject {
     func readNothing() {
         disconnect()
         busy = true
-        status = "Looking for a connected Nothing / CMF device…"
+        status = Loc.t("Looking for a connected Nothing / CMF device…")
         Task {
             defer { busy = false }
             guard let device = NothingRFCOMMTransport.candidates().first else {
-                status = "No connected Nothing / CMF device found."
+                status = Loc.t("No connected Nothing / CMF device found.")
                 return
             }
             deviceName = device.name
@@ -95,9 +95,9 @@ final class HeadphoneController: ObservableObject {
                 nothingDevice = dev
                 nothing = try await dev.readAll()
                 kind = .nothing
-                status = model == nil ? "Model not recognised: read-only." : "Read OK (\(model!.name))."
+                status = model.map { Loc.t("Read OK (%@).", $0.name) } ?? Loc.t("Model not recognised: read-only.")
             } catch {
-                status = "Read failed: \(error)"
+                status = Loc.t("Read failed: %@", Loc.describe(error))
             }
         }
     }
@@ -107,7 +107,7 @@ final class HeadphoneController: ObservableObject {
         busy = true
         Task {
             defer { busy = false }
-            do { try await action(dev); status = "Changed and confirmed." } catch { status = "Not changed: \(error)" }
+            do { try await action(dev); status = Loc.t("Changed and confirmed.") } catch { status = Loc.t("Not changed: %@", Loc.describe(error)) }
             nothing = dev.state
         }
     }
@@ -116,7 +116,7 @@ final class HeadphoneController: ObservableObject {
         guard let race else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(race.diagnostic, forType: .string)
-        status = "Raw answers copied (no address included)."
+        status = Loc.t("Raw answers copied (no address included).")
     }
 
     func disconnect() {

@@ -7,18 +7,18 @@ public protocol ByteTransport: AnyObject {
     var onBytes: (([UInt8]) -> Void)? { get set }
 }
 
-public enum TransportError: Error, Equatable, CustomStringConvertible {
+public enum TransportError: UserFacingError, Equatable {
     case timeout
     case notConnected
-    case refused(String)
+    case refused(UserMessage)
     case unexpectedAnswer
 
-    public var description: String {
+    public var message: UserMessage {
         switch self {
         case .timeout: return "No answer from the device."
         case .notConnected: return "Not connected."
-        case .refused(let why): return "Refused: \(why)"
-        case .unexpectedAnswer: return "Unexpected answer."
+        case .refused(let why): return why
+        case .unexpectedAnswer: return "Unexpected answer from the device."
         }
     }
 }

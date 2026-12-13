@@ -58,16 +58,16 @@ final class BLERaceTransport: NSObject, ByteTransport, CBCentralManagerDelegate,
         switch central.state {
         case .poweredOn:
             guard let p = central.retrieveConnectedPeripherals(withServices: [BLERaceTransport.service]).first else {
-                finish(.failure(TransportError.refused("no connected Airoha device found")))
+                finish(.failure(TransportError.refused("No connected Airoha device found.")))
                 return
             }
             peripheral = p
             p.delegate = self
             central.connect(p)
         case .unauthorized:
-            finish(.failure(TransportError.refused("Bluetooth permission not granted")))
+            finish(.failure(TransportError.refused("Bluetooth access is not allowed for Auricula.")))
         case .poweredOff, .unsupported:
-            finish(.failure(TransportError.refused("Bluetooth is off or unavailable")))
+            finish(.failure(TransportError.refused("Bluetooth is off or unavailable.")))
         default: break
         }
     }
@@ -82,7 +82,7 @@ final class BLERaceTransport: NSObject, ByteTransport, CBCentralManagerDelegate,
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let s = peripheral.services?.first(where: { $0.uuid == BLERaceTransport.service }) else {
-            finish(.failure(TransportError.refused("Airoha service missing"))); return
+            finish(.failure(TransportError.refused("The device does not offer the Airoha service."))); return
         }
         peripheral.discoverCharacteristics([BLERaceTransport.txChar, BLERaceTransport.rxChar], for: s)
     }
@@ -91,13 +91,13 @@ final class BLERaceTransport: NSObject, ByteTransport, CBCentralManagerDelegate,
         let chars = service.characteristics ?? []
         tx = chars.first { $0.uuid == BLERaceTransport.txChar }
         guard tx != nil, let rx = chars.first(where: { $0.uuid == BLERaceTransport.rxChar }) else {
-            finish(.failure(TransportError.refused("RACE characteristics missing"))); return
+            finish(.failure(TransportError.refused("The device does not offer the RACE characteristics."))); return
         }
         peripheral.setNotifyValue(true, for: rx)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
-        if let error { finish(.failure(error)) } else { finish(.success(peripheral.name ?? "Airoha device")) }
+        if let error { finish(.failure(error)) } else { finish(.success(peripheral.name ?? Loc.t("Airoha device"))) }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -132,17 +132,17 @@ final class NothingRFCOMMTransport: NSObject, ByteTransport, IOBluetoothRFCOMMCh
     func open(device: IOBluetoothDevice, service: String, timeout: TimeInterval = 8) async throws {
         guard let uuid = NothingRFCOMMTransport.sdpUUID(service),
               let record = device.getServiceRecord(for: uuid) else {
-            throw TransportError.refused("service not found in the device's SDP records")
+            throw TransportError.refused("The control service was not found on the device.")
         }
         var channelID: BluetoothRFCOMMChannelID = 0
         guard record.getRFCOMMChannelID(&channelID) == kIOReturnSuccess else {
-            throw TransportError.refused("no RFCOMM channel in the SDP record")
+            throw TransportError.refused("The device does not give an RFCOMM channel.")
         }
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             openCont = cont
             var ch: IOBluetoothRFCOMMChannel?
             let st = device.openRFCOMMChannelAsync(&ch, withChannelID: channelID, delegate: self)
-            if st != kIOReturnSuccess { finishOpen(TransportError.refused("RFCOMM open failed (\(st))")); return }
+            if st != kIOReturnSuccess { finishOpen(TransportError.refused(UserMessage("Could not open the connection (error %@).", String(st)))); return }
             channel = ch
             DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { [weak self] in self?.finishOpen(TransportError.timeout) }
         }
@@ -163,11 +163,11 @@ final class NothingRFCOMMTransport: NSObject, ByteTransport, IOBluetoothRFCOMMCh
         guard let channel else { throw TransportError.notConnected }
         var data = bytes
         let st = data.withUnsafeMutableBytes { channel.writeSync($0.baseAddress, length: UInt16($0.count)) }
-        guard st == kIOReturnSuccess else { throw TransportError.refused("RFCOMM write failed (\(st))") }
+        guard st == kIOReturnSuccess else { throw TransportError.refused(UserMessage("Could not send to the device (error %@).", String(st))) }
     }
 
     func rfcommChannelOpenComplete(_ rfcommChannel: IOBluetoothRFCOMMChannel!, status error: IOReturn) {
-        finishOpen(error == kIOReturnSuccess ? nil : TransportError.refused("RFCOMM open status \(error)"))
+        finishOpen(error == kIOReturnSuccess ? nil : TransportError.refused(UserMessage("Could not open the connection (error %@).", String(error))))
     }
 
     func rfcommChannelData(_ rfcommChannel: IOBluetoothRFCOMMChannel!, data dataPointer: UnsafeMutableRawPointer!, length dataLength: Int) {

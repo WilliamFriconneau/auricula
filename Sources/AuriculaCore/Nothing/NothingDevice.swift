@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-public enum NothingGuardError: Error, Equatable, CustomStringConvertible {
+public enum NothingGuardError: UserFacingError, Equatable {
     case unknownModel
     case commandNotAllowed(UInt16)
     case readRequired(UInt16)
     case unsupported
 
-    public var description: String {
+    public var message: UserMessage {
         switch self {
-        case .unknownModel: return "Unknown Nothing/CMF model: read-only."
-        case .commandNotAllowed(let c): return String(format: "Command 0x%04X is not allowed.", c)
-        case .readRequired(let c): return String(format: "Read 0x%04X first: writes are blocked.", c)
+        case .unknownModel: return "Unknown Nothing / CMF model: read-only."
+        case .commandNotAllowed(let c): return UserMessage("Command %@ is not allowed.", hex16(c))
+        case .readRequired(let c): return UserMessage("Setting %@ must be read first: changes are blocked.", hex16(c))
         case .unsupported: return "Not supported by this model."
         }
     }
@@ -106,7 +106,7 @@ public final class NothingDevice: @unchecked Sendable {
             lock.lock()
             if waiter != nil {
                 lock.unlock()
-                cont.resume(throwing: TransportError.refused("another request is in progress"))
+                cont.resume(throwing: TransportError.refused("Another request is in progress."))
                 return
             }
             let op = nextOp()

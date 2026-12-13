@@ -29,8 +29,8 @@ public struct MenuView: View {
         HStack(alignment: .firstTextBaseline) {
             Image(systemName: "headphones")
             VStack(alignment: .leading, spacing: 2) {
-                Text("Auricula").font(.headline)
-                Text(model.output.map { "Output: \($0.name)" } ?? "No output device")
+                Text(verbatim: "Auricula").font(.headline)
+                Text(model.output.map { Loc.t("Output: %@", $0.name) } ?? Loc.t("No output device"))
                     .font(.caption).foregroundColor(.secondary).lineLimit(1)
             }
             Spacer()
@@ -39,18 +39,18 @@ public struct MenuView: View {
 
     private var scopePicker: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Picker("Settings for", selection: $model.scope) {
-                Text("All headphones").tag(AppModel.Scope.global)
-                Text("This headphone").tag(AppModel.Scope.device)
+            Picker(Loc.t("Settings for"), selection: $model.scope) {
+                Text(Loc.t("All headphones")).tag(AppModel.Scope.global)
+                Text(Loc.t("This headphone")).tag(AppModel.Scope.device)
             }
             .pickerStyle(.segmented)
             .disabled(model.output == nil)
             if model.scope == .device {
                 HStack {
-                    Text(model.hasOverride ? "Own settings for this headphone." : "Same as global until you change something.")
+                    Text(model.hasOverride ? Loc.t("Own settings for this headphone.") : Loc.t("Same as all headphones until you change something."))
                         .font(.caption).foregroundColor(.secondary)
                     Spacer()
-                    if model.hasOverride { Button("Use global") { model.resetOverride() }.controlSize(.small) }
+                    if model.hasOverride { Button(Loc.t("Use global settings")) { model.resetOverride() }.controlSize(.small) }
                 }
             }
         }
@@ -59,20 +59,20 @@ public struct MenuView: View {
     private var limiterBox: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 6) {
-                Toggle("Limit output level", isOn: model.binding(\.limiterEnabled, \.limiterEnabled))
+                Toggle(Loc.t("Limit output level"), isOn: model.binding(\.limiterEnabled, \.limiterEnabled))
                 HStack {
-                    Text("Maximum")
+                    Text(Loc.t("Maximum"))
                     Slider(value: model.binding(\.targetDB, \.targetDB), in: AudioSettings.targetRange, step: 1)
-                    Text("\(Int(model.binding(\.targetDB, \.targetDB).wrappedValue)) dB").monospacedDigit().frame(width: 52, alignment: .trailing)
+                    Text(Loc.t("%@ dB", String(Int(model.binding(\.targetDB, \.targetDB).wrappedValue)))).monospacedDigit().frame(width: 52, alignment: .trailing)
                 }
                 Stepper(value: model.binding(\.calibratedMaxDB, \.calibratedMaxDB), in: AudioSettings.calibrationRange, step: 1) {
-                    Text("Calibration: full scale at 100 % ≈ \(Int(model.binding(\.calibratedMaxDB, \.calibratedMaxDB).wrappedValue)) dB")
+                    Text(Loc.t("Calibration: full volume ≈ %@ dB", String(Int(model.binding(\.calibratedMaxDB, \.calibratedMaxDB).wrappedValue))))
                         .font(.callout)
                 }
-                Toggle("Volume cap only (no audio capture)", isOn: model.binding(\.useVolumeCap, \.useVolumeCap))
+                Toggle(Loc.t("Volume cap only (no audio capture)"), isOn: model.binding(\.useVolumeCap, \.useVolumeCap))
                     .font(.callout)
                 if !LimiterController.signalLimiterAvailable {
-                    Text("The signal limiter needs macOS 14.2 or later; the volume cap is used.")
+                    Text(Loc.t("The signal limiter needs macOS 14.2 or later; the volume cap is used."))
                         .font(.caption).foregroundColor(.orange)
                 }
                 HStack {
@@ -80,33 +80,33 @@ public struct MenuView: View {
                     Text(model.limiterMode.label).font(.caption)
                     Spacer()
                     if let level = model.estimatedLevel {
-                        Text("≈ \(Int(level.rounded())) dB (estimate)").font(.caption).monospacedDigit()
+                        Text(Loc.t("≈ %@ dB (estimate)", String(Int(level.rounded())))).font(.caption).monospacedDigit()
                     }
                 }
-                Text("Levels are estimates from your calibration; macOS cannot measure the sound at your ear.")
+                Text(Loc.t("Levels are estimates from your calibration; macOS cannot measure the sound at your ear."))
                     .font(.caption2).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-        } label: { Label("Output limiter", systemImage: "speaker.wave.2") }
+        } label: { Label(Loc.t("Output limiter"), systemImage: "speaker.wave.2") }
     }
 
     private var micBox: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 6) {
-                Toggle("Never use the headset microphone", isOn: model.binding(\.blockHeadsetMic, \.blockHeadsetMic))
-                Text(model.input.map { "Input: \($0.name)" } ?? "No input device").font(.caption)
+                Toggle(Loc.t("Never use the headset microphone"), isOn: model.binding(\.blockHeadsetMic, \.blockHeadsetMic))
+                Text(model.input.map { Loc.t("Input: %@", $0.name) } ?? Loc.t("No input device")).font(.caption)
                 if let msg = model.micMessage { Text(msg).font(.caption).foregroundColor(.secondary) }
-                Text("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode.")
+                Text(Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode."))
                     .font(.caption2).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-        } label: { Label("Microphone", systemImage: "mic.slash") }
+        } label: { Label(Loc.t("Microphone"), systemImage: "mic.slash") }
     }
 
     private var footer: some View {
         HStack {
-            Text("Auricula \(AuriculaInfo.version) · GPL-3.0").font(.caption2).foregroundColor(.secondary)
+            Text(verbatim: "Auricula \(AuriculaInfo.version) · GPL-3.0").font(.caption2).foregroundColor(.secondary)
             Spacer()
-            Button("Quit") { NSApplication.shared.terminate(nil) }.controlSize(.small)
+            Button(Loc.t("Quit")) { NSApplication.shared.terminate(nil) }.controlSize(.small)
         }
     }
 }
@@ -119,8 +119,8 @@ struct HeadphoneSection: View {
         GroupBox {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Button("Read AirReps / Airoha") { controller.readRace() }
-                    Button("Read Nothing / CMF") { controller.readNothing() }
+                    Button(Loc.t("Read AirReps / Airoha")) { controller.readRace() }
+                    Button(Loc.t("Read Nothing / CMF")) { controller.readNothing() }
                 }
                 .controlSize(.small)
                 .disabled(controller.busy)
@@ -131,16 +131,16 @@ struct HeadphoneSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-        } label: { Label("Headphone controls", systemImage: "slider.horizontal.3") }
+        } label: { Label(Loc.t("Headphone controls"), systemImage: "slider.horizontal.3") }
     }
 
     @ViewBuilder
     private func raceView(_ s: RaceDeviceState) -> some View {
         if let b = s.battery {
-            Text("Battery  L \(pct(b.left?.percent))  R \(pct(b.right?.percent))  Case \(pct(b.caseLevel?.percent))")
+            Text(Loc.t("Battery  L %@  R %@  Case %@", pct(b.left?.percent), pct(b.right?.percent), pct(b.caseLevel?.percent)))
                 .font(.caption).monospacedDigit()
         }
-        if let fw = s.firmwareVersion { Text("Firmware \(fw)").font(.caption) }
+        if let fw = s.firmwareVersion { Text(Loc.t("Firmware %@", fw)).font(.caption) }
         if let settings = s.settings {
             ForEach([YFYSetting.ancMode, .ancScene, .eqPreset, .gameMode, .earDetection,
                      .doubleTapLeft, .doubleTapRight, .longPressLeft, .longPressRight,
@@ -150,14 +150,14 @@ struct HeadphoneSection: View {
         }
         if !controller.raceReadOnly {
             HStack {
-                TextField("New name", text: $newName).textFieldStyle(.roundedBorder)
-                Button("Rename") { controller.renameRace(newName) }.disabled(newName.isEmpty || controller.busy)
+                TextField(Loc.t("New name"), text: $newName).textFieldStyle(.roundedBorder)
+                Button(Loc.t("Rename")) { controller.renameRace(newName) }.disabled(newName.isEmpty || controller.busy)
             }.controlSize(.small)
         } else {
             HStack {
-                Text("Read-only").font(.caption.bold()).foregroundColor(.orange)
+                Text(Loc.t("Read-only")).font(.caption.bold()).foregroundColor(.orange)
                 Spacer()
-                Button("Copy raw answers") { controller.copyDiagnostic() }.controlSize(.small)
+                Button(Loc.t("Copy raw answers")) { controller.copyDiagnostic() }.controlSize(.small)
             }
         }
     }
@@ -169,11 +169,11 @@ struct HeadphoneSection: View {
             options = RaceModelCatalog.sceneLabels(projectId: p).enumerated().map { (UInt16($0.offset + 1), $0.element) }
         }
         if setting == .eqPreset {
-            options = (0..<YFYEqPreset(byte: raw).count).map { (UInt16($0), "Preset \($0 + 1)") }
+            options = (0..<YFYEqPreset(byte: raw).count).map { (UInt16($0), Loc.t("Preset %@", String($0 + 1))) }
         }
-        if !options.contains(where: { $0.0 == value }) { options.append((value, "Value \(value)")) }
-        return Picker(setting.label, selection: Binding(get: { value }, set: { controller.writeRace(setting, $0) })) {
-            ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
+        if !options.contains(where: { $0.0 == value }) { options.append((value, Loc.t("Value %@", String(value)))) }
+        return Picker(Loc.t(setting.label), selection: Binding(get: { value }, set: { controller.writeRace(setting, $0) })) {
+            ForEach(options, id: \.0) { Text(Loc.t($0.1)).tag($0.0) }
         }
         .font(.callout)
         .disabled(controller.raceReadOnly || controller.busy)
@@ -182,34 +182,34 @@ struct HeadphoneSection: View {
     @ViewBuilder
     private func nothingView(_ s: NothingDeviceState) -> some View {
         if !s.battery.isEmpty {
-            Text("Battery  " + s.battery.map { "\(partName($0)) \($0.percent) %" }.joined(separator: "  "))
+            Text(Loc.t("Battery  %@", s.battery.map { "\(partName($0)) \($0.percent) %" }.joined(separator: "  ")))
                 .font(.caption).monospacedDigit()
         }
-        if let fw = s.firmware { Text("Firmware \(fw)").font(.caption) }
+        if let fw = s.firmware { Text(Loc.t("Firmware %@", fw)).font(.caption) }
         if let model = s.model {
             if !model.supportedANCModes.isEmpty {
-                Picker("Noise control", selection: Binding(get: { ancMode(s.anc) }, set: { m in
+                Picker(Loc.t("Noise control"), selection: Binding(get: { ancMode(s.anc) }, set: { m in
                     controller.nothingAction { try await $0.setANC(m) }
                 })) {
-                    ForEach(model.supportedANCModes, id: \.rawValue) { Text($0.label).tag($0) }
+                    ForEach(model.supportedANCModes, id: \.rawValue) { Text(Loc.t($0.label)).tag($0) }
                 }.font(.callout).disabled(controller.busy)
             }
             if let eq = s.eqIndex {
-                Picker("EQ", selection: Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } })) {
-                    ForEach(model.eqPresets, id: \.0) { Text($0.1).tag($0.0) }
-                    if !model.eqPresets.contains(where: { $0.0 == eq }) { Text("Custom").tag(eq) }
+                Picker(Loc.t("EQ"), selection: Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } })) {
+                    ForEach(model.eqPresets, id: \.0) { Text(Loc.t($0.1)).tag($0.0) }
+                    if !model.eqPresets.contains(where: { $0.0 == eq }) { Text(Loc.t("Custom")).tag(eq) }
                 }.font(.callout).disabled(controller.busy)
             }
             if let ll = s.lowLatency {
-                Toggle("Low latency", isOn: Binding(get: { ll }, set: { v in controller.nothingAction { try await $0.setLowLatency(v) } }))
+                Toggle(Loc.t("Low latency"), isOn: Binding(get: { ll }, set: { v in controller.nothingAction { try await $0.setLowLatency(v) } }))
                     .disabled(controller.busy)
             }
             if let ie = s.inEar {
-                Toggle("In-ear detection", isOn: Binding(get: { ie }, set: { v in controller.nothingAction { try await $0.setInEar(v) } }))
+                Toggle(Loc.t("In-ear detection"), isOn: Binding(get: { ie }, set: { v in controller.nothingAction { try await $0.setInEar(v) } }))
                     .disabled(controller.busy)
             }
         } else {
-            Text("Read-only").font(.caption.bold()).foregroundColor(.orange)
+            Text(Loc.t("Read-only")).font(.caption.bold()).foregroundColor(.orange)
         }
     }
 
@@ -223,12 +223,12 @@ struct HeadphoneSection: View {
 
     private func partName(_ e: NothingBatteryEntry) -> String {
         switch e.part {
-        case .left: return "L"
-        case .right: return "R"
-        case .caseBox: return "Case"
-        case .single, .none: return "Battery"
+        case .left: return Loc.t("L")
+        case .right: return Loc.t("R")
+        case .caseBox: return Loc.t("Case")
+        case .single, .none: return Loc.t("Battery")
         }
     }
 
-    private func pct(_ v: Int?) -> String { v.map { "\($0) %" } ?? "–" }
+    private func pct(_ v: Int?) -> String { v.map { Loc.t("%@ %%", String($0)) } ?? "–" }
 }

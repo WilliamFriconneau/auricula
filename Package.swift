@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Auricula",
+    defaultLocalization: "en",
     platforms: [.macOS(.v13)],
     products: [
         .executable(name: "Auricula", targets: ["Auricula"]),
@@ -15,6 +16,7 @@ let package = Package(
         .target(
             name: "AuriculaApp",
             dependencies: ["AuriculaCore"],
+            resources: [.process("Resources")],
             linkerSettings: [
                 .linkedFramework("CoreAudio"),
                 .linkedFramework("CoreBluetooth"),

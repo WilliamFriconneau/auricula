@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+"NSAudioCaptureUsageDescription" = "Auricula traite le son envoyé à votre casque pour en limiter le niveau. Rien n'est enregistré ni envoyé ailleurs.";
+"NSBluetoothAlwaysUsageDescription" = "Auricula lit et modifie les réglages de vos écouteurs connectés quand vous le demandez.";

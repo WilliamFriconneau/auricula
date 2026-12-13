@@ -27,26 +27,26 @@ public enum RaceModelCatalog {
     }
 }
 
-public enum RaceGuardError: Error, Equatable, CustomStringConvertible {
+public enum RaceGuardError: UserFacingError, Equatable {
     case noCheckDevice
     case noValidSettingsRead
     case unknownModel(projectId: UInt8)
     case unsupportedSetting(UInt8)
-    case capabilityMissing(String)
+    case capabilityMissing(UserMessage)
     case valueOutOfRange
     case nameNotRead
     case invalidName
 
-    public var description: String {
+    public var message: UserMessage {
         switch self {
-        case .noCheckDevice: return "No valid CHECK_DEVICE answer yet: writes are blocked."
-        case .noValidSettingsRead: return "No valid settings read (0x0A) since the last write: writes are blocked."
-        case .unknownModel(let p): return String(format: "Unknown model (project 0x%02X): read-only.", p)
-        case .unsupportedSetting(let id): return "Setting \(id) is not supported by this device (0xFF)."
-        case .capabilityMissing(let c): return "The device does not report \(c)."
+        case .noCheckDevice: return "The device has not been identified yet: changes are blocked."
+        case .noValidSettingsRead: return "The settings have not been read again since the last change: changes are blocked."
+        case .unknownModel(let p): return UserMessage("Unknown model (project %@): read-only.", hex8(p))
+        case .unsupportedSetting(let id): return UserMessage("Setting %@ is not supported by this device.", String(id))
+        case .capabilityMissing(let why): return why
         case .valueOutOfRange: return "Value out of range."
-        case .nameNotRead: return "The current name has not been read: rename is blocked."
-        case .invalidName: return "A name is 1 to 32 bytes of UTF-8."
+        case .nameNotRead: return "The current name has not been read: renaming is blocked."
+        case .invalidName: return "A name must be 1 to 32 bytes long."
         }
     }
 }
@@ -93,9 +93,9 @@ public struct RaceWriteGuard: Sendable {
         guard snapshot.isSupported(setting) else { throw RaceGuardError.unsupportedSetting(setting.rawValue) }
         switch setting {
         case .gameMode where !device.flags1.contains(.gameMode):
-            throw RaceGuardError.capabilityMissing("Game Mode")
+            throw RaceGuardError.capabilityMissing("The device does not report low latency.")
         case .earDetection where device.flags1.contains(.hidesEarDetection):
-            throw RaceGuardError.capabilityMissing("ear detection")
+            throw RaceGuardError.capabilityMissing("The device does not report ear detection.")
         default: break
         }
         guard setting.allowedValues.contains(value) else { throw RaceGuardError.valueOutOfRange }

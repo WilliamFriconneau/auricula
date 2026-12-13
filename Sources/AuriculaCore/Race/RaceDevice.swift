@@ -7,7 +7,7 @@ public struct RaceDeviceState: Equatable, Sendable {
     public var settings: YFYSettingsSnapshot?
     public var firmwareVersion: String?
     public var name: String?
-    public var readOnlyReason: String?
+    public var readOnlyReason: UserMessage?
 
     public var battery: RaceBattery? { checkDevice?.battery }
 
@@ -53,7 +53,7 @@ public final class RaceDevice: @unchecked Sendable {
         let check = try await client.transact(YFY.checkDeviceRequest())
         guard let info = CheckDeviceInfo(payload: check.payload) else {
             guardState.reset()
-            state = RaceDeviceState(readOnlyReason: "Not a YFY/TigerBuilder device (CHECK_DEVICE not understood).")
+            state = RaceDeviceState(readOnlyReason: "This is not a supported Airoha device: read-only.")
             throw TransportError.unexpectedAnswer
         }
         guardState.record(checkDevice: info)
@@ -69,7 +69,7 @@ public final class RaceDevice: @unchecked Sendable {
             guardState.recordNameRead()
         }
         state.readOnlyReason = guardState.isReadOnly
-            ? RaceGuardError.unknownModel(projectId: info.projectId).description : nil
+            ? RaceGuardError.unknownModel(projectId: info.projectId).message : nil
         return state
     }
 
@@ -99,7 +99,7 @@ public final class RaceDevice: @unchecked Sendable {
             guard YFY.writeAccepted(ack, id: setting.rawValue) else {
                 guardState.invalidateAfterWrite()
                 try? await readSettings()
-                throw TransportError.refused("the device did not accept the change")
+                throw TransportError.refused("The device did not accept the change.")
             }
         }
         guardState.invalidateAfterWrite()
@@ -107,7 +107,7 @@ public final class RaceDevice: @unchecked Sendable {
         try await readSettings()
         let readBack = state.settings?[setting.rawValue].map(UInt16.init)
         let expected = setting == .eqPreset ? readBack.map { $0 & 0x0F } : readBack
-        guard expected == wireValue else { throw TransportError.refused("value not confirmed on re-read") }
+        guard expected == wireValue else { throw TransportError.refused("The new value was not confirmed when read back.") }
     }
 
     /// Renames both earbuds (the connected earbud, then the other one through the relay) and re-reads both.
@@ -117,18 +117,18 @@ public final class RaceDevice: @unchecked Sendable {
         defer { writeArmed = false }
         let query = try await client.transact(.request(RaceCommand.partnerQuery))
         guard let partner = YFY.partner(fromQuery: query) else {
-            throw TransportError.refused("partner earbud not found; both earbuds are required")
+            throw TransportError.refused("The second earbud was not found: both earbuds are needed.")
         }
         let write = YFY.nvkeyWriteRequest(NVKey.nameClassic, data: bytes)
         guardState.invalidateAfterWrite()
         let ack = try await client.transact(write)
-        guard ack.payload.first == 0 else { throw TransportError.refused("name write rejected") }
+        guard ack.payload.first == 0 else { throw TransportError.refused("The device rejected the new name.") }
         let relayed = YFY.relayRequest(partner: partner, inner: write)
         let r = try await client.transact(relayed, match: { f in
             if f.type == .response, f.command == RaceCommand.partnerRelay, f.payload.count == 1, f.payload[0] != 0 { return true }
             return f.type == .indication && YFY.relayedResponse(f)?.command == RaceCommand.nvkeyWrite
         })
-        if r.type == .response { throw TransportError.refused("partner relay refused") }
+        if r.type == .response { throw TransportError.refused("The second earbud refused the change.") }
         // Re-read the name on both earbuds.
         let n = try await client.transact(YFY.nvkeyReadRequest(NVKey.nameClassic))
         let primaryName = YFY.nvkeyData(n).map(YFY.decodeText)
@@ -139,7 +139,7 @@ public final class RaceDevice: @unchecked Sendable {
         let partnerName = YFY.relayedResponse(pr).flatMap(YFY.nvkeyData).map(YFY.decodeText)
         try await readSettings()
         guard primaryName == newName, partnerName == newName else {
-            throw TransportError.refused("name not confirmed on both earbuds")
+            throw TransportError.refused("The new name was not confirmed on both earbuds.")
         }
         state.name = newName
         guardState.recordNameRead()

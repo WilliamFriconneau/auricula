@@ -32,14 +32,14 @@ final class MicGuard {
         guard let target = MicPolicy.replacement(current: current.inputInfo, inputs: inputs.map(\.inputInfo),
                                                  settings: settings()) else { return }
         if CA.setDefaultInput(target.id) == noErr {
-            onAction?("Input moved from \(current.name) to \(target.name)")
+            onAction?(Loc.t("Input moved from %@ to %@.", current.name, target.name))
         } else {
-            onAction?("Could not change the input device")
+            onAction?(Loc.t("Could not change the input device."))
         }
         // macOS can re-select the headset right after a connection: check again shortly.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
             guard let self, CA.defaultDevice(input: true) == current.id else { return }
-            if CA.setDefaultInput(target.id) == noErr { self.onAction?("Input moved again to \(target.name)") }
+            if CA.setDefaultInput(target.id) == noErr { self.onAction?(Loc.t("Input moved again to %@.", target.name)) }
         }
     }
 }
@@ -48,14 +48,14 @@ enum LimiterMode: Equatable {
     case off
     case signalLimiter
     case volumeCap
-    case failed(String)
+    case failed(UserMessage)
 
     var label: String {
         switch self {
-        case .off: return "Off"
-        case .signalLimiter: return "Signal limiter active"
-        case .volumeCap: return "Volume cap active"
-        case .failed(let why): return "Limiter unavailable: \(why)"
+        case .off: return Loc.t("Limiter off")
+        case .signalLimiter: return Loc.t("Signal limiter active")
+        case .volumeCap: return Loc.t("Volume cap active")
+        case .failed(let why): return Loc.t("Signal limiter unavailable (%@). Volume cap active.", Loc.t(why))
         }
     }
 }
@@ -92,7 +92,7 @@ final class LimiterController {
                 tap = t
                 if deviceChanged || !t.isRunning || t.outputUID != device.uid {
                     do { try t.start(outputUID: device.uid); mode = .signalLimiter; silentTicks = 0 } catch {
-                        t.stop(); mode = .failed(String(describing: error))
+                        t.stop(); mode = .failed((error as? UserFacingError)?.message ?? UserMessage("%@", Loc.describe(error)))
                         startVolumeCap(device)
                     }
                 }
@@ -145,7 +145,7 @@ final class LimiterController {
             if otherProcessIsPlaying() && t.shared.inputPeak == 0 { silentTicks += 1 } else { silentTicks = 0 }
             if silentTicks >= 16 {
                 t.stop()
-                mode = .failed("no audio from the tap (system audio recording permission?)")
+                mode = .failed("no sound received; is system audio recording allowed?")
                 startVolumeCap(device)
             }
         } else if settings.limiterEnabled || mode == .off {

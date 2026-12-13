@@ -14,6 +14,11 @@ private func argument(after flag: String) -> String? {
 struct AuriculaEntry {
     @MainActor
     static func main() {
+        // Prints the interface language and one translated string, then exits (packaging check).
+        if let key = argument(after: "--l10n-probe") {
+            print("\(Loc.language)\t\(Loc.t(key))")
+            exit(0)
+        }
         if let path = argument(after: "--render-menu") {
             _ = NSApplication.shared
             let base = URL(fileURLWithPath: path)

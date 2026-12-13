@@ -35,18 +35,18 @@ public enum NVKey {
     public static let writable: Set<UInt16> = [nameClassic]
 }
 
-public enum RacePolicyError: Error, Equatable, CustomStringConvertible {
+public enum RacePolicyError: UserFacingError, Equatable {
     case commandNotAllowed(UInt16)
     case subcommandNotAllowed(UInt8)
     case nvkeyNotWritable(UInt16)
     case malformed
 
-    public var description: String {
+    public var message: UserMessage {
         switch self {
-        case .commandNotAllowed(let c): return String(format: "RACE command 0x%04X is not allowed", c)
-        case .subcommandNotAllowed(let s): return String(format: "vendor sub-command 0x%02X is not allowed", s)
-        case .nvkeyNotWritable(let k): return String(format: "NVKEY 0x%04X is not writable", k)
-        case .malformed: return "malformed frame"
+        case .commandNotAllowed(let c): return UserMessage("Command %@ is not allowed.", hex16(c))
+        case .subcommandNotAllowed(let s): return UserMessage("Sub-command %@ is not allowed.", hex8(s))
+        case .nvkeyNotWritable(let k): return UserMessage("Memory key %@ cannot be written.", hex16(k))
+        case .malformed: return "Malformed frame."
         }
     }
 }

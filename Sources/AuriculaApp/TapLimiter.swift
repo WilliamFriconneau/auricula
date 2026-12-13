@@ -18,14 +18,14 @@ final class LimiterShared {
     var callbacks: UInt64 = 0
 }
 
-enum TapLimiterError: Error, CustomStringConvertible {
+enum TapLimiterError: UserFacingError {
     case status(String, OSStatus)
     case unsupportedFormat
 
-    var description: String {
+    var message: UserMessage {
         switch self {
-        case .status(let what, let s): return "\(what) failed (OSStatus \(s))"
-        case .unsupportedFormat: return "Unsupported tap format"
+        case .status(let what, let s): return UserMessage("%@ failed (error %@).", what, String(s))
+        case .unsupportedFormat: return "Unsupported audio format."
         }
     }
 }

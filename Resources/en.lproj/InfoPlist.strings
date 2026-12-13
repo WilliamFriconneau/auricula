@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+"NSAudioCaptureUsageDescription" = "Auricula processes the sound sent to your headphones to limit its level. Nothing is recorded or sent anywhere.";
+"NSBluetoothAlwaysUsageDescription" = "Auricula reads and changes settings of your connected earbuds when you ask it to.";

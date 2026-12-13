@@ -5,7 +5,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.1.0"
+    public static let version = "0.1.1"
 }
 
 @MainActor
@@ -43,7 +43,7 @@ public final class AppModel: ObservableObject {
             CA.Listener(CA.system, CA.address(kAudioHardwarePropertyDefaultInputDevice), h),
             CA.Listener(CA.system, CA.address(kAudioHardwarePropertyDevices), h),
         ].compactMap { $0 }
-        guard self.live else { micMessage = "Safe mode: nothing is changed."; return }
+        guard self.live else { micMessage = Loc.t("Safe mode: nothing is changed."); return }
         micGuard.settings = { [weak self] in self?.store ?? SettingsStore() }
         micGuard.onAction = { [weak self] msg in self?.micMessage = msg }
         micGuard.start()
@@ -59,13 +59,13 @@ public final class AppModel: ObservableObject {
         let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo") ?? .standard)
         m.store = SettingsStore()
         m.store.global.limiterEnabled = true
-        m.output = AudioDevice(id: 1, uid: "demo-output", name: "Placeholder Headphones",
+        m.output = AudioDevice(id: 1, uid: "demo-output", name: Loc.t("Example headphones"),
                                transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false)
-        m.input = AudioDevice(id: 2, uid: "demo-input", name: "Built-in Microphone",
+        m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
                               transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
         m.limiterMode = .signalLimiter
         m.estimatedLevel = 78
-        m.micMessage = "Input moved from Placeholder Headphones to Built-in Microphone"
+        m.micMessage = Loc.t("Input moved from %@ to %@.", Loc.t("Example headphones"), Loc.t("Built-in microphone"))
         return m
     }
 

@@ -26,7 +26,7 @@ public enum MicPolicy {
     public static func replacement(current: InputDeviceInfo?, inputs: [InputDeviceInfo],
                                    settings: SettingsStore, preferredUID: String? = nil) -> InputDeviceInfo? {
         guard let current, current.transport == .bluetooth else { return nil }
-        guard settings.resolved(for: DeviceKey(coreAudioUID: current.uid)).blockHeadsetMic else { return nil }
+        guard settings.global.blockHeadsetMic else { return nil }
         let candidates = inputs.filter { $0.isAlive && $0.transport != .bluetooth && $0.id != current.id }
         if let preferredUID, let p = candidates.first(where: { $0.uid == preferredUID }) { return p }
         // Built-in first, then wired (USB / other), virtual devices last.

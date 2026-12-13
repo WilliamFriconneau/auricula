@@ -13,35 +13,123 @@ final class SettingsTests: XCTestCase {
         XCTAssertNil(DeviceKey.bluetoothAddress(in: "AppleUSBAudioEngine:Vendor:Product:1"))
     }
 
-    func testGlobalByDefaultOverridePerDevice() {
+    private let buds = DeviceKey(coreAudioUID: "00-00-5E-00-53-01:output")
+    private let other = DeviceKey(coreAudioUID: "00-00-5E-00-53-02:output")
+    private let speakers = DeviceKey(coreAudioUID: "BuiltInSpeakerDevice")
+
+    func testNewBluetoothOutputIsNotLimited() {
         var store = SettingsStore()
-        let a = DeviceKey(coreAudioUID: "00-00-5E-00-53-01:output")
-        let b = DeviceKey(coreAudioUID: "00-00-5E-00-53-02:output")
-        store.global.targetDB = 80
-        store.global.blockHeadsetMic = true
-        XCTAssertEqual(store.resolved(for: a).targetDB, 80)
-        store.update(a) { $0.targetDB = 75; $0.blockHeadsetMic = false }
-        XCTAssertEqual(store.resolved(for: a).targetDB, 75)
-        XCTAssertFalse(store.resolved(for: a).blockHeadsetMic)
-        XCTAssertEqual(store.resolved(for: b).targetDB, 80)
-        XCTAssertTrue(store.resolved(for: b).blockHeadsetMic)
-        XCTAssertEqual(store.resolved(for: nil), store.global)
-        // A global change flows to devices that do not override that field.
-        store.global.calibratedMaxDB = 110
-        XCTAssertEqual(store.resolved(for: a).calibratedMaxDB, 110)
-        // Clearing every field removes the override.
-        store.update(a) { $0 = SettingsOverride() }
-        XCTAssertFalse(store.hasOverride(a))
+        store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        XCTAssertEqual(store.outputs.count, 1)
+        XCTAssertFalse(store.output(buds)!.isHeadphone)
+        XCTAssertNil(store.plan(for: buds))
+        XCTAssertTrue(store.needsQuestion(buds))
+        store.decline(buds)
+        XCTAssertFalse(store.needsQuestion(buds))
+        XCTAssertNil(store.plan(for: buds))
+        XCTAssertNil(store.plan(for: nil))
+    }
+
+    func testSpeakersAreNeverLimitedEvenIfTickedByMistake() {
+        var store = SettingsStore()
+        store.noteSeen(key: speakers, name: "MacBook Pro Speakers", kind: .builtIn)
+        XCTAssertFalse(store.needsQuestion(speakers))
+        store.setHeadphone(speakers, true)
+        XCTAssertFalse(store.output(speakers)!.isHeadphone)
+        // Even a stored entry forced to "headphone" does not act.
+        store.outputs[0].isHeadphone = true
+        store.outputs[0].limiterEnabled = true
+        XCTAssertFalse(store.outputs[0].isLimited)
+        XCTAssertNil(store.plan(for: speakers))
+        // Display and virtual outputs too.
+        for kind in [OutputTransport.display, .virtual, .aggregate] {
+            let k = DeviceKey(rawValue: "uid:x-\(kind)")
+            store.noteSeen(key: k, name: "Other", kind: kind)
+            store.setHeadphone(k, true)
+            XCTAssertNil(store.plan(for: k))
+        }
+    }
+
+    func testTickedOutputHasItsOwnLimit() {
+        var store = SettingsStore()
+        store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
+        store.noteSeen(key: other, name: "Other Buds", kind: .bluetoothLE)
+        store.setHeadphone(buds, true)
+        XCTAssertEqual(store.plan(for: buds)?.targetDB, 85)
+        store.setTarget(buds, 72)
+        XCTAssertEqual(store.plan(for: buds)?.targetDB, 72)
+        XCTAssertNil(store.plan(for: other))
+        store.setHeadphone(other, true)
+        store.setTarget(other, 90)
+        XCTAssertEqual(store.plan(for: buds)?.targetDB, 72)
+        XCTAssertEqual(store.plan(for: other)?.targetDB, 90)
+        store.setLimiter(buds, false)
+        XCTAssertNil(store.plan(for: buds))
+        store.setLimiter(buds, true)
+        store.setHeadphone(buds, false)
+        XCTAssertNil(store.plan(for: buds))
+        // The limit is clamped to the allowed range.
+        store.setTarget(other, 500)
+        XCTAssertEqual(store.output(other)!.targetDB, AudioSettings.targetRange.upperBound)
+        // A seen-again output keeps its choices and gets a fresh name.
+        store.noteSeen(key: other, name: "Renamed Buds", kind: .bluetoothLE)
+        XCTAssertEqual(store.output(other)!.name, "Renamed Buds")
+        XCTAssertTrue(store.output(other)!.isHeadphone)
+        store.forget(other)
+        XCTAssertNil(store.output(other))
     }
 
     func testRoundTrip() throws {
         var store = SettingsStore()
-        let a = DeviceKey(coreAudioUID: "00-00-5E-00-53-01:output")
-        store.update(a) { $0.limiterEnabled = true }
-        store.names[a] = "Placeholder Headphones"
+        store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth, now: Date(timeIntervalSince1970: 1_000))
+        store.setHeadphone(buds, true)
+        store.decline(other)
+        store.global.defaultTargetDB = 80
         let back = SettingsStore.decoded(from: try store.encoded())
         XCTAssertEqual(back, store)
         XCTAssertEqual(SettingsStore.decoded(from: Data("garbage".utf8)), SettingsStore())
+    }
+
+    func testMigrationFromGlobalAndOverrides() throws {
+        var old = LegacySettingsStore()
+        old.global.limiterEnabled = true
+        old.global.targetDB = 88
+        old.global.calibratedMaxDB = 105
+        old.global.useVolumeCap = true
+        old.global.blockHeadsetMic = false
+        var o = LegacyOverride()
+        o.targetDB = 75
+        old.overrides[buds] = o
+        var o2 = LegacyOverride()
+        o2.limiterEnabled = false
+        old.overrides[other] = o2
+        old.names[buds] = "Placeholder Buds"
+        let data = try JSONEncoder().encode(old)
+        let now = Date(timeIntervalSince1970: 5_000)
+        let s = SettingsStore.decoded(from: data, now: now)
+        XCTAssertEqual(s.schema, SettingsStore.currentSchema)
+        XCTAssertFalse(s.global.blockHeadsetMic)
+        XCTAssertEqual(s.global.calibratedMaxDB, 105)
+        XCTAssertTrue(s.global.useVolumeCap)
+        XCTAssertEqual(s.global.defaultTargetDB, 85)
+        XCTAssertEqual(s.outputs.count, 2)
+        let a = try XCTUnwrap(s.output(buds))
+        XCTAssertTrue(a.isHeadphone)
+        XCTAssertTrue(a.limiterEnabled)
+        XCTAssertEqual(a.targetDB, 75)
+        XCTAssertEqual(a.name, "Placeholder Buds")
+        XCTAssertEqual(a.lastSeen, now)
+        XCTAssertEqual(a.kind, .bluetooth)
+        let b = try XCTUnwrap(s.output(other))
+        XCTAssertTrue(b.isHeadphone)
+        XCTAssertFalse(b.limiterEnabled)
+        XCTAssertEqual(b.targetDB, 88)
+        // A device with no override is not in the list.
+        XCTAssertNil(s.output(speakers))
+        // The migrated store is stable once saved.
+        XCTAssertEqual(SettingsStore.decoded(from: try s.encoded()), s)
+        // Empty legacy preferences give defaults.
+        XCTAssertEqual(SettingsStore.decoded(from: try JSONEncoder().encode(LegacySettingsStore())), SettingsStore())
     }
 }
 
@@ -112,13 +200,10 @@ final class MicPolicyTests: XCTestCase {
         XCTAssertNil(MicPolicy.replacement(current: bt, inputs: [bt], settings: s))
     }
 
-    func testLeavesNonBluetoothAndRespectsOverride() {
+    func testLeavesNonBluetoothAndRespectsSetting() {
         var s = SettingsStore()
         XCTAssertNil(MicPolicy.replacement(current: usb, inputs: [usb, builtIn], settings: s))
-        s.update(DeviceKey(coreAudioUID: bt.uid)) { $0.blockHeadsetMic = false }
-        XCTAssertNil(MicPolicy.replacement(current: bt, inputs: [builtIn, bt], settings: s))
         s.global.blockHeadsetMic = false
-        s.clearOverride(DeviceKey(coreAudioUID: bt.uid))
         XCTAssertNil(MicPolicy.replacement(current: bt, inputs: [builtIn, bt], settings: s))
     }
 }

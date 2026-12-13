@@ -69,7 +69,7 @@ final class LimiterController {
     private var timer: Timer?
     private var volumeListeners: [CA.Listener] = []
     private var device: AudioDevice?
-    private var settings = AudioSettings()
+    private var plan: LimiterPlan?
     private var silentTicks = 0
     var onChange: ((LimiterMode, Double?) -> Void)?
 
@@ -78,15 +78,13 @@ final class LimiterController {
         return false
     }
 
-    func update(device: AudioDevice?, settings: AudioSettings) {
+    /// `plan` is nil unless the output is a headphone chosen by the user with its limiter on.
+    func update(device: AudioDevice?, plan: LimiterPlan?) {
         let deviceChanged = device?.uid != self.device?.uid
         self.device = device
-        self.settings = settings
-        guard let device, device.hasOutput, settings.limiterEnabled else { stopAll(); report(); return }
-        // Only act on headphones and earbuds, not on built-in speakers or HDMI/Display.
-        guard OutputDevicePolicy.shouldAct(name: device.name, transport: OutputTransport(rawValue: device.transport)) else {
-            stopAll(); report(); return
-        }
+        self.plan = plan
+        guard let device, device.hasOutput, let plan else { stopAll(); report(); return }
+        let settings = plan
 
         let wantSignal = !settings.useVolumeCap && LimiterController.signalLimiterAvailable
         if wantSignal {
@@ -121,7 +119,7 @@ final class LimiterController {
     }
 
     private func enforceCap() {
-        guard let device, settings.limiterEnabled, mode != .signalLimiter, let vol = CA.volumeDB(device.id) else { return }
+        guard let device, let settings = plan, mode != .signalLimiter, let vol = CA.volumeDB(device.id) else { return }
         let cap = LevelMath.volumeCapDB(targetDB: settings.targetDB, calibratedMaxDB: settings.calibratedMaxDB)
         if vol > cap + 0.5 { CA.setVolumeScalar(device.id, CA.scalar(forVolumeDB: cap, device: device.id)) }
     }
@@ -134,7 +132,7 @@ final class LimiterController {
     }
 
     private func tick() {
-        guard let device else { report(); return }
+        guard let device, let settings = plan else { report(); return }
         let volumeDB = CA.volumeDB(device.id) ?? 0
         var level: Double?
         if #available(macOS 14.2, *), let t = tap as? TapLimiter, t.isRunning {
@@ -152,7 +150,7 @@ final class LimiterController {
                 mode = .failed("no sound received; is system audio recording allowed?")
                 startVolumeCap(device)
             }
-        } else if settings.limiterEnabled || mode == .off {
+        } else {
             // No signal metering without the tap: show the full-scale estimate at this volume.
             level = LevelMath.estimatedSPL(calibratedMaxDB: settings.calibratedMaxDB, volumeDB: volumeDB, signalDBFS: 0)
         }

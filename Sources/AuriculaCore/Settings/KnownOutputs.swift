@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+/// Settings that apply to the whole app.
+public struct AudioSettings: Codable, Equatable, Sendable {
+    /// Never let the headphone's own microphone become the default input.
+    public var blockHeadsetMic: Bool = true
+    /// Estimated dB SPL of a full-scale signal at 100 % volume (user calibration).
+    public var calibratedMaxDB: Double = 100
+    /// Use the volume cap ("Simple") instead of the signal limiter ("Precise").
+    public var useVolumeCap: Bool = false
+    /// Limit proposed to an output when the user marks it as a headphone.
+    public var defaultTargetDB: Double = 85
+
+    public init() {}
+
+    public static let targetRange: ClosedRange<Double> = 60...110
+    public static let calibrationRange: ClosedRange<Double> = 70...130
+}
+
+/// An audio output the app has already seen. Stored only on this Mac.
+public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
+    public var key: DeviceKey
+    public var name: String
+    public var kind: OutputTransport
+    /// The user marked this output as a headphone.
+    public var isHeadphone: Bool
+    public var limiterEnabled: Bool
+    public var targetDB: Double
+    public var lastSeen: Date
+
+    public var id: DeviceKey { key }
+
+    public init(key: DeviceKey, name: String, kind: OutputTransport, isHeadphone: Bool = false,
+                limiterEnabled: Bool = false, targetDB: Double = 85, lastSeen: Date = Date()) {
+        self.key = key
+        self.name = name
+        self.kind = kind
+        self.isHeadphone = isHeadphone
+        self.limiterEnabled = limiterEnabled
+        self.targetDB = targetDB
+        self.lastSeen = lastSeen
+    }
+
+    /// Whether this output can be a headphone at all (never speakers, HDMI or virtual devices).
+    public var canBeHeadphone: Bool { OutputDevicePolicy.shouldAct(name: name, transport: kind) }
+
+    /// The one rule that decides whether the limiter acts.
+    public var isLimited: Bool { isHeadphone && limiterEnabled && canBeHeadphone }
+}
+
+/// What the limiter must do for the active output.
+public struct LimiterPlan: Equatable, Sendable {
+    public var targetDB: Double
+    public var calibratedMaxDB: Double
+    public var useVolumeCap: Bool
+}
+
+public struct SettingsStore: Codable, Equatable, Sendable {
+    public static let currentSchema = 2
+
+    public var schema: Int = SettingsStore.currentSchema
+    public var global = AudioSettings()
+    public var outputs: [KnownOutput] = []
+    /// Outputs for which the user answered "no" to the first-connection question.
+    public var declined: [DeviceKey] = []
+
+    public init() {}
+
+    public func output(_ key: DeviceKey) -> KnownOutput? { outputs.first { $0.key == key } }
+
+    /// Records an output that is present now. A new output is never a headphone until the user says so.
+    public mutating func noteSeen(key: DeviceKey, name: String, kind: OutputTransport, now: Date = Date()) {
+        if let i = outputs.firstIndex(where: { $0.key == key }) {
+            outputs[i].name = name
+            outputs[i].kind = kind
+            outputs[i].lastSeen = now
+        } else {
+            outputs.append(KnownOutput(key: key, name: name, kind: kind, isHeadphone: false,
+                                       limiterEnabled: false, targetDB: global.defaultTargetDB, lastSeen: now))
+        }
+    }
+
+    /// Marks or unmarks an output as a headphone. Marking a never-limited output switches its limiter on
+    /// with the default limit.
+    public mutating func setHeadphone(_ key: DeviceKey, _ value: Bool) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        if value {
+            guard outputs[i].canBeHeadphone else { return }
+            if !outputs[i].limiterEnabled { outputs[i].targetDB = global.defaultTargetDB }
+            outputs[i].limiterEnabled = true
+        }
+        outputs[i].isHeadphone = value
+        declined.removeAll { $0 == key }
+    }
+
+    public mutating func setLimiter(_ key: DeviceKey, _ value: Bool) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].limiterEnabled = value
+    }
+
+    public mutating func setTarget(_ key: DeviceKey, _ value: Double) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].targetDB = min(max(value, AudioSettings.targetRange.lowerBound), AudioSettings.targetRange.upperBound)
+    }
+
+    public mutating func decline(_ key: DeviceKey) {
+        if !declined.contains(key) { declined.append(key) }
+    }
+
+    public mutating func forget(_ key: DeviceKey) {
+        outputs.removeAll { $0.key == key }
+        declined.removeAll { $0 == key }
+    }
+
+    /// True when the first-connection question should be shown for this output.
+    public func needsQuestion(_ key: DeviceKey) -> Bool {
+        guard let o = output(key) else { return false }
+        return o.canBeHeadphone && !o.isHeadphone && !declined.contains(key)
+    }
+
+    /// The limiter plan for an output, or nil when the limiter must do nothing.
+    public func plan(for key: DeviceKey?) -> LimiterPlan? {
+        guard let key, let o = output(key), o.isLimited else { return nil }
+        return LimiterPlan(targetDB: o.targetDB, calibratedMaxDB: global.calibratedMaxDB, useVolumeCap: global.useVolumeCap)
+    }
+
+    public func encoded() throws -> Data {
+        let e = JSONEncoder()
+        e.outputFormatting = [.sortedKeys]
+        return try e.encode(self)
+    }
+
+    /// Decodes stored data: the current format, or the format of versions before 0.1.2 (migrated).
+    public static func decoded(from data: Data, now: Date = Date()) -> SettingsStore {
+        let decoder = JSONDecoder()
+        if let s = try? decoder.decode(SettingsStore.self, from: data), s.schema == currentSchema { return s }
+        if let old = try? decoder.decode(LegacySettingsStore.self, from: data) { return old.migrated(now: now) }
+        return SettingsStore()
+    }
+}
+
+// MARK: - Migration from the "global + per-device override" format (before 0.1.2)
+
+public struct LegacyAudioSettings: Codable, Equatable, Sendable {
+    public var blockHeadsetMic = true
+    public var limiterEnabled = false
+    public var targetDB = 85.0
+    public var calibratedMaxDB = 100.0
+    public var useVolumeCap = false
+    public init() {}
+}
+
+public struct LegacyOverride: Codable, Equatable, Sendable {
+    public var blockHeadsetMic: Bool?
+    public var limiterEnabled: Bool?
+    public var targetDB: Double?
+    public var calibratedMaxDB: Double?
+    public var useVolumeCap: Bool?
+    public init() {}
+}
+
+public struct LegacySettingsStore: Codable, Equatable, Sendable {
+    public var global = LegacyAudioSettings()
+    public var overrides: [DeviceKey: LegacyOverride] = [:]
+    public var names: [DeviceKey: String] = [:]
+    public init() {}
+
+    /// Keys that had an override become known outputs, marked as headphones, with their values.
+    /// Everything else starts from the defaults.
+    public func migrated(now: Date) -> SettingsStore {
+        var s = SettingsStore()
+        s.global.blockHeadsetMic = global.blockHeadsetMic
+        s.global.calibratedMaxDB = global.calibratedMaxDB
+        s.global.useVolumeCap = global.useVolumeCap
+        for (key, o) in overrides.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            let kind: OutputTransport = key.rawValue.hasPrefix("bt:") ? .bluetooth : .unknown
+            s.outputs.append(KnownOutput(key: key, name: names[key] ?? "", kind: kind, isHeadphone: true,
+                                         limiterEnabled: o.limiterEnabled ?? global.limiterEnabled,
+                                         targetDB: o.targetDB ?? global.targetDB, lastSeen: now))
+        }
+        return s
+    }
+}

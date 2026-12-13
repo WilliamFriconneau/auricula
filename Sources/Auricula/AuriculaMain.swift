@@ -19,52 +19,20 @@ struct AuriculaEntry {
             print("\(Loc.language)\t\(Loc.t(key))")
             exit(0)
         }
-        if let path = argument(after: "--render-menu") {
+        if arguments.contains("--render-quick") || arguments.contains("--render-tab") {
             _ = NSApplication.shared
-            let base = URL(fileURLWithPath: path)
+            let scenario = argument(after: "--scenario") ?? "earbuds"
             do {
-                try MenuRenderer.renderPNG(to: base, appearance: .aqua)
-                let dark = base.deletingPathExtension().appendingPathExtension("dark.png")
-                try MenuRenderer.renderPNG(to: dark, appearance: .darkAqua)
-                exit(0)
-            } catch {
-                FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
-                exit(1)
-            }
-        }
-        if let path = argument(after: "--render-settings") {
-            _ = NSApplication.shared
-            let base = URL(fileURLWithPath: path)
-            do {
-                try MenuRenderer.renderSettingsPNG(to: base, appearance: .aqua)
-                let dark = base.deletingPathExtension().appendingPathExtension("dark.png")
-                try MenuRenderer.renderSettingsPNG(to: dark, appearance: .darkAqua)
-                exit(0)
-            } catch {
-                FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
-                exit(1)
-            }
-        }
-        if let path = argument(after: "--render-speakers") {
-            _ = NSApplication.shared
-            let base = URL(fileURLWithPath: path)
-            do {
-                try MenuRenderer.renderSpeakersPNG(to: base, appearance: .aqua)
-                let dark = base.deletingPathExtension().appendingPathExtension("dark.png")
-                try MenuRenderer.renderSpeakersPNG(to: dark, appearance: .darkAqua)
-                exit(0)
-            } catch {
-                FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
-                exit(1)
-            }
-        }
-        if let path = argument(after: "--render-earbuds") {
-            _ = NSApplication.shared
-            let base = URL(fileURLWithPath: path)
-            do {
-                try MenuRenderer.renderEarbudsPNG(to: base, appearance: .aqua)
-                let dark = base.deletingPathExtension().appendingPathExtension("dark.png")
-                try MenuRenderer.renderEarbudsPNG(to: dark, appearance: .darkAqua)
+                if let path = argument(after: "--render-quick") {
+                    try MenuRenderer.renderQuick(to: URL(fileURLWithPath: path), scenario: scenario)
+                } else if let name = argument(after: "--render-tab"),
+                          let i = arguments.firstIndex(of: "--render-tab"), i + 2 < arguments.count,
+                          let tab = SettingsTab(rawValue: name) {
+                    try MenuRenderer.renderTab(tab, to: URL(fileURLWithPath: arguments[i + 2]), scenario: scenario)
+                } else {
+                    FileHandle.standardError.write(Data("usage: --render-tab casques|limiteur|micro|ecouteurs|apropos <png> --scenario earbuds|speakers\n".utf8))
+                    exit(2)
+                }
                 exit(0)
             } catch {
                 FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
@@ -80,7 +48,7 @@ struct AuriculaApplication: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuView(model: model)
+            QuickSettingsView(model: model)
         } label: {
             Image(systemName: "headphones")
         }

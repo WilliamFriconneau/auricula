@@ -10,12 +10,9 @@ public enum AuriculaInfo {
 
 @MainActor
 public final class AppModel: ObservableObject {
-    public enum Scope: Hashable { case global, device }
-
     @Published var store: SettingsStore {
         didSet { if live { persist(); applySettings() } }
     }
-    @Published var scope: Scope = .global
     @Published var output: AudioDevice?
     @Published var input: AudioDevice?
     @Published var micMessage: String?
@@ -25,7 +22,8 @@ public final class AppModel: ObservableObject {
 
     private let live: Bool
     private let defaults: UserDefaults
-    private static let storeKey = "settings.v1"
+    private static let storeKey = "settings.v2"
+    private static let legacyStoreKey = "settings.v1"
     private let micGuard = MicGuard()
     private let limiter = LimiterController()
     private var listeners: [CA.Listener] = []
@@ -34,7 +32,15 @@ public final class AppModel: ObservableObject {
     public init(live: Bool, safeMode: Bool = false, defaults: UserDefaults = .standard) {
         self.live = live && !safeMode
         self.defaults = defaults
-        store = SettingsStore.decoded(from: defaults.data(forKey: AppModel.storeKey) ?? Data())
+        // Current preferences, or the ones from before 0.1.2 (migrated once, then saved in the new key).
+        if let data = defaults.data(forKey: AppModel.storeKey) {
+            store = SettingsStore.decoded(from: data)
+        } else if let old = defaults.data(forKey: AppModel.legacyStoreKey) {
+            store = SettingsStore.decoded(from: old)
+            if let data = try? store.encoded() { defaults.set(data, forKey: AppModel.storeKey) }
+        } else {
+            store = SettingsStore()
+        }
         guard live else { return }
         refreshDevices()
         let h: () -> Void = { [weak self] in self?.refreshDevices() }
@@ -56,32 +62,58 @@ public final class AppModel: ObservableObject {
         headphones.autoDetect()
     }
 
-    /// Fixed demonstration data, used to render the menu. No system access.
+    /// Fixed demonstration data, used to render the views. No system access.
+    /// Earbuds scenario: the active output is the 0xAF project earbuds, marked as a headphone.
     public static func demo() -> AppModel {
         let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo") ?? .standard)
-        m.store = SettingsStore()
-        m.store.global.limiterEnabled = true
-        m.output = AudioDevice(id: 1, uid: "demo-output", name: Loc.t("Example headphones"),
-                               transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false)
+        let day: TimeInterval = 86_400
+        let now = Date()
+        var st = SettingsStore()
+        let buds = DeviceKey(rawValue: "demo:earbuds")
+        st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now)
+        st.setHeadphone(buds, true)
+        st.setTarget(buds, 80)
+        let speakers = DeviceKey(rawValue: "demo:speakers")
+        st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now.addingTimeInterval(-day))
+        let wireless = DeviceKey(rawValue: "demo:bluetooth")
+        st.noteSeen(key: wireless, name: Loc.t("Bluetooth speaker"), kind: .bluetooth, now: now.addingTimeInterval(-3 * day))
+        st.decline(wireless)
+        m.store = st
+        m.output = AudioDevice(id: 1, uid: "demo-earbuds", name: Loc.t("AirReps (0xAF project)"),
+                               transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
+                               demoKey: buds)
         m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
                               transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
         m.limiterMode = .signalLimiter
         m.estimatedLevel = 78
-        m.micMessage = Loc.t("Input moved from %@ to %@.", Loc.t("Example headphones"), Loc.t("Built-in microphone"))
+        m.micMessage = nil
         return m
     }
 
-    /// Demo with a built-in speaker output (no headphone connected).
+    /// Speakers scenario: built-in speakers are active, and a Bluetooth output is known but not marked.
     public static func demoSpeakers() -> AppModel {
         let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo.speakers") ?? .standard)
-        m.store = SettingsStore()
-        m.store.global.limiterEnabled = true
-        m.output = AudioDevice(id: 1, uid: "demo-speakers", name: "MacBook Pro Speakers",
-                               transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false)
+        let day: TimeInterval = 86_400
+        let now = Date()
+        var st = SettingsStore()
+        let speakers = DeviceKey(rawValue: "demo:speakers")
+        st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now)
+        let wireless = DeviceKey(rawValue: "demo:bluetooth")
+        st.noteSeen(key: wireless, name: Loc.t("Bluetooth speaker"), kind: .bluetooth, now: now.addingTimeInterval(-2 * day))
+        st.decline(wireless)
+        m.store = st
+        m.output = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
+                               transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
+                               demoKey: speakers)
         m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
                               transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
         m.limiterMode = .off
         return m
+    }
+
+    /// Demo model for a scenario, with the earbuds detected (read values are fictional) when relevant.
+    public static func demo(scenario: String) -> AppModel {
+        scenario == "speakers" ? demoSpeakers() : demoEarbuds()
     }
 
     /// Demo with a 0xAF earbuds detected (menus active).
@@ -111,61 +143,60 @@ public final class AppModel: ObservableObject {
         settingsRaw[36] = 1  // multipoint: on
         guard let settings = YFYSettingsSnapshot(payload: settingsRaw) else { return m }
         let state = RaceDeviceState(checkDevice: check, settings: settings,
-                                    firmwareVersion: "1.0.0", name: "Example Earbuds", readOnlyReason: nil)
+                                    firmwareVersion: "1.0.0", name: Loc.t("AirReps (0xAF project)"), readOnlyReason: nil)
         m.headphones.race = state
         m.headphones.raceReadOnly = false
-        m.headphones.deviceName = "Example Earbuds"
+        m.headphones.deviceName = Loc.t("AirReps (0xAF project)")
         m.headphones.status = Loc.t("Read OK. Each change is read back to check it.")
         return m
     }
 
     var outputKey: DeviceKey? { output?.key }
-    var hasOverride: Bool { outputKey.map(store.hasOverride) ?? false }
-    var effective: AudioSettings { store.resolved(for: outputKey) }
+    var activeKnown: KnownOutput? { outputKey.flatMap { store.output($0) } }
+    var outputTransport: OutputTransport { output.map { OutputTransport(rawValue: $0.transport) } ?? .unknown }
 
-    /// True when the current output is a headphone or earbuds (the limiter can act).
-    var outputIsHeadphone: Bool {
-        guard let output else { return false }
-        return OutputDevicePolicy.shouldAct(name: output.name, transport: OutputTransport(rawValue: output.transport))
+    /// What the quick settings show for the active output.
+    enum ActiveState { case none, designated(KnownOutput), notDesignated, question(KnownOutput) }
+
+    var activeState: ActiveState {
+        guard let known = activeKnown else { return output == nil ? .none : .notDesignated }
+        if known.isHeadphone && known.canBeHeadphone { return .designated(known) }
+        if store.needsQuestion(known.key) { return .question(known) }
+        return .notDesignated
     }
 
     func refreshDevices() {
         let all = CA.devices()
         output = CA.defaultDevice(input: false).flatMap { id in all.first { $0.id == id } }
         input = CA.defaultDevice(input: true).flatMap { id in all.first { $0.id == id } }
-        if outputKey.map(store.hasOverride) == true { scope = .device } else if output == nil { scope = .global }
+        var updated = store
+        let now = Date()
+        for d in all where d.hasOutput {
+            updated.noteSeen(key: d.key, name: d.name, kind: OutputTransport(rawValue: d.transport), now: now)
+        }
+        if updated != store { store = updated }
         if live { applySettings() }
     }
 
     private func applySettings() {
-        limiter.update(device: output, settings: effective)
+        limiter.update(device: output, plan: store.plan(for: outputKey))
         micGuard.evaluate()
+    }
+
+    func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }
+    func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
+    func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }
+    func forget(_ key: DeviceKey) { store.forget(key) }
+    func answer(_ key: DeviceKey, isHeadphone: Bool) {
+        if isHeadphone { store.setHeadphone(key, true) } else { store.decline(key) }
+    }
+
+    func binding<T>(_ field: WritableKeyPath<AudioSettings, T>) -> Binding<T> {
+        Binding(get: { [unowned self] in store.global[keyPath: field] },
+                set: { [unowned self] in store.global[keyPath: field] = $0 })
     }
 
     private func persist() {
         if let data = try? store.encoded() { defaults.set(data, forKey: AppModel.storeKey) }
-    }
-
-    /// Binding that edits the global value or this headphone's override, depending on `scope`.
-    func binding<T: Equatable>(_ field: WritableKeyPath<AudioSettings, T>,
-                               _ override: WritableKeyPath<SettingsOverride, T?>) -> Binding<T> {
-        Binding(
-            get: { [unowned self] in
-                scope == .device ? effective[keyPath: field] : store.global[keyPath: field]
-            },
-            set: { [unowned self] value in
-                if scope == .device, let key = outputKey {
-                    store.update(key) { $0[keyPath: override] = value }
-                    store.names[key] = output?.name
-                } else {
-                    store.global[keyPath: field] = value
-                }
-            })
-    }
-
-    func resetOverride() {
-        guard let key = outputKey else { return }
-        store.clearOverride(key)
-        scope = .global
     }
 }

@@ -10,11 +10,13 @@ struct AudioDevice: Identifiable, Equatable {
     let transport: UInt32
     let hasOutput: Bool
     let hasInput: Bool
+    /// Demo data only: a fixed key that does not derive from any hardware identifier.
+    var demoKey: DeviceKey? = nil
 
     var isBluetooth: Bool {
         transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE
     }
-    var key: DeviceKey { DeviceKey(coreAudioUID: uid) }
+    var key: DeviceKey { demoKey ?? DeviceKey(coreAudioUID: uid) }
 
     var inputInfo: InputDeviceInfo {
         let t: InputDeviceInfo.Transport

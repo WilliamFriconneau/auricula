@@ -3,7 +3,7 @@ import Foundation
 
 /// The transport type of an audio output device, as exposed by CoreAudio.
 /// Kept in the core so the policy is testable without CoreAudio.
-public enum OutputTransport: Equatable, Sendable {
+public enum OutputTransport: Equatable, Sendable, Codable {
     case unknown
     case builtIn
     case usb

@@ -2,49 +2,36 @@
 import AppKit
 import SwiftUI
 
-/// Renders the real views to PNG files (used for documentation; they are renders, not
-/// screen captures). Uses fixed demonstration data and touches no audio or Bluetooth device.
+/// Renders the real views to PNG files (used for validation and documentation; they are renders,
+/// not screen captures). Uses fixed demonstration data and touches no audio or Bluetooth device.
 @MainActor
 public enum MenuRenderer {
-    /// Renders the short menu-bar view.
-    public static func renderPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
-        let model = AppModel.demo()
-        let root = MenuView(model: model)
-            .background(Color(nsColor: .windowBackgroundColor))
-        try render(root, to: url, appearance: appearance)
+    public static let scenarios = ["earbuds", "speakers"]
+
+    /// Renders the quick settings (light to `url`, dark to the same name with `.dark.png`).
+    public static func renderQuick(to url: URL, scenario: String) throws {
+        try renderBoth(to: url) { _ in QuickSettingsView(model: AppModel.demo(scenario: scenario)) }
     }
 
-    /// Renders the Settings window.
-    public static func renderSettingsPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
-        let model = AppModel.demo()
-        let root = SettingsView(model: model)
-            .background(Color(nsColor: .windowBackgroundColor))
-        try render(root, to: url, appearance: appearance)
+    /// Renders one Settings tab (light to `url`, dark to the same name with `.dark.png`).
+    public static func renderTab(_ tab: SettingsTab, to url: URL, scenario: String) throws {
+        try renderBoth(to: url) { _ in SettingsView(model: AppModel.demo(scenario: scenario), initialTab: tab) }
     }
 
-    /// Renders the menu with a "speakers" demo (no headphone connected).
-    public static func renderSpeakersPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
-        let model = AppModel.demoSpeakers()
-        let root = MenuView(model: model)
-            .background(Color(nsColor: .windowBackgroundColor))
-        try render(root, to: url, appearance: appearance)
+    private static func renderBoth<V: View>(to url: URL, _ make: (Bool) -> V) throws {
+        try render(make(false), to: url, dark: false)
+        let darkURL = url.deletingPathExtension().appendingPathExtension("dark.png")
+        try render(make(true), to: darkURL, dark: true)
     }
 
-    /// Renders the Settings window with a 0xAF earbuds demo (detected, menus active).
-    public static func renderEarbudsPNG(to url: URL, appearance: NSAppearance.Name = .aqua) throws {
-        let model = AppModel.demoEarbuds()
-        let root = SettingsView(model: model)
-            .background(Color(nsColor: .windowBackgroundColor))
-        try render(root, to: url, appearance: appearance)
-    }
-
-    private static func render<V: View>(_ view: V, to url: URL, appearance: NSAppearance.Name) throws {
-        let host = NSHostingView(rootView: view)
-        host.appearance = NSAppearance(named: appearance)
+    private static func render<V: View>(_ view: V, to url: URL, dark: Bool) throws {
+        let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let host = NSHostingView(rootView: view.environment(\.colorScheme, dark ? .dark : .light))
+        host.appearance = appearance
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = NSAppearance(named: appearance)
+        window.appearance = appearance
         window.contentView = host
         host.layoutSubtreeIfNeeded()
         host.display()

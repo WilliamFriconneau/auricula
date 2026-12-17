@@ -372,7 +372,7 @@ private struct AboutPage: View {
                     Divider1()
                     line("antenna.radiowaves.left.and.right", Loc.t("Earbuds protocol"), Loc.t("AirReps Studio (MIT)"))
                     Divider1()
-                    line("textformat", Loc.t("Font"), Fonts.isGeist ? "Geist (OFL 1.1)" : Loc.t("System font"))
+                    line("textformat", Loc.t("Font"), Loc.t("System font"))
                 }
             }
             if let url = URL(string: AboutPage.repository) {

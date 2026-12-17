@@ -4,36 +4,11 @@ import CoreText
 import SwiftUI
 import AuriculaCore
 
-/// Font: Geist (SIL Open Font License 1.1, files and licence in `Resources/Fonts`), registered
-/// for this process the first time a font is requested. Falls back to the system font.
+/// Text uses the system font (San Francisco), as the Human Interface Guidelines ask: it follows
+/// the user's system settings and stays crisp at every size.
 enum Fonts {
-    private static let registered: Bool = {
-        var urls = Bundle.module.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? []
-        if urls.isEmpty { urls = Bundle.module.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] }
-        let geist = urls.filter { $0.lastPathComponent.hasPrefix("Geist-") }
-        var ok = !geist.isEmpty
-        for url in geist {
-            var error: Unmanaged<CFError>?
-            if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
-                // Already registered counts as success; anything else falls back to the system font.
-                let code = error.map { CFErrorGetCode($0.takeRetainedValue()) } ?? 0
-                if code != 105 { ok = false }
-            }
-        }
-        return ok && NSFont(name: "Geist-Regular", size: 12) != nil
-    }()
-
-    static var isGeist: Bool { registered }
-
     static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        guard registered else { return .system(size: size, weight: weight) }
-        let face: String
-        switch weight {
-        case .semibold, .bold, .heavy, .black: face = "Geist-SemiBold"
-        case .medium: face = "Geist-Medium"
-        default: face = "Geist-Regular"
-        }
-        return .custom(face, size: size)
+        .system(size: size, weight: weight)
     }
 }
 
@@ -253,103 +228,37 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
+/// The standard macOS switch, with the label on the leading side.
 struct CoralToggleStyle: ToggleStyle {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isEnabled) private var enabled
-
     func makeBody(configuration: Configuration) -> some View {
-        let t = Theme(scheme)
         HStack(spacing: 8) {
             configuration.label
             Spacer(minLength: 8)
-            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                Capsule().fill(configuration.isOn ? t.onFill : AnyShapeStyle(t.offFill))
-                    .frame(width: 40, height: 24)
-                    .overlay(Capsule().strokeBorder(configuration.isOn ? Color.clear : t.offStroke, lineWidth: 1))
-                Circle().fill(Color.white).frame(width: 20, height: 20).padding(2)
-                    .shadow(color: .black.opacity(0.3), radius: 1.5, y: 1)
-            }
-            .opacity(enabled ? 1 : 0.4)
-            .contentShape(Capsule())
-            .onTapGesture { if enabled { configuration.isOn.toggle() } }
+            Toggle(isOn: configuration.$isOn) { EmptyView() }
+                .toggleStyle(.switch)
+                .labelsHidden()
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityValue(configuration.isOn ? "1" : "0")
     }
 }
 
-/// A real tick box (for "This is a headphone"), distinct from the function switches.
+/// The standard macOS checkbox (for "This is a headphone"), distinct from the function switches.
 struct CheckboxStyle: ToggleStyle {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isEnabled) private var enabled
-
     func makeBody(configuration: Configuration) -> some View {
-        let t = Theme(scheme)
-        HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(configuration.isOn ? t.onFill : AnyShapeStyle(t.offFill))
-                .frame(width: 18, height: 18)
-                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .stroke(configuration.isOn ? Color.clear : t.offStroke, lineWidth: 1.5))
-                .overlay(Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
-                    .foregroundColor(.white).opacity(configuration.isOn ? 1 : 0))
-            configuration.label
-        }
-        .opacity(enabled ? 1 : 0.4)
-        .contentShape(Rectangle())
-        .onTapGesture { if enabled { configuration.isOn.toggle() } }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityValue(configuration.isOn ? "1" : "0")
+        Toggle(isOn: configuration.$isOn) { configuration.label }
+            .toggleStyle(.checkbox)
     }
 }
 
-/// Slider with a coral fill, a 5 pt track outlined like the switches and a 22 pt thumb.
+/// The standard macOS slider.
 struct CoralSlider: View {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isEnabled) private var enabled
     @Binding var value: Double
     let range: ClosedRange<Double>
     var step: Double = 1
 
-    private let thumb: CGFloat = 22
-
     var body: some View {
-        let t = Theme(scheme)
-        GeometryReader { geo in
-            let w = geo.size.width
-            let frac = (value - range.lowerBound) / (range.upperBound - range.lowerBound)
-            let x = max(0, min(w - thumb, (w - thumb) * frac))
-            ZStack(alignment: .leading) {
-                Capsule().fill(t.offFill).frame(height: 5)
-                    .overlay(Capsule().stroke(t.offStroke, lineWidth: 1))
-                Capsule().fill(t.onFill).frame(width: x + thumb / 2, height: 5)
-                Circle().fill(Color.white).frame(width: thumb, height: thumb)
-                    .overlay(Circle().stroke(t.dark ? Color.clear : t.offStroke, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
-                    .offset(x: x)
-            }
-            .frame(height: thumb)
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { g in
-                guard enabled else { return }
-                let f = min(max((g.location.x - thumb / 2) / (w - thumb), 0), 1)
-                let raw = range.lowerBound + f * (range.upperBound - range.lowerBound)
-                value = (raw / step).rounded() * step
-            })
-        }
-        .frame(height: thumb)
-        .opacity(enabled ? 1 : 0.4)
-        .accessibilityElement()
-        .accessibilityValue(String(Int(value.rounded())))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: value = min(range.upperBound, value + step)
-            case .decrement: value = max(range.lowerBound, value - step)
-            @unknown default: break
-            }
-        }
+        Slider(value: $value, in: range, step: step)
+            .labelsHidden()
+            .accessibilityValue(String(Int(value.rounded())))
     }
 }
 

@@ -5,7 +5,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.1.2"
+    public static let version = "0.1.3"
 }
 
 @MainActor
@@ -44,6 +44,7 @@ public final class AppModel: ObservableObject {
             store = SettingsStore()
         }
         guard live else { return }
+        if self.live { MainThreadWatchdog.shared.start() }
         refreshDevices()
         let h: () -> Void = { [weak self] in self?.refreshDevices() }
         listeners = [
@@ -56,8 +57,9 @@ public final class AppModel: ObservableObject {
         micGuard.onAction = { [weak self] msg in self?.micMessage = msg }
         micGuard.start()
         limiter.onChange = { [weak self] mode, level in
-            self?.limiterMode = mode
-            self?.estimatedLevel = level
+            // Publish only real changes: the 4 Hz refresh must not re-layout the menu for nothing.
+            if self?.limiterMode != mode { self?.limiterMode = mode }
+            if self?.estimatedLevel != level { self?.estimatedLevel = level }
         }
         applySettings()
         // Automatically detect connected earbuds (read-only).

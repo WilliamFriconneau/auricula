@@ -41,12 +41,6 @@ numbers, value meanings).
   [this write-up](https://bharadwajraju.com/posts/nothing-ear-2-on-linux/). No code
   from other Nothing client projects is used.
 
-## Font
-
-The interface font is Geist, Copyright (c) 2023 Vercel, in collaboration with basement.studio,
-under the SIL Open Font License 1.1 (full text in
-`Sources/AuriculaApp/Resources/Fonts/OFL-Geist.txt`). Source: https://github.com/vercel/geist-font
-
 Firmware update (FOTA) commands are deliberately not implemented.
 
 Airoha, AirReps, Nothing and CMF are trademarks of their owners. Auricula is not

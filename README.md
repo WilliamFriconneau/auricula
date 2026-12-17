@@ -115,11 +115,9 @@ range of RFC 7042 (`00-00-5E-00-53-xx`).
 
 GPL-3.0-or-later. See `LICENSE` and `NOTICE.md`.
 
-## Fonts
+## Font
 
-The interface uses [Geist](https://github.com/vercel/geist-font) (SIL Open Font License 1.1;
-licence next to the font files in `Sources/AuriculaApp/Resources/Fonts`). If the font cannot be
-loaded, the system font is used.
+The interface uses the system font and the standard macOS controls (switch, checkbox, slider).
 
 ## Checking the interface without hardware
 

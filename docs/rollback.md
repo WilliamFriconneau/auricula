@@ -84,3 +84,9 @@ open /Applications/Auricula.app
 - [ ] `docs/release-notes-v0.1.2.md` is reviewed.
 - [ ] The tag `v0.1.2` is created on the commit that passed CI.
 
+
+## Rolling back from 0.1.3
+
+- Keep the previous app next to its preferences export before installing (a copy of the app bundle is enough).
+- 0.1.1 and 0.1.2 share the volume-cap defect fixed in 0.1.3 (a stubborn output could make the cap rewrite the volume in a loop). Going back to them is only safe with the limiter switched off, so prefer fixing forward.
+- Quick safe state at any time: quit Auricula. Nothing it does persists in the audio system.

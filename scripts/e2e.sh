@@ -24,8 +24,6 @@ for f in "Contents/MacOS/Auricula" "Contents/Info.plist" \
          "Contents/Resources/LICENSE" "Contents/Resources/fr.lproj" "Contents/Resources/en.lproj"; do
   if [ ! -e "$APP/$f" ]; then echo "missing: $f" >&2; exit 1; fi
 done
-find "$APP/Contents/Resources/Auricula_AuriculaApp.bundle" -name "Geist-Regular.ttf" | grep -q . || { echo "missing: embedded font" >&2; exit 1; }
-find "$APP/Contents/Resources/Auricula_AuriculaApp.bundle" -name "OFL-Geist.txt" | grep -q . || { echo "missing: font licence" >&2; exit 1; }
 echo "bundle structure OK"
 
 echo ""

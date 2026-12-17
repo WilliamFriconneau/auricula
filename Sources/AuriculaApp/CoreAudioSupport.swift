@@ -166,13 +166,18 @@ enum CA {
         private var addr: AudioObjectPropertyAddress
         private let block: AudioObjectPropertyListenerBlock
 
-        init?(_ object: AudioObjectID, _ addr: AudioObjectPropertyAddress, _ handler: @escaping () -> Void) {
+        private let queue: DispatchQueue
+
+        /// The handler runs on `queue` (the main queue by default).
+        init?(_ object: AudioObjectID, _ addr: AudioObjectPropertyAddress, queue: DispatchQueue = .main,
+              _ handler: @escaping () -> Void) {
             self.object = object
             self.addr = addr
-            block = { _, _ in DispatchQueue.main.async(execute: handler) }
-            guard AudioObjectAddPropertyListenerBlock(object, &self.addr, DispatchQueue.main, block) == noErr else { return nil }
+            self.queue = queue
+            block = { _, _ in handler() }
+            guard AudioObjectAddPropertyListenerBlock(object, &self.addr, queue, block) == noErr else { return nil }
         }
 
-        deinit { AudioObjectRemovePropertyListenerBlock(object, &addr, DispatchQueue.main, block) }
+        deinit { AudioObjectRemovePropertyListenerBlock(object, &addr, queue, block) }
     }
 }

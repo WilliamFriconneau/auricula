@@ -68,6 +68,9 @@ final class LimiterController {
     private var tap: AnyObject?
     private var timer: Timer?
     private var volumeListeners: [CA.Listener] = []
+    private var capDeviceID: AudioObjectID?
+    private let capEngine = VolumeCapEngine()
+    private let readQueue = DispatchQueue(label: "auricula.limiter.read", qos: .utility)
     private var device: AudioDevice?
     private var plan: LimiterPlan?
     private var silentTicks = 0
@@ -109,19 +112,22 @@ final class LimiterController {
 
     private func startVolumeCap(_ device: AudioDevice) {
         if case .failed = mode {} else { mode = .volumeCap }
-        if volumeListeners.isEmpty {
-            let h: () -> Void = { [weak self] in self?.enforceCap() }
+        guard let plan else { return }
+        let id = device.id
+        let cap = LevelMath.volumeCapDB(targetDB: plan.targetDB, calibratedMaxDB: plan.calibratedMaxDB)
+        capEngine.configure(.init(
+            read: { CA.volumeScalar(id) },
+            capScalar: { CA.scalar(forVolumeDB: cap, device: id) },
+            write: { CA.setVolumeScalar(id, $0) }))
+        if capDeviceID != id || volumeListeners.isEmpty {
+            capDeviceID = id
+            let engine = capEngine
+            let h: () -> Void = { engine.evaluate() }
             volumeListeners = ([kAudioObjectPropertyElementMain, 1, 2] as [AudioObjectPropertyElement]).compactMap {
-                CA.Listener(device.id, CA.address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, $0), h)
+                CA.Listener(id, CA.address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, $0),
+                            queue: engine.queue, h)
             }
         }
-        enforceCap()
-    }
-
-    private func enforceCap() {
-        guard let device, let settings = plan, mode != .signalLimiter, let vol = CA.volumeDB(device.id) else { return }
-        let cap = LevelMath.volumeCapDB(targetDB: settings.targetDB, calibratedMaxDB: settings.calibratedMaxDB)
-        if vol > cap + 0.5 { CA.setVolumeScalar(device.id, CA.scalar(forVolumeDB: cap, device: device.id)) }
     }
 
     private func startTimer() {
@@ -129,11 +135,23 @@ final class LimiterController {
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        capEngine.onPause = { [weak self] in
+            DispatchQueue.main.async { self?.capPaused() }
+        }
     }
 
+    /// The volume is read on a background queue; the main thread only updates the display.
     private func tick() {
-        guard let device, let settings = plan else { report(); return }
-        let volumeDB = CA.volumeDB(device.id) ?? 0
+        guard let device, plan != nil else { report(); return }
+        let id = device.id
+        readQueue.async { [weak self] in
+            let volumeDB = CA.volumeDB(id) ?? 0
+            DispatchQueue.main.async { self?.finishTick(device: device, volumeDB: volumeDB) }
+        }
+    }
+
+    private func finishTick(device current: AudioDevice, volumeDB: Double) {
+        guard let device, device.id == current.id, let settings = plan else { return }
         var level: Double?
         if #available(macOS 14.2, *), let t = tap as? TapLimiter, t.isRunning {
             t.shared.ceilingDBFS = Float(LevelMath.limiterCeilingDBFS(targetDB: settings.targetDB,
@@ -157,13 +175,22 @@ final class LimiterController {
         onChange?(mode, level)
     }
 
+    /// The safety net paused the cap: the device kept changing its own volume.
+    private func capPaused() {
+        NSLog("Auricula: volume cap paused for a few seconds (the output keeps changing its own volume)")
+    }
+
     private func report() { onChange?(mode, nil) }
 
     private func stopTap() {
         if #available(macOS 14.2, *) { (tap as? TapLimiter)?.stop() }
     }
 
-    private func stopVolumeCap() { volumeListeners.removeAll() }
+    private func stopVolumeCap() {
+        volumeListeners.removeAll()
+        capDeviceID = nil
+        capEngine.configure(nil)
+    }
 
     func stopAll() {
         stopTap()

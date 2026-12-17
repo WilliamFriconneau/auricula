@@ -129,7 +129,7 @@ public struct QuickSettingsView: View {
         VStack(spacing: 0) {
             footerRow(Loc.t("Settings…"), shortcut: "⌘,") { openSettings() }
                 .keyboardShortcut(",", modifiers: .command)
-            footerRow(Loc.t("Quit"), shortcut: "⌘Q") { NSApplication.shared.terminate(nil) }
+            footerRow(Loc.t("Quit"), shortcut: "⌘Q") { AppControl.quit() }
                 .keyboardShortcut("q", modifiers: .command)
         }
     }

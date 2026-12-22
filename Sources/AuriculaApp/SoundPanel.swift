@@ -409,10 +409,12 @@ struct PanelBackground: NSViewRepresentable {
 }
 
 /// The menu bar icon follows the volume and the mute, like the system Sound icon.
-struct BarIcon: View {
+public struct BarIcon: View {
     @ObservedObject var model: AppModel
 
-    var body: some View {
+    public init(model: AppModel) { self.model = model }
+
+    public var body: some View {
         Image(systemName: model.barSymbol)
             .accessibilityLabel(Loc.t("Auricula"))
     }

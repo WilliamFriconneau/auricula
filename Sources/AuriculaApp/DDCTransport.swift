@@ -14,33 +14,49 @@ import AuriculaCore
 struct DDCDisplay: Identifiable, Equatable {
     let id: CGDirectDisplayID
     let name: String
-    let avService: AnyObject
+    /// The display's IORegistry "EDID UUID": the string a DisplayPort/HDMI audio device
+    /// carries as its CoreAudio UID (verified byte-for-byte by the MacQ project, MIT).
+    let edidUUID: String?
+    let avService: CFTypeRef
     let chipAddress: UInt32
 
     static func == (a: DDCDisplay, b: DDCDisplay) -> Bool { a.id == b.id }
     var displayKey: DeviceKey { DeviceKey(coreAudioUID: "ddc-display-\(id)") }
 }
 
-/// Loads the private symbols once. Missing symbols (an Intel Mac, an unexpected macOS
-/// version) leave the whole DDC path disabled rather than crashing.
+/// Loads the private symbols once. The C function pointers need `@convention(c)`, and the
+/// two "Create" functions return a retained CF object: `Unmanaged` + `takeRetainedValue()`.
+/// Missing symbols (an Intel Mac, an unexpected macOS version) leave the whole DDC path
+/// disabled rather than crashing.
 private enum AVService {
     private static let iokit = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
     private static let coreDisplay = dlopen("/System/Library/Frameworks/CoreDisplay.framework/CoreDisplay", RTLD_NOW)
 
-    static let createWithService: ((CFAllocator?, io_service_t) -> AnyObject?)? =
-        symbol("IOAVServiceCreateWithService", from: iokit)
-    static let readI2C: ((AnyObject?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t)? =
-        symbol("IOAVServiceReadI2C", from: iokit)
-    static let writeI2C: ((AnyObject?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t)? =
-        symbol("IOAVServiceWriteI2C", from: iokit)
-    static let displayInfo: ((CGDirectDisplayID) -> CFDictionary?)? =
-        symbol("CoreDisplay_DisplayCreateInfoDictionary", from: coreDisplay)
+    private typealias CreateFn = @convention(c) (CFAllocator?, io_service_t) -> Unmanaged<CFTypeRef>?
+    private typealias ReadI2CFn = @convention(c) (CFTypeRef?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t
+    private typealias WriteI2CFn = @convention(c) (CFTypeRef?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t
+    private typealias DisplayInfoFn = @convention(c) (CGDirectDisplayID) -> Unmanaged<CFDictionary>?
+
+    static let createWithService: CreateFn? = symbol("IOAVServiceCreateWithService", from: iokit)
+    static let readI2C: ReadI2CFn? = symbol("IOAVServiceReadI2C", from: iokit)
+    static let writeI2C: WriteI2CFn? = symbol("IOAVServiceWriteI2C", from: iokit)
+    static let displayInfo: DisplayInfoFn? = symbol("CoreDisplay_DisplayCreateInfoDictionary", from: coreDisplay)
 
     static var available: Bool { createWithService != nil && readI2C != nil && writeI2C != nil }
 
     private static func symbol<Fn>(_ name: String, from handle: UnsafeMutableRawPointer?) -> Fn? {
         guard let p = dlsym(handle, name) else { return nil }
         return unsafeBitCast(p, to: Fn.self)
+    }
+
+    /// The screen's info dictionary, or nil when the private entry point is missing.
+    static func info(_ id: CGDirectDisplayID) -> [String: Any]? {
+        displayInfo?(id)?.takeRetainedValue() as? [String: Any]
+    }
+
+    /// The AV service of an IORegistry entry, or nil. The reference is owned by the caller.
+    static func makeService(_ entry: io_service_t) -> CFTypeRef? {
+        createWithService?(kCFAllocatorDefault, entry)?.takeRetainedValue()
     }
 }
 
@@ -60,23 +76,43 @@ enum DisplayRegistry {
 
     /// One screen: its framebuffer service is found from the display's IORegistry location,
     /// then the DCPAVServiceProxy below it gives the AV service the I2C commands go through.
+    /// Only a proxy that reports Location "External" (the physical screen) is used.
     private static func display(_ id: CGDirectDisplayID) -> DDCDisplay? {
-        guard let info = AVService.displayInfo?(id) as? [String: Any],
-              let location = info["IODisplayLocation"] as? String
+        guard let info = AVService.info(id),
+              let location = info["IODisplayLocation"] as? String,
+              let adapter = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
         else { return nil }
-        let adapter = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
-        guard adapter != MACH_PORT_NULL else { return nil }
         defer { IOObjectRelease(adapter) }
         var adapterID: UInt64 = 0
         guard IORegistryEntryGetRegistryEntryID(adapter, &adapterID) == KERN_SUCCESS else { return nil }
 
+        // The property sits on the AppleCLCD2 node below the adapter, hence the recursive
+        // search (the MacQ project, MIT, does the same).
+        let edidUUID = searchProperty(adapter, "EDID UUID")
+
         guard let proxy = findAVServiceProxy(framebufferID: adapterID) else { return nil }
+        defer { IOObjectRelease(proxy) }
+        // The built-in display has its own proxy, Location "Internal": never used here.
+        guard isExternal(proxy) else { return nil }
         let chipAddress = isMCDP29XX(proxy) ? DDC.Address.chipMCDP29XX : DDC.Address.chipDefault
-        let avService = AVService.createWithService?(kCFAllocatorDefault, proxy)
-        IOObjectRelease(proxy)
-        guard let avService else { return nil }
-        return DDCDisplay(id: id, name: name(info: info, displayID: id),
+        guard let avService = AVService.makeService(proxy) else { return nil }
+        return DDCDisplay(id: id, name: name(info: info, displayID: id), edidUUID: edidUUID,
                           avService: avService, chipAddress: chipAddress)
+    }
+
+    /// A string property looked up recursively below an IORegistry entry.
+    private static func searchProperty(_ entry: io_registry_entry_t, _ key: String) -> String? {
+        guard let value = IORegistryEntrySearchCFProperty(entry, kIOServicePlane, key as CFString,
+                                                          kCFAllocatorDefault,
+                                                          IOOptionBits(kIORegistryIterateRecursively))
+        else { return nil }
+        return (value as Any) as? String
+    }
+
+    /// True when the proxy's "Location" property says "External": the physical screen
+    /// connected over HDMI or DisplayPort (MonitorControl and MacQ check the same).
+    private static func isExternal(_ proxy: io_service_t) -> Bool {
+        searchProperty(proxy, "Location") == "External"
     }
 
     /// Walks the service plane: under the screen's own framebuffer, the DCPAVServiceProxy is
@@ -94,7 +130,7 @@ enum DisplayRegistry {
         var service = IOIteratorNext(iterator)
         while service != MACH_PORT_NULL {
             defer { IOObjectRelease(service); service = IOIteratorNext(iterator) }
-            if IOObjectConformsTo(service, "IOMobileFramebuffer") != 0 {
+            if IOObjectConformsTo(service, "IOMobileFramebuffer") {
                 var fbID: UInt64 = 0
                 framebufferMatches = IORegistryEntryGetRegistryEntryID(service, &fbID) == KERN_SUCCESS
                     && fbID == framebufferID
@@ -118,13 +154,9 @@ enum DisplayRegistry {
         var parent = io_registry_entry_t(MACH_PORT_NULL)
         guard IORegistryEntryGetParentEntry(proxy, kIOServicePlane, &parent) == KERN_SUCCESS else { return false }
         defer { IOObjectRelease(parent) }
-        guard let unmanaged = IORegistryEntryCreateCFProperty(parent, "EPICProviderClass" as CFString,
-                                                               kCFAllocatorDefault, IOOptionBits(0))
-        else { return false }
-        let provider = unmanaged.takeRetainedValue()
-        guard CFGetTypeID(provider) == CFStringGetTypeID() else { return false }
-        let providerClass = unsafeBitCast(provider, to: CFString.self)
-        return CFStringCompare(providerClass, "AppleDCPMCDP29XX" as CFString, []) == .compareEqualTo
+        let property = IORegistryEntryCreateCFProperty(parent, "EPICProviderClass" as CFString,
+                                                       kCFAllocatorDefault, 0)?.takeRetainedValue()
+        return (property as? String) == "AppleDCPMCDP29XX"
     }
 
     private static func name(info: [String: Any], displayID: CGDirectDisplayID) -> String {
@@ -161,20 +193,27 @@ final class RealDDCVolume: DDCVolumeControlling {
 
     func readVolume() -> DDC.Reply? { read(vcp: DDC.VCP.volume) }
     func readMute() -> DDC.Reply? { read(vcp: DDC.VCP.mute) }
+    /// VCP 0x8D: 1 mutes the screen, 2 restores the sound (never 0).
     func writeVolume(_ raw: UInt16) -> Bool { write(vcp: DDC.VCP.volume, value: raw) }
-    func writeMute(_ on: Bool) -> Bool { write(vcp: DDC.VCP.mute, value: UInt16(on ? 1 : 0)) }
+    func writeMute(_ on: Bool) -> Bool { write(vcp: DDC.VCP.mute, value: on ? DDC.Mute.on : DDC.Mute.off) }
 
+    /// The DDC/CI read protocol, as m1ddc runs it: the "Get VCP Feature" request is written
+    /// twice, the reply is read after 50 ms, and the whole exchange is retried (4 times per
+    /// input address, two input addresses). An I2C error or an invalid reply moves to the
+    /// next attempt; an unsupported feature is taken at the screen's word, without asking
+    /// again.
     private func read(vcp: UInt8) -> DDC.Reply? {
         var result: DDC.Reply?
         queue.sync {
-            // A DDC/CI reply needs at least 40 ms; retry a few times: screens are slow.
-            // A screen that stays silent on 0x51 may answer on 0x50.
             for input in [DDC.Address.inputDefault, DDC.Address.inputAlternate] {
-                for _ in 0..<4 {
+                for attempt in 0..<4 {
+                    if attempt > 0 { usleep(50_000) }
+                    let request = DDC.readPacket(vcp: vcp, inputAddress: input)
+                    guard send(request, inputAddress: input) else { continue }
                     usleep(50_000)
                     var buffer = [UInt8](repeating: 0, count: 12)
                     guard AVService.readI2C?(display.avService, display.chipAddress, UInt32(input),
-                                             &buffer, 12) == KERN_SUCCESS else { return }
+                                             &buffer, 12) == KERN_SUCCESS else { continue }
                     let reply = DDC.parseReply(buffer, vcp: vcp, inputAddress: input)
                     if reply != .invalid {
                         inputAddress = input
@@ -187,25 +226,26 @@ final class RealDDCVolume: DDCVolumeControlling {
         return result
     }
 
+    /// Writes the bytes twice, 10 ms apart, as the specification asks. Returns false as soon
+    /// as an I2C write fails, so a dead screen is reported after one attempt, not two.
+    private func send(_ bytes: [UInt8], inputAddress: UInt8) -> Bool {
+        bytes.withUnsafeBufferPointer { ptr in
+            for _ in 0..<2 {
+                usleep(10_000)
+                guard AVService.writeI2C?(display.avService, display.chipAddress, UInt32(inputAddress),
+                                          UnsafeMutableRawPointer(mutating: ptr.baseAddress),
+                                          UInt32(bytes.count)) == KERN_SUCCESS else { return false }
+            }
+            return true
+        }
+    }
+
+    /// A "Set VCP Feature" command, sent twice.
     private func write(vcp: UInt8, value: UInt16) -> Bool {
         var ok = false
         queue.sync {
             let bytes = DDC.writePacket(vcp: vcp, value: value, inputAddress: inputAddress)
-            bytes.withUnsafeBufferPointer { ptr in
-                var written = false
-                // Screens expect the command twice.
-                for _ in 0..<2 {
-                    usleep(10_000)
-                    guard AVService.writeI2C?(display.avService, display.chipAddress, UInt32(inputAddress),
-                                              UnsafeMutableRawPointer(mutating: ptr.baseAddress),
-                                              UInt32(bytes.count)) == KERN_SUCCESS else {
-                        written = false
-                        return
-                    }
-                    written = true
-                }
-                ok = written
-            }
+            ok = send(bytes, inputAddress: inputAddress)
         }
         return ok
     }
@@ -215,11 +255,12 @@ final class RealDDCVolume: DDCVolumeControlling {
 final class DemoDDCVolume: DDCVolumeControlling {
     private(set) var current: UInt16
     private(set) var maximum: UInt16
+    /// The mute VCP value: 1 when muted, 2 when the sound is on.
     private(set) var muted: UInt16
     /// False plays a screen that ignores DDC/CI (volume not adjustable).
     let responds: Bool
 
-    init(current: UInt16, maximum: UInt16 = 100, muted: UInt16 = 0, responds: Bool = true) {
+    init(current: UInt16, maximum: UInt16 = 100, muted: UInt16 = DDC.Mute.off, responds: Bool = true) {
         self.current = current
         self.maximum = maximum
         self.muted = muted
@@ -232,10 +273,10 @@ final class DemoDDCVolume: DDCVolumeControlling {
         current = min(maximum, raw)
         return true
     }
-    func readMute() -> DDC.Reply? { responds ? .value(current: muted, maximum: 1) : nil }
+    func readMute() -> DDC.Reply? { responds ? .value(current: muted, maximum: 2) : nil }
     func writeMute(_ on: Bool) -> Bool {
         guard responds else { return false }
-        muted = on ? 1 : 0
+        muted = on ? DDC.Mute.on : DDC.Mute.off
         return true
     }
 }

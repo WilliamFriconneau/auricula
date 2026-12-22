@@ -5,16 +5,27 @@ import XCTest
 final class DisplayVolumeAndKeysTests: XCTestCase {
     // MARK: Route choice
 
-    func testRouteOrder() {
-        // The monitor's own control always wins.
-        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: true, coreAudioVolumeSettable: true), .ddc)
-        // Then a volume macOS can set.
-        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false, coreAudioVolumeSettable: true), .coreAudio)
-        // Nothing works: the interface must not show a dead slider, and the sound is never
-        // lowered on the Mac as a substitute.
-        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false, coreAudioVolumeSettable: false), .notAdjustable)
+    func testRoute() {
+        // DDC/CI or nothing: no macOS volume and no lowering of the sound as a fallback.
+        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: true), .ddc)
+        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false), .notAdjustable)
         XCTAssertFalse(DisplayVolumeRoute.notAdjustable.adjustable)
-        XCTAssertTrue(DisplayVolumeRoute.coreAudio.adjustable)
+    }
+
+    func testDisplayMatching() {
+        let a = "10AC1234-0000-0000-0000-AAAAAAAAAAAA", b = "10AC1234-0000-0000-0000-BBBBBBBBBBBB"
+        XCTAssertEqual(DisplayMatcher.index(audioUID: b, edidUUIDs: [a, b]), 1)
+        XCTAssertEqual(DisplayMatcher.index(audioUID: a.lowercased() + "_2", edidUUIDs: [a, b]), 0)
+        // Two identical screens: nothing is sent to either.
+        XCTAssertNil(DisplayMatcher.index(audioUID: a, edidUUIDs: [a, a]))
+        // No match, even with a single screen.
+        XCTAssertNil(DisplayMatcher.index(audioUID: "other", edidUUIDs: [a]))
+        XCTAssertNil(DisplayMatcher.index(audioUID: a, edidUUIDs: [nil]))
+    }
+
+    func testMuteValues() {
+        XCTAssertEqual(DDC.Mute.on, 1)
+        XCTAssertEqual(DDC.Mute.off, 2)
     }
 
     // MARK: Keyboard keys

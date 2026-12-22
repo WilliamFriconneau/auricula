@@ -13,6 +13,12 @@ public enum DDC {
         public static let mute: UInt8 = 0x8D
     }
 
+    /// Values of VCP 0x8D. Restoring the sound is 2, not 0.
+    public enum Mute {
+        public static let on: UInt16 = 1
+        public static let off: UInt16 = 2
+    }
+
     /// I2C addresses. A command goes to the display's chip address and starts with an
     /// "input address"; most monitors expect 0x51, a few 0x50.
     public enum Address {
@@ -79,6 +85,6 @@ public enum DDC {
     /// Raw value to send for a volume on the 0...1 scale.
     public static func rawVolume(_ normalized: Double, maximum: UInt16) -> UInt16 {
         guard maximum > 0 else { return 0 }
-        return UInt16(min(1, max(0, normalized)) * Double(maximum))
+        return UInt16((min(1, max(0, normalized)) * Double(maximum)).rounded())
     }
 }

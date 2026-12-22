@@ -83,28 +83,29 @@ final class KeyboardVolumeController {
 
     /// The callback runs on the tap thread.
     private let callback: CGEventTapCallBack = { _, type, event, refcon in
-        guard let refcon else { return Unmanaged.passRetained(event) }
+        guard let refcon else { return Unmanaged.passUnretained(event) }
         let controller = Unmanaged<KeyboardVolumeController>.fromOpaque(refcon).takeUnretainedValue()
-        return controller.handle(type: type, event: event) ?? Unmanaged.passRetained(event)
+        // nil from `handle` means "swallow this key": it must reach the system as nil.
+        return controller.handle(type: type, event: event)
     }
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
-        if type == .tapDisabledByTimeout {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let port { CGEvent.tapEnable(tap: port, enable: true) }
-            return Unmanaged.passRetained(event)
+            return Unmanaged.passUnretained(event)
         }
         // NX_SYSDEFINED media keys: key code and press state travel in data1.
         guard let nsEvent = NSEvent(cgEvent: event), nsEvent.type == .systemDefined,
               nsEvent.subtype.rawValue == 8,
               let mediaEvent = MediaKeyPolicy.event(data1: nsEvent.data1)
-        else { return Unmanaged.passRetained(event) }
+        else { return Unmanaged.passUnretained(event) }
 
         stateLock.lock()
         let intercept = interceptEnabled
         stateLock.unlock()
         guard intercept, MediaKeyPolicy.intercepts(mediaEvent, route: .ddc, keyboardControlEnabled: true),
               let action = MediaKeyPolicy.action(for: mediaEvent)
-        else { return Unmanaged.passRetained(event) }
+        else { return Unmanaged.passUnretained(event) }
 
         DispatchQueue.main.async { [weak self] in self?.onAction?(action) }
         // Swallow the event: the system volume HUD must not move a slider that does nothing.

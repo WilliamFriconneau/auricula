@@ -124,16 +124,6 @@ enum CA {
         set(id, address(kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput), UInt32(on ? 1 : 0))
     }
 
-    /// Whether the device's volume can be set (some display and dock devices expose one, most HDMI
-    /// and DisplayPort outputs do not).
-    static func volumeIsSettable(_ id: AudioObjectID) -> Bool {
-        let elements = volumeElements(id)
-        guard !elements.isEmpty else { return false }
-        return elements.allSatisfy { el in
-            var a = address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, el)
-            return AudioObjectIsSettable(id, &a) ? true : false
-        }
-    }
 
     // MARK: Volume
 

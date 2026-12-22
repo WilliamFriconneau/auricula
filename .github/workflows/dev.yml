@@ -11,11 +11,8 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-15]
-    runs-on: ${{ matrix.os }}
+    # Our own virtual machine: GitHub-hosted macOS runners were not being acquired.
+    runs-on: ["self-hosted", "macOS", "xcode-27", "auricula"]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

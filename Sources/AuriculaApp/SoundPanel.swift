@@ -23,7 +23,8 @@ public struct SoundPanel: View {
             outputsSection
             Divider().opacity(0.5)
             inputsSection
-            if !limitedOutputs.isEmpty || model.micMessage != nil || model.headsetMicPresent {
+            if !limitedOutputs.isEmpty || model.micMessage != nil || model.headsetMicPresent
+                || model.route == .ddc {
                 Divider().opacity(0.5)
                 auriculaSection
             }
@@ -92,7 +93,7 @@ public struct SoundPanel: View {
                 HStack(spacing: 6) {
                     Image(systemName: "speaker.slash")
                         .foregroundStyle(.secondary)
-                    Text(model.volumeNote ?? Loc.t("This screen has no volume control Auricula can use."))
+                    Text(model.volumeNote ?? Loc.t("This screen does not accept volume control."))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

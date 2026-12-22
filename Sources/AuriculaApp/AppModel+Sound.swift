@@ -5,8 +5,7 @@ import Foundation
 import AuriculaCore
 
 // The sound-panel side of the model: how the volume of the active output is read and set,
-// how a display picks its control route (DDC/CI, a volume macOS can set, or a software
-// gain), how the inputs are chosen, and the keyboard keys. AppModel.swift holds the
+// how a display picks its control route (DDC/CI or nothing), how the inputs are chosen, and the keyboard keys. AppModel.swift holds the
 // published state; this file holds the behaviour.
 extension AppModel {
 
@@ -14,9 +13,8 @@ extension AppModel {
 
     var isDisplayOutput: Bool { output.map { OutputTransport(rawValue: $0.transport) == .display } ?? false }
 
-    /// True when the active output's volume is the system one (built-in, USB, Bluetooth, or a
-    /// display whose volume macOS can set): the slider writes CoreAudio's volume directly.
-    var usesSystemVolume: Bool { !isDisplayOutput || route == .coreAudio }
+    /// True when the active output's volume is the system one (not a screen).
+    var usesSystemVolume: Bool { !isDisplayOutput }
 
     /// Re-reads what the panel shows for the active output. Cheap for a normal output; a
     /// display is probed in the background, because a DDC/CI exchange takes a few hundred
@@ -37,61 +35,63 @@ extension AppModel {
         }
     }
 
-    /// Looks for the screen behind a display output, asks it for its volume, then picks the
-    /// route (see DisplayVolumePolicy). A screen already verified is not asked again for
-    /// 20 seconds.
+    /// Looks for the screen behind a display output and asks it for its volume, then picks
+    /// the route (see DisplayVolumePolicy). A screen already asked is not asked again for
+    /// 20 seconds; any screen change empties that cache.
     private func resolveDisplayRoute(for device: AudioDevice) {
-        if Date().timeIntervalSince(lastDisplayProbe) < 20, let reply = cachedDisplayReply(device.uid) {
-            finishDisplayRoute(device: device, reply: reply.reply, mute: reply.mute,
-                               coreAudioSettable: CA.volumeIsSettable(device.id))
+        let uid = device.uid
+        if let cached = displayCache[uid], Date().timeIntervalSince(cached.date) < 20 {
+            finishDisplayRoute(device: device, probe: cached)
             return
         }
-        let uid = device.uid
-        let name = device.name
+        // Until the screen answers, nothing from the previous output can be moved.
+        route = .notAdjustable
+        panelVolume = nil
+        panelMuted = false
+        volumeNote = Loc.t("Asking the screen…")
         ddcWorkQueue.async { [weak self] in
             let displays = DisplayRegistry.onlineDisplays()
-            var controller: RealDDCVolume?
-            var reply: DDC.Reply?
-            var muteReply: DDC.Reply?
-            if let matched = AppModel.matchDisplay(audioName: name, displays: displays) {
-                let c = RealDDCVolume(display: matched)
-                reply = c.readVolume()
-                if case .value = reply { controller = c; muteReply = c.readMute() }
+            var probe = DisplayProbe()
+            if let i = DisplayMatcher.index(audioUID: uid, edidUUIDs: displays.map(\.edidUUID)) {
+                let controller = RealDDCVolume(display: displays[i])
+                probe.reply = controller.readVolume()
+                if case .value = probe.reply {
+                    probe.controller = controller
+                    probe.mute = controller.readMute()
+                }
             }
-            let settable = CA.volumeIsSettable(device.id)
             DispatchQueue.main.async {
                 guard let self, self.output?.uid == uid else { return }
-                self.lastDisplayProbe = Date()
-                self.cacheDisplayReply(uid, .init(reply: reply, mute: muteReply, controller: controller))
-                self.finishDisplayRoute(device: device, reply: reply, mute: muteReply,
-                                         coreAudioSettable: settable)
+                self.displayCache[uid] = probe
+                self.finishDisplayRoute(device: device, probe: probe)
             }
         }
     }
 
-    private func finishDisplayRoute(device: AudioDevice, reply: DDC.Reply?, mute: DDC.Reply?,
-                                    coreAudioSettable: Bool) {
-        if case .value(_, let max)? = reply, max > 0, let cached = displayCache[device.uid],
-           let controller = cached.controller {
+    private func finishDisplayRoute(device: AudioDevice, probe: DisplayProbe) {
+        if case .value(let current, let max)? = probe.reply, max > 0, let controller = probe.controller {
             ddcByOutput[device.uid] = controller
             ddcMaximum = max
-            route = DisplayVolumePolicy.route(ddcResponds: true, coreAudioVolumeSettable: coreAudioSettable)
-            panelVolume = DDC.normalizedVolume(current: cachedReplyValue(reply), maximum: max)
-            if case .value(let m, _)? = mute { panelMuted = m != 0 }
-        } else if coreAudioSettable {
-            route = .coreAudio
-            panelVolume = CA.volumeScalar(device.id).map { Double($0) }
+            route = DisplayVolumePolicy.route(ddcResponds: true)
+            volumeNote = nil
+            panelVolume = DDC.normalizedVolume(current: current, maximum: max)
+            if case .value(let m, _)? = probe.mute { panelMuted = m == DDC.Mute.on } else { panelMuted = false }
         } else {
-            route = .notAdjustable
+            ddcByOutput[device.uid] = nil
+            route = DisplayVolumePolicy.route(ddcResponds: false)
             panelVolume = nil
-            volumeNote = Loc.t("This screen has no volume control Auricula can use.")
+            panelMuted = false
+            volumeNote = Loc.t("This screen does not accept volume control.")
         }
         updateKeyboard()
     }
 
-    private func cachedReplyValue(_ reply: DDC.Reply?) -> UInt16 {
-        if case .value(let current, _)? = reply { return current }
-        return 0
+    /// A screen was plugged, unplugged or reconfigured: forget what was learnt.
+    func screensChanged() {
+        displayCache.removeAll()
+        ddcByOutput.removeAll()
+        pendingDDCWrites.removeAll()
+        refreshVolumeState()
     }
 
     // MARK: Volume
@@ -102,9 +102,8 @@ extension AppModel {
         guard let device = output else { return }
         if isDisplayOutput {
             switch route {
-            case .ddc: scheduleDDCWrite(DDC.rawVolume(v, maximum: ddcMaximum), device: device)
-            case .coreAudio: CA.setVolumeScalar(device.id, Float32(v))
-            case .notAdjustable: break
+            case .ddc: scheduleDDCWrite(DDC.rawVolume(v, maximum: ddcMaximum), uid: device.uid)
+            case .coreAudio, .notAdjustable: break
             }
         } else if live {
             CA.setVolumeScalar(device.id, Float32(v))
@@ -122,8 +121,7 @@ extension AppModel {
                 if let ddc = ddcByOutput[device.uid] {
                     ddcWorkQueue.async { _ = ddc.writeMute(on) }
                 }
-            case .coreAudio: _ = CA.setMuted(device.id, on)
-            case .notAdjustable: break
+            case .coreAudio, .notAdjustable: break
             }
         } else if live {
             _ = CA.setMuted(device.id, on)
@@ -134,25 +132,22 @@ extension AppModel {
 
     func toggleMute() { setPanelMuted(!panelMuted) }
 
-    /// DDC writes go through a monitor's slow bus: keep at most one write per 120 ms and a
-    /// single trailing write, so a dragged slider does not queue up seconds of commands.
-    private func scheduleDDCWrite(_ raw: UInt16, device: AudioDevice) {
-        guard let ddc = ddcByOutput[device.uid] else { return }
+    /// DDC writes go through a monitor's slow bus: at most one write per 120 ms and a single
+    /// trailing write. A value waiting to be sent stays bound to the screen it was meant for.
+    private func scheduleDDCWrite(_ raw: UInt16, uid: String) {
+        guard let ddc = ddcByOutput[uid] else { return }
         let since = Date().timeIntervalSince(lastDDCWriteAt)
-        if since >= 0.12 {
+        if since >= 0.12, pendingDDCWrites[uid] == nil {
             lastDDCWriteAt = Date()
             ddcWorkQueue.async { _ = ddc.writeVolume(raw) }
-        } else if pendingDDCWrite == nil {
-            pendingDDCWrite = raw
-            DispatchQueue.main.asyncAfter(deadline: .now() + (0.12 - since)) { [weak self] in
-                guard let self, let raw = self.pendingDDCWrite, let device = self.output else {
-                    self?.pendingDDCWrite = nil; return
-                }
-                self.pendingDDCWrite = nil
-                self.scheduleDDCWrite(raw, device: device)
-            }
-        } else {
-            pendingDDCWrite = raw
+            return
+        }
+        let alreadyWaiting = pendingDDCWrites[uid] != nil
+        pendingDDCWrites[uid] = raw
+        guard !alreadyWaiting else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, 0.12 - since)) { [weak self] in
+            guard let self, let raw = self.pendingDDCWrites.removeValue(forKey: uid) else { return }
+            self.scheduleDDCWrite(raw, uid: uid)
         }
     }
 
@@ -188,12 +183,7 @@ extension AppModel {
 
     private func readSystemVolume() {
         guard live, let device = output else { return }
-        if isDisplayOutput {
-            switch route {
-            case .coreAudio: panelVolume = CA.volumeScalar(device.id).map { Double($0) }
-            default: break
-            }
-        } else {
+        if !isDisplayOutput {
             panelVolume = CA.volumeScalar(device.id).map { Double($0) }
             panelMuted = CA.muted(device.id) ?? false
         }
@@ -254,8 +244,8 @@ extension AppModel {
     func applyMediaKey(_ action: MediaKeyAction) {
         switch action {
         case .step(let delta):
-            if let v = panelVolume { setPanelVolume(min(1, max(0, v + Double(delta) / Double(max(1, ddcMaximum))))) }
-            panelOpened()
+            // One sixteenth per press, like macOS. No read back: it would make the slider bounce.
+            if let v = panelVolume { setPanelVolume(min(1, max(0, v + (delta > 0 ? 1.0 : -1.0) / 16))) }
         case .toggleMute: toggleMute()
         }
     }
@@ -289,33 +279,12 @@ extension AppModel {
         return AppModel.barSymbols[3]
     }
 
-    // MARK: Display ↔ audio device matching
+    // MARK: What a screen answered
 
     struct DisplayProbe {
         var reply: DDC.Reply?
         var mute: DDC.Reply?
         var controller: RealDDCVolume?
-    }
-
-    private func cachedDisplayReply(_ uid: String) -> DisplayProbe? { displayCache[uid] }
-
-    private func cacheDisplayReply(_ uid: String, _ probe: DisplayProbe) { displayCache[uid] = probe }
-
-    /// A display output and the screen behind it usually carry the same name (the monitor's
-    /// product name); some Macs report it slightly differently, so a containment match is
-    /// tried too, and a single screen is accepted as the obvious match.
-    static func matchDisplay(audioName: String, displays: [DDCDisplay]) -> DDCDisplay? {
-        let a = normalizeName(audioName)
-        guard !a.isEmpty else { return nil }
-        if let exact = displays.first(where: { normalizeName($0.name) == a }) { return exact }
-        if let contains = displays.first(where: {
-            let n = normalizeName($0.name); return !n.isEmpty && (a.contains(n) || n.contains(a))
-        }) { return contains }
-        if displays.count == 1 { return displays[0] }
-        return nil
-    }
-
-    static func normalizeName(_ s: String) -> String {
-        String(s.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
+        var date = Date()
     }
 }

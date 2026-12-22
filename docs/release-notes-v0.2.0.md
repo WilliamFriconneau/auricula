@@ -9,8 +9,8 @@
 - **Remplacer le bouton Son d'Apple.** Au premier lancement, une aide ouvre le bon écran des
   Réglages Système et dit quoi masquer. Auricula ne modifie aucun réglage à votre place.
 - **Volume des écrans HDMI et DisplayPort.** La commande DDC/CI de l'écran est utilisée quand
-  l'écran répond ; sinon le volume de macOS si l'adaptateur en expose un ; sinon le panneau dit
-  que l'écran n'est pas réglable, sans jamais montrer un curseur qui n'agit pas et sans jamais
+  l'écran répond ; sinon le panneau dit
+  que l'écran n'accepte pas le réglage du volume, sans jamais montrer un curseur qui n'agit pas et sans jamais
   baisser le son du Mac à la place de l'écran.
 - **Touches de volume du clavier** pour un écran réglé par DDC/CI, en option : l'autorisation
   Accessibilité est demandée au moment où vous activez l'option, jamais au premier lancement.
@@ -35,8 +35,8 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
 - **Replacing the system Sound button.** On first launch, a help opens the right System
   Settings screen and tells you what to hide. Auricula never changes a system setting for you.
 - **HDMI and DisplayPort screen volume.** The screen's own DDC/CI control is used when the
-  screen answers; otherwise macOS' volume if the adapter exposes one; otherwise the panel
-  says the screen is not adjustable, never shows a slider that does nothing, and never
+  screen answers; otherwise the panel
+  says the screen does not accept volume control, never shows a slider that does nothing, and never
   lowers the Mac's sound in the screen's place.
 - **Keyboard volume keys** for a DDC/CI screen, optional: the Accessibility permission is
   asked for when you switch the option on, never at first launch.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import CoreAudio
+import AppKit
 import Foundation
 import SwiftUI
 import AuriculaCore
@@ -49,9 +50,8 @@ public final class AppModel: ObservableObject {
     var ddcWorkQueue = DispatchQueue(label: "auricula.ddc.work", qos: .utility)
     var volumeListeners: [CA.Listener] = []
     var displayCache: [String: DisplayProbe] = [:]
-    var lastDisplayProbe = Date.distantPast
     var lastDDCWriteAt = Date.distantPast
-    var pendingDDCWrite: UInt16?
+    var pendingDDCWrites: [String: UInt16] = [:]
     var boundVolumeDeviceID: AudioObjectID?
 
     let live: Bool
@@ -91,6 +91,10 @@ public final class AppModel: ObservableObject {
         micGuard.onConflictClear = { [weak self] in self?.micConflict = false }
         micGuard.start()
         keyboard.onAction = { [weak self] action in self?.applyMediaKey(action) }
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.screensChanged() }
+        }
         limiter.onChange = { [weak self] mode, level in
             // Publish only real changes: the 4 Hz refresh must not re-layout the menu for nothing.
             if self?.limiterMode != mode { self?.limiterMode = mode }
@@ -233,7 +237,7 @@ public final class AppModel: ObservableObject {
         } else {
             m.route = .notAdjustable
             m.panelVolume = nil
-            m.volumeNote = Loc.t("This screen has no volume control Auricula can use.")
+            m.volumeNote = Loc.t("This screen does not accept volume control.")
         }
         return m
     }

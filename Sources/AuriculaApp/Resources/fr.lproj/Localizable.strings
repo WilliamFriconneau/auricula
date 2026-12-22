@@ -224,7 +224,8 @@
 "Outputs" = "Sorties";
 "Replace the system Sound button" = "Remplacer le bouton Son d’Apple";
 "Sound Settings…" = "Réglages Son…";
-"This screen has no volume control Auricula can use." = "Cet écran n’a aucun réglage de volume qu’Auricula peut utiliser.";
+"This screen does not accept volume control." = "Cet écran n’accepte pas le réglage du volume.";
+"Asking the screen…" = "Interrogation de l’écran…";
 "Unmute" = "Rétablir le son";
 "Volume" = "Volume";
 "You picked the headset microphone, but the blocker that keeps it off is on." = "Vous avez choisi le micro du casque, alors que le bloqueur chargé de l’éviter est activé.";

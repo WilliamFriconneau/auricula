@@ -19,6 +19,7 @@ fi
 BIN_DIR="$(dirname "$BIN")"
 cp "$BIN" "$APP/Contents/MacOS/Auricula"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/Auricula.icns "$APP/Contents/Resources/"
 # Localized Info.plist strings (permission texts) belong to the app bundle itself.
 for lproj in Resources/*.lproj; do cp -R "$lproj" "$APP/Contents/Resources/"; done
 # SwiftPM resource bundle (interface translations). Bundle.module looks in Contents/Resources.

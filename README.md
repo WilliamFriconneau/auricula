@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="96" height="96" alt="">
+
 # Auricula
 
 A small, free macOS menu bar app for headphones and earbuds.

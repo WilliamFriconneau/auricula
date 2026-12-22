@@ -1,7 +1,7 @@
 #!/bin/sh
 # End-to-end smoke test for the packaged app. Runs on a Mac with Xcode command-line
 # tools. It builds the bundle, checks the signature and the localisation, renders the
-# real views to PNG and verifies the bundle structure. No hardware is needed.
+# Settings panes to PNG and verifies the bundle structure. No hardware is needed.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -39,7 +39,7 @@ file "$BIN" | grep -q "Mach-O" || { echo "binary is not Mach-O" >&2; exit 1; }
 file "$BIN"
 
 echo ""
-echo "== 5. Render the real views (30 images) and check they are valid PNGs =="
+echo "== 5. Render the Settings panes (19 images) and check they are valid PNGs =="
 check_png() {
   path="$1"
   [ -s "$path" ] || { echo "render missing or empty: $path" >&2; exit 1; }
@@ -49,27 +49,15 @@ check_png() {
   echo "  OK $path ($(wc -c < "$path" | tr -d ' ') bytes)"
 }
 sh scripts/render-ui.sh "$TMP/ui" "$BIN"
-for scenario in earbuds speakers; do
-  for view in rapide casques limiteur micro ecouteurs apropos; do
-    check_png "$TMP/ui/$view-$scenario.png"
-    check_png "$TMP/ui/$view-$scenario.dark.png"
-  done
-done
-
-for view in rapide casques; do
-  check_png "$TMP/ui/$view-newoutput.png"
-  check_png "$TMP/ui/$view-newoutput.dark.png"
-done
-check_png "$TMP/ui/rapide-earbuds.en.png"
-check_png "$TMP/ui/ecouteurs-earbuds.en.png"
+for path in "$TMP"/ui/*.png; do check_png "$path"; done
 
 echo ""
 echo "== 6. Localisation probe (fr + en) =="
-FR="$("$BIN" --l10n-probe Quit -AppleLanguages '(fr)')"
-EN="$("$BIN" --l10n-probe Quit -AppleLanguages '(en)')"
+FR="$("$BIN" --l10n-probe 'Quit Auricula' -AppleLanguages '(fr)')"
+EN="$("$BIN" --l10n-probe 'Quit Auricula' -AppleLanguages '(en)')"
 echo "fr=[$FR] en=[$EN]"
-[ "$FR" = "$(printf 'fr\tQuitter')" ] || { echo "fr probe failed" >&2; exit 1; }
-[ "$EN" = "$(printf 'en\tQuit')" ] || { echo "en probe failed" >&2; exit 1; }
+[ "$FR" = "$(printf 'fr\tQuitter Auricula')" ] || { echo "fr probe failed" >&2; exit 1; }
+[ "$EN" = "$(printf 'en\tQuit Auricula')" ] || { echo "en probe failed" >&2; exit 1; }
 
 echo ""
 echo "E2E smoke test passed."

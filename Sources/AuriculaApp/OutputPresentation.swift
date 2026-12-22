@@ -18,10 +18,8 @@ extension KnownOutput {
         return s
     }
 
-    /// Chip colour: coral for an output that can be a headphone, grey for the ones that never are.
-    var chipKind: Theme.Chip { canBeHeadphone ? .coral : .gray }
-
-    private var typeName: String {
+    /// The type of output, in one or two words.
+    var typeName: String {
         switch kind {
         case .bluetooth: return Loc.t("Bluetooth")
         case .bluetoothLE: return Loc.t("Bluetooth LE")
@@ -32,21 +30,33 @@ extension KnownOutput {
         default: return Loc.t("Other output")
         }
     }
-
-    /// One short line: the type of output, and whether it is limited and at which level.
-    var kindLine: String {
-        guard canBeHeadphone else { return typeName }
-        if isLimited { return Loc.t("%@ · limit %@", typeName, Loc.t("%@ dB", String(Int(targetDB.rounded())))) }
-        return Loc.t("%@ · no limit", typeName)
-    }
 }
 
-extension AppModel {
-    /// Symbol and name of the active output, for the quick settings header.
-    var activeSymbol: String {
-        if let k = activeKnown { return k.symbol }
-        return output == nil ? "speaker.slash" : "speaker.wave.2"
+extension RiskCategory {
+    var title: String {
+        switch self {
+        case .safe: return Loc.t("Moderate")
+        case .loud: return Loc.t("High")
+        case .risky: return Loc.t("Dangerous")
+        }
     }
 
-    var activeChipKind: Theme.Chip { activeKnown?.chipKind ?? .gray }
+    /// One shape per category: the meaning never depends on colour alone.
+    var symbol: String {
+        let s: String
+        switch self {
+        case .safe: s = "checkmark.circle.fill"
+        case .loud: s = "exclamationmark.triangle.fill"
+        case .risky: s = "exclamationmark.octagon.fill"
+        }
+        return s
+    }
+
+    var color: Color {
+        switch self {
+        case .safe: return .green
+        case .loud: return .orange
+        case .risky: return .red
+        }
+    }
 }

@@ -189,7 +189,7 @@ public final class AppModel: ObservableObject {
     var activeKnown: KnownOutput? { outputKey.flatMap { store.output($0) } }
     var outputTransport: OutputTransport { output.map { OutputTransport(rawValue: $0.transport) } ?? .unknown }
 
-    /// What the quick settings show for the active output.
+    /// What the menu shows for the active output.
     var activeState: OutputState { store.state(for: outputKey) }
 
     func canForget(_ key: DeviceKey) -> Bool { store.canForget(key, current: outputKey) }

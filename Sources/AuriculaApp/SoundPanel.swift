@@ -3,36 +3,37 @@ import SwiftUI
 import AppKit
 import AuriculaCore
 
-/// The menu bar panel: the layout of the macOS Sound module — the volume slider under the
-/// active device name, the list of outputs with icons and a checkmark, the inputs behind a
-/// disclosure row, then the Auricula controls and the Sound settings. Native controls only;
-/// the same texts in French and English; every control carries its VoiceOver label.
+/// The menu bar panel, laid out like the macOS Sound module: title, volume slider, "Output"
+/// with round badges, "Show More", then "Sound Settings…". The active output opens the
+/// settings of that device, only when it has some.
 public struct SoundPanel: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    @State private var inputsExpanded = false
+    @State private var moreExpanded = false
+    @State private var deviceExpanded = false
 
     public init(model: AppModel) { self.model = model }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             if !model.store.global.appleSoundHintShown { hint }
-            header
+            Text(Loc.t("Sound")).font(.headline)
             volume
-            Divider().opacity(0.5)
+            Divider()
             outputsSection
-            Divider().opacity(0.5)
-            inputsSection
-            if !limitedOutputs.isEmpty || model.micMessage != nil || model.headsetMicPresent
-                || model.route == .ddc {
-                Divider().opacity(0.5)
-                auriculaSection
-            }
-            Divider().opacity(0.5)
-            footer
+            if model.micConflict { conflictRow }
+            Divider()
+            moreSection
+            Divider()
+            Button {
+                dismiss()
+                model.openSoundSettings()
+            } label: { MenuRowLabel(Loc.t("Sound Settings…")) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("auricula.soundsettings")
         }
-        .padding(16)
-        .frame(width: 340)
+        .padding(14)
+        .frame(width: 308)
         .background(PanelBackground())
         .onAppear { model.panelOpened() }
     }
@@ -68,24 +69,7 @@ public struct SoundPanel: View {
         .accessibilityIdentifier("auricula.hint")
     }
 
-    // MARK: Active device and volume
-
-    private var header: some View {
-        HStack(spacing: 8) {
-            Image(systemName: model.isDisplayOutput ? "display" : "speaker.wave.2")
-                .foregroundStyle(.tint)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.output?.name ?? Loc.t("No output device"))
-                    .font(.headline)
-                    .lineLimit(1)
-                Text(model.output.map { OutputTransport(rawValue: $0.transport).typeName }
-                     ?? Loc.t("Other output"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
+    // MARK: Volume
 
     private var volume: some View {
         Group {
@@ -126,44 +110,147 @@ public struct SoundPanel: View {
     // MARK: Outputs
 
     private var outputsSection: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            sectionTitle(Loc.t("Outputs"))
+        VStack(alignment: .leading, spacing: 6) {
+            sectionTitle(Loc.t("Output"))
             ForEach(Array(model.outputs.enumerated()), id: \.element.id) { index, device in
-                DeviceRow(name: device.name,
-                          symbol: Self.symbol(for: device, store: model.store),
-                          active: model.output?.id == device.id) {
-                    model.selectOutput(device)
+                let active = model.output?.id == device.id
+                HStack(spacing: 4) {
+                    DeviceRow(name: device.name,
+                              symbol: Self.symbol(for: device, store: model.store),
+                              active: active) {
+                        deviceExpanded = false
+                        model.selectOutput(device)
+                    }
+                    .accessibilityIdentifier("auricula.output.\(index)")
+                    if active && hasDeviceSettings {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) { deviceExpanded.toggle() }
+                        } label: {
+                            Image(systemName: deviceExpanded ? "chevron.down" : "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 22, height: 26)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Loc.t("Device settings"))
+                        .accessibilityIdentifier("auricula.device.disclosure")
+                    }
                 }
-                .accessibilityIdentifier("auricula.output.\(index)")
+                if active && deviceExpanded && hasDeviceSettings {
+                    deviceSettings
+                        .padding(.leading, 34)
+                        .accessibilityIdentifier("auricula.device.settings")
+                }
+            }
+            if case .question(let known) = model.activeState {
+                sectionTitle(Loc.t("Is this a headphone?"))
+                Button(Loc.t("Mark as Headphone")) { model.answer(known.key, isHeadphone: true) }
+                Button(Loc.t("Not a Headphone")) { model.answer(known.key, isHeadphone: false) }
             }
         }
     }
 
-    // MARK: Inputs
+    // MARK: Settings of the active device
 
-    private var inputsSection: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.15)) { inputsExpanded.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: inputsExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                    Text(Loc.t("Input"))
-                        .font(.headline)
-                    Spacer()
-                    Text(model.input?.name ?? Loc.t("No input device"))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+    private var limited: KnownOutput? {
+        if case .limited(let known) = model.activeState { return known }
+        return nil
+    }
+
+    /// True when the earbuds Auricula talks to are the active output.
+    private var isEarbuds: Bool {
+        guard model.headphones.kind != .none, let output = model.output,
+              let name = model.headphones.deviceName else { return false }
+        let a = output.name.lowercased(), b = name.lowercased()
+        return a.contains(b) || b.contains(a)
+    }
+
+    /// Never an empty submenu: the chevron only shows when at least one control exists.
+    private var hasDeviceSettings: Bool { model.route == .ddc || limited != nil || isEarbuds }
+
+    private var deviceSettings: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if model.route == .ddc {
+                Toggle(Loc.t("Mute"), isOn: Binding(get: { model.panelMuted },
+                                                    set: { model.setPanelMuted($0) }))
+                Toggle(Loc.t("Keyboard volume keys"), isOn: Binding(
+                    get: { model.store.global.keyboardControlForDisplays },
+                    set: { model.toggleKeyboard($0) }))
+                if model.keyboardDenied {
+                    caption(Loc.t("Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again."))
                 }
+            }
+            if let limited {
+                Toggle(Loc.t("Limiter"), isOn: Binding(
+                    get: { limited.limiterEnabled },
+                    set: { model.setLimiter(limited.key, $0) }))
+                if limited.limiterEnabled { levelMenu(for: limited) }
+                if let level = model.estimatedLevel { caption(Loc.t("About %@ now", Loc.decibels(level))) }
+                if model.headsetMicPresent {
+                    Toggle(Loc.t("Block Headset Microphone"), isOn: model.binding(\.blockHeadsetMic))
+                }
+                if let message = model.micMessage { caption(message) }
+            }
+            if isEarbuds {
+                if let battery = batteryText { caption(battery) }
+                Button(Loc.t("Earbud Settings…")) {
+                    UserDefaults.standard.set(SettingsTab.ecouteurs.rawValue, forKey: "settings.pane")
+                    dismiss()
+                    Self.openAuriculaSettings()
+                }
+                .accessibilityIdentifier("auricula.device.earbuds")
+            }
+        }
+    }
+
+    private var batteryText: String? {
+        var parts: [String] = []
+        if let battery = model.headphones.race?.battery {
+            if let l = battery.left { parts.append(Loc.t("Left %@", "\(l.percent) %")) }
+            if let r = battery.right { parts.append(Loc.t("Right %@", "\(r.percent) %")) }
+            if let c = battery.caseLevel { parts.append(Loc.t("Case %@", "\(c.percent) %")) }
+        } else {
+            for entry in model.headphones.nothing?.battery ?? [] {
+                let value = "\(entry.percent) %"
+                switch entry.part {
+                case .left: parts.append(Loc.t("Left %@", value))
+                case .right: parts.append(Loc.t("Right %@", value))
+                case .caseBox: parts.append(Loc.t("Case %@", value))
+                default: parts.append(value)
+                }
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Show More
+
+    private var moreSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) { moreExpanded.toggle() }
+            } label: {
+                HStack {
+                    Text(Loc.t("Show More"))
+                    Spacer()
+                    Image(systemName: moreExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                }
+                .foregroundStyle(.secondary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Loc.t("Input"))
-            .accessibilityValue(model.input?.name ?? Loc.t("No input device"))
-            .accessibilityIdentifier("auricula.inputs.header")
-            if inputsExpanded {
+            .accessibilityIdentifier("auricula.more")
+            if moreExpanded {
+                sectionTitle(Loc.t("Input"))
                 ForEach(Array(model.inputs.enumerated()), id: \.element.id) { index, device in
                     DeviceRow(name: device.name, symbol: "mic.fill",
                               active: model.input?.id == device.id) {
@@ -171,10 +258,24 @@ public struct SoundPanel: View {
                     }
                     .accessibilityIdentifier("auricula.input.\(index)")
                 }
+                Divider()
+                Button {
+                    dismiss()
+                    Self.openAuriculaSettings()
+                } label: { MenuRowLabel(Loc.t("Auricula Settings…")) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("auricula.settings")
+                Button {
+                    dismiss()
+                    AboutPanel.show()
+                } label: { MenuRowLabel(Loc.t("About Auricula")) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("auricula.about")
+                Button { AppControl.quit() } label: { MenuRowLabel(Loc.t("Quit Auricula")) }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("q", modifiers: .command)
+                    .accessibilityIdentifier("auricula.quit")
             }
-            // The contradiction is shown even with the inputs folded: the app says it, it
-            // never undoes the user's choice in silence.
-            if model.micConflict { conflictRow }
         }
     }
 
@@ -198,55 +299,6 @@ public struct SoundPanel: View {
         .accessibilityIdentifier("auricula.conflict")
     }
 
-    // MARK: Auricula controls
-
-    private var limitedOutputs: [KnownOutput] {
-        if case .limited(let known) = model.activeState { return [known] }
-        return []
-    }
-
-    private var auriculaSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if case .question(let known) = model.activeState {
-                sectionTitle(Loc.t("Is this a headphone?"))
-                Button(Loc.t("Mark as Headphone")) { model.answer(known.key, isHeadphone: true) }
-                Button(Loc.t("Not a Headphone")) { model.answer(known.key, isHeadphone: false) }
-            }
-            if let limited = limitedOutputs.first {
-                Toggle(Loc.t("Limiter"), isOn: Binding(
-                    get: { limited.limiterEnabled },
-                    set: { model.setLimiter(limited.key, $0) }))
-                if limited.limiterEnabled { levelMenu(for: limited) }
-                if let level = model.estimatedLevel {
-                    Text(Loc.t("About %@ now", Loc.decibels(level)))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            if model.headsetMicPresent {
-                Toggle(Loc.t("Block Headset Microphone"),
-                      isOn: model.binding(\.blockHeadsetMic))
-            }
-            if model.route == .ddc {
-                Toggle(Loc.t("Keyboard volume keys"), isOn: Binding(
-                    get: { model.store.global.keyboardControlForDisplays },
-                    set: { model.toggleKeyboard($0) }))
-                if model.keyboardDenied {
-                    Text(Loc.t("Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if let message = model.micMessage {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
     /// The maximum-level menu, as in the previous versions.
     private func levelMenu(for limited: KnownOutput) -> some View {
         let target = limited.targetDB
@@ -264,31 +316,6 @@ public struct SoundPanel: View {
         }
     }
 
-    // MARK: Footer
-
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Button(Loc.t("Sound Settings…")) {
-                dismiss()
-                model.openSoundSettings()
-            }
-                .accessibilityIdentifier("auricula.soundsettings")
-            Button(Loc.t("Auricula Settings…")) {
-                dismiss()
-                Self.openAuriculaSettings()
-            }
-                .accessibilityIdentifier("auricula.settings")
-            Button(Loc.t("About Auricula")) {
-                dismiss()
-                AboutPanel.show()
-            }
-                .accessibilityIdentifier("auricula.about")
-            Button(Loc.t("Quit Auricula")) { AppControl.quit() }
-                .keyboardShortcut("q", modifiers: .command)
-                .accessibilityIdentifier("auricula.quit")
-        }
-    }
-
     /// Opens the app's own Settings window in front (the public openSettings action only
     /// exists inside a Settings scene; the panel is a MenuBarExtra window).
     static func openAuriculaSettings() {
@@ -300,9 +327,8 @@ public struct SoundPanel: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.caption)
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
-            .padding(.bottom, 2)
     }
 
     /// The SF Symbol for an output, from its transport (a built-in port shows headphones when
@@ -325,7 +351,8 @@ public struct SoundPanel: View {
     }
 }
 
-/// A device row: icon, name, and a checkmark on the active one.
+/// A device row as in the Sound module: a round badge, filled with the accent colour for
+/// the active device, then the name. No checkmark.
 private struct DeviceRow: View {
     let name: String
     let symbol: String
@@ -335,19 +362,17 @@ private struct DeviceRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .frame(width: 22)
-                    .foregroundStyle(active ? Color.accentColor : Color.secondary)
+                ZStack {
+                    Circle().fill(active ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
+                    Image(systemName: symbol)
+                        .font(.system(size: 12))
+                        .foregroundStyle(active ? Color.white : Color.primary)
+                }
+                .frame(width: 26, height: 26)
                 Text(name)
                     .lineLimit(1)
                 Spacer()
-                if active {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(Color.accentColor)
-                }
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -356,18 +381,17 @@ private struct DeviceRow: View {
     }
 }
 
-/// The kind of output in one or two words, shown under the device name.
-extension OutputTransport {
-    var typeName: String {
-        switch self {
-        case .bluetooth: return Loc.t("Bluetooth")
-        case .bluetoothLE: return Loc.t("Bluetooth LE")
-        case .usb: return Loc.t("USB")
-        case .builtIn: return Loc.t("Built-in")
-        case .display: return Loc.t("Display or HDMI")
-        case .virtual, .aggregate, .autoAggregate: return Loc.t("Virtual")
-        default: return Loc.t("Other output")
+/// A full-width text line that behaves like a menu item.
+private struct MenuRowLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        HStack {
+            Text(text)
+            Spacer()
         }
+        .contentShape(Rectangle())
     }
 }
 

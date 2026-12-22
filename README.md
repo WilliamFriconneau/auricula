@@ -5,8 +5,8 @@
 A small, free macOS menu bar app that replaces the system Sound button.
 
 - **A sound panel in the menu bar, laid out like the macOS Sound module**: the volume slider,
-  the list of outputs with an icon and a checkmark, the inputs behind an "Input" row, and a
-  link to the Sound settings. The bar icon follows the volume and the mute. To replace the
+  the list of outputs with round badges, the inputs behind "Show More", the settings of the
+  active device when it has some, and a link to the Sound settings. The bar icon follows the volume and the mute. To replace the
   system Sound button, a first-launch help opens the right screen and tells you what to hide:
   no system setting is changed for you.
 - **Volume of HDMI and DisplayPort screens.** The monitor's own volume control (DDC/CI) is

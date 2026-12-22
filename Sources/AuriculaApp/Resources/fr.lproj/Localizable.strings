@@ -229,3 +229,10 @@
 "Unmute" = "Rétablir le son";
 "Volume" = "Volume";
 "You picked the headset microphone, but the blocker that keeps it off is on." = "Vous avez choisi le micro du casque, alors que le bloqueur chargé de l’éviter est activé.";
+"Output" = "Sortie";
+"Show More" = "En afficher plus";
+"Device settings" = "Réglages de l’appareil";
+"Earbud Settings…" = "Réglages des écouteurs…";
+"Left %@" = "Gauche %@";
+"Right %@" = "Droit %@";
+"Case %@" = "Boîtier %@";

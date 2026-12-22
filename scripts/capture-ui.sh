@@ -99,15 +99,19 @@ screencapture -x -R"$((X + W - 260)),0,260,24" "$OUT/icone-$mode.png"
 
 # The panel for every scenario, French.
 capture_panel "panneau-speakers-$mode"
-check_text "panneau-speakers-$mode.txt" "Sorties"
-capture_panel "panneau-entrees-$mode" "auricula.inputs.header"
+check_text "panneau-speakers-$mode.txt" "Sortie"
+capture_panel "panneau-entrees-$mode" "auricula.more"
 check_text "panneau-entrees-$mode.txt" "Entrée"
 start display-ddc fr
 capture_panel "panneau-ecran-reglable-$mode"
-check_text "panneau-ecran-reglable-$mode.txt" "Touches de volume du clavier"
+check_text "panneau-ecran-reglable-$mode.txt" "Sortie"
+capture_panel "sousmenu-ecran-$mode" "auricula.device.disclosure"
+check_text "sousmenu-ecran-$mode.txt" "Touches de volume du clavier"
+start earbuds fr
+capture_panel "sousmenu-ecouteurs-$mode" "auricula.device.disclosure"
 start display-plain fr
 capture_panel "panneau-ecran-non-reglable-$mode"
-check_text "panneau-ecran-non-reglable-$mode.txt" "Cet écran n’a aucun réglage"
+check_text "panneau-ecran-non-reglable-$mode.txt" "Cet écran n’accepte pas"
 start micconflict fr
 capture_panel "panneau-conflit-$mode"
 check_text "panneau-conflit-$mode.txt" "Laisser le bloqueur agir"
@@ -118,10 +122,12 @@ check_text "panneau-aide-$mode.txt" "Remplacer le bouton Son"
 # English panel.
 start speakers en
 capture_panel "panneau-speakers-en-$mode"
-check_text "panneau-speakers-en-$mode.txt" "Outputs"
+check_text "panneau-speakers-en-$mode.txt" "Output"
 
 # The About panel, still French.
-capture_panel "apropos-$mode" "auricula.about"
+open_panel
+click_id "auricula.more"; sleep 0.6
+click_id "auricula.about"
 wait_for 'exists window 1 of it'
 sleep 0.6
 screencapture -x -R"$(ui 'get {position, size} of window 1' | tr -d ' ')" "$OUT/a-propos-$mode.png"

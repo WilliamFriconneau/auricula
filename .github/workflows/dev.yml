@@ -29,3 +29,24 @@ jobs:
           }
       - name: Unit tests
         run: swift test
+
+  # Temporary: real screen captures of the panel, light and dark.
+  captures:
+    needs: build
+    runs-on: ["self-hosted", "macOS", "xcode-27", "auricula"]
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        appearance: [light, dark]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: BUILD_FLAGS="-c debug" ./scripts/build-app.sh
+      - name: Capture
+        run: ./scripts/capture-ui.sh ${{ matrix.appearance }} captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.appearance }}
+          path: captures

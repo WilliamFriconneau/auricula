@@ -315,6 +315,7 @@ public final class AppModel: ObservableObject {
         guard let settings = YFYSettingsSnapshot(payload: settingsRaw) else { return m }
         let state = RaceDeviceState(checkDevice: check, settings: settings,
                                     firmwareVersion: "1.0.0", name: Loc.t("AirReps (0xAF project)"), readOnlyReason: nil)
+        m.headphones.kind = .race
         m.headphones.race = state
         m.headphones.raceReadOnly = false
         m.headphones.deviceName = Loc.t("AirReps (0xAF project)")

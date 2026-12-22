@@ -229,3 +229,10 @@
 "Unmute" = "Unmute";
 "Volume" = "Volume";
 "You picked the headset microphone, but the blocker that keeps it off is on." = "You picked the headset microphone, but the blocker that keeps it off is on.";
+"Output" = "Output";
+"Show More" = "Show More";
+"Device settings" = "Device settings";
+"Earbud Settings…" = "Earbud Settings…";
+"Left %@" = "Left %@";
+"Right %@" = "Right %@";
+"Case %@" = "Case %@";

@@ -3,9 +3,9 @@
 ## Français
 
 - **Le panneau Son.** L'icône d'Auricula ouvre maintenant un panneau dans le style du module
-  Son de macOS : le curseur de volume, la liste des sorties avec icône et coche, l'entrée au
-  clic, et l'accès aux réglages Son. L'icône de la barre suit le volume et le muet. Le
-  limiteur, le bloqueur de micro et les réglages des écouteurs restent là.
+  Son de macOS : le curseur de volume, la liste des sorties en pastilles rondes, « En afficher plus »
+  (entrée et réglages d'Auricula) et les réglages Son. La sortie active déplie les réglages de
+  son appareil quand il en a. L'icône de la barre suit le volume et le muet.
 - **Remplacer le bouton Son d'Apple.** Au premier lancement, une aide ouvre le bon écran des
   Réglages Système et dit quoi masquer. Auricula ne modifie aucun réglage à votre place.
 - **Volume des écrans HDMI et DisplayPort.** La commande DDC/CI de l'écran est utilisée quand
@@ -29,9 +29,9 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
 ## English
 
 - **The Sound panel.** Auricula's icon now opens a panel in the style of the macOS Sound
-  module: the volume slider, the list of outputs with an icon and a checkmark, the input on
-  click, and the Sound settings. The bar icon follows the volume and the mute. The limiter,
-  the microphone blocker and the earbud settings are still there.
+  module: the volume slider, the list of outputs with round badges, "Show More" (input and
+  Auricula settings) and Sound Settings. The active output opens the settings of its device
+  when it has any. The bar icon follows the volume and the mute.
 - **Replacing the system Sound button.** On first launch, a help opens the right System
   Settings screen and tells you what to hide. Auricula never changes a system setting for you.
 - **HDMI and DisplayPort screen volume.** The screen's own DDC/CI control is used when the

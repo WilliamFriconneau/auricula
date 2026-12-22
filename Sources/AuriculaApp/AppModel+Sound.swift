@@ -55,7 +55,7 @@ extension AppModel {
             if let i = DisplayMatcher.index(audioUID: uid, edidUUIDs: displays.map(\.edidUUID)) {
                 let controller = RealDDCVolume(display: displays[i])
                 probe.reply = controller.readVolume()
-                if case .value = probe.reply {
+                if case .value? = probe.reply {
                     probe.controller = controller
                     probe.mute = controller.readMute()
                 }
@@ -159,7 +159,7 @@ extension AppModel {
         ddcWorkQueue.async { [weak self] in
             let reply = ddc.readVolume()
             DispatchQueue.main.async {
-                guard let self, case .value(let current, let max) = reply, max > 0 else { return }
+                guard let self, case .value(let current, let max)? = reply, max > 0 else { return }
                 self.ddcMaximum = max
                 self.panelVolume = DDC.normalizedVolume(current: current, maximum: max)
             }

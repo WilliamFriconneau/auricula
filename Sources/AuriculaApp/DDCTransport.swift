@@ -79,9 +79,10 @@ enum DisplayRegistry {
     /// Only a proxy that reports Location "External" (the physical screen) is used.
     private static func display(_ id: CGDirectDisplayID) -> DDCDisplay? {
         guard let info = AVService.info(id),
-              let location = info["IODisplayLocation"] as? String,
-              let adapter = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+              let location = info["IODisplayLocation"] as? String
         else { return nil }
+        let adapter = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+        guard adapter != MACH_PORT_NULL else { return nil }
         defer { IOObjectRelease(adapter) }
         var adapterID: UInt64 = 0
         guard IORegistryEntryGetRegistryEntryID(adapter, &adapterID) == KERN_SUCCESS else { return nil }
@@ -121,8 +122,8 @@ enum DisplayRegistry {
         let root = IORegistryGetRootEntry(kIOMainPortDefault)
         guard root != MACH_PORT_NULL else { return nil }
         var iterator = io_iterator_t(MACH_PORT_NULL)
-        let made = IORegistryEntryCreateIterator(root, kIOServicePlane, kIORegistryIterateRecursively,
-                                                 &iterator)
+        let made = IORegistryEntryCreateIterator(root, kIOServicePlane,
+                                                 IOOptionBits(kIORegistryIterateRecursively), &iterator)
         IOObjectRelease(root)
         guard made == KERN_SUCCESS else { return nil }
         var found: io_service_t?
@@ -130,7 +131,7 @@ enum DisplayRegistry {
         var service = IOIteratorNext(iterator)
         while service != MACH_PORT_NULL {
             defer { IOObjectRelease(service); service = IOIteratorNext(iterator) }
-            if IOObjectConformsTo(service, "IOMobileFramebuffer") {
+            if IOObjectConformsTo(service, "IOMobileFramebuffer") != 0 {
                 var fbID: UInt64 = 0
                 framebufferMatches = IORegistryEntryGetRegistryEntryID(service, &fbID) == KERN_SUCCESS
                     && fbID == framebufferID

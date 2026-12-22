@@ -6,6 +6,8 @@
 	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>Auricula</string>
+	<key>CFBundleIconFile</key>
+	<string>Auricula</string>
 	<key>CFBundleIdentifier</key>
 	<string>dev.loculus.auricula</string>
 	<key>CFBundleInfoDictionaryVersion</key>

@@ -24,6 +24,9 @@ for f in "Contents/MacOS/Auricula" "Contents/Info.plist" \
          "Contents/Resources/LICENSE" "Contents/Resources/fr.lproj" "Contents/Resources/en.lproj"; do
   if [ ! -e "$APP/$f" ]; then echo "missing: $f" >&2; exit 1; fi
 done
+ICON="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconFile' "$APP/Contents/Info.plist")"
+iconutil -c iconset "$APP/Contents/Resources/$ICON.icns" -o "$TMP/icon.iconset" || { echo "unreadable app icon: $ICON" >&2; exit 1; }
+[ -s "$TMP/icon.iconset/icon_512x512@2x.png" ] || { echo "the app icon has no 1024 px image" >&2; exit 1; }
 echo "bundle structure OK"
 
 echo ""

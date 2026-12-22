@@ -1,5 +1,6 @@
 #!/bin/bash
 mkdir -p "$1"; cd "$1"
+date -u > launched.txt
 { sw_vers; swift --version; uname -m; system_profiler SPAudioDataType SPDisplaysDataType; ls /Applications | grep -i xcode; } > info.txt 2>&1
 defaults -currentHost read com.apple.controlcenter > cc-before.txt 2>&1
 defaults read com.apple.controlcenter > cc2-before.txt 2>&1

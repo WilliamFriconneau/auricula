@@ -70,9 +70,24 @@ open_panel() {
   sleep 0.6
 }
 
+# One line per element: role, identifier, title, description, value. "entire contents" alone
+# names buttons by their position only, which would hide their labels from check_text.
 dump_panel() { # name
-  ui 'get name of every UI element of window 1' >"$OUT/$1.txt" 2>&1 || true
-  ui 'get entire contents of window 1' >>"$OUT/$1.txt" 2>&1 || true
+  ui 'set out to ""
+repeat with e in (entire contents of window 1)
+  set row to ""
+  try
+    set row to (role of e) as text
+  end try
+  repeat with a in {"AXIdentifier", "AXTitle", "AXDescription", "AXValue"}
+    try
+      set v to value of attribute (contents of a) of e
+      if v is not missing value then set row to row & " | " & (v as text)
+    end try
+  end repeat
+  set out to out & row & linefeed
+end repeat
+return out' >"$OUT/$1.txt" 2>&1 || true
 }
 
 capture_panel() { # name [identifier-to-click-first]
@@ -84,8 +99,8 @@ capture_panel() { # name [identifier-to-click-first]
   sleep 0.3
 }
 
-check_text() { # file text
-  grep -q "$2" "$OUT/$1.txt" || { echo "$2 not found in $1" >&2; exit 1; }
+check_text() { # file-name text
+  grep -q "$2" "$OUT/$1" || { echo "$2 not found in $1:" >&2; head -40 "$OUT/$1" >&2; exit 1; }
 }
 
 osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $mode = dark ] && echo true || echo false)" >/dev/null

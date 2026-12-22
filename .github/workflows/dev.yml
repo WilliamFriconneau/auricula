@@ -1,7 +1,7 @@
 name: Dev build
 
 # Fast feedback while developing this branch: build + unit tests on every push.
-# Removed before the pull request is opened.
+# Compile errors are republished as run annotations, readable without signing in.
 on:
   push:
     branches: ['sound-menu-0.2.0']
@@ -22,6 +22,13 @@ jobs:
       - name: Toolchain
         run: swift --version
       - name: Build
-        run: swift build
+        run: |
+          set -o pipefail
+          swift build 2>&1 | tee /tmp/build.log || {
+            grep 'error:' /tmp/build.log | head -20 | while IFS= read -r line; do
+              printf '::error::%s\n' "${line:0:600}"
+            done
+            exit 1
+          }
       - name: Unit tests
         run: swift test

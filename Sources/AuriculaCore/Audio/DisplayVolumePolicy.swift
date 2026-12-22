@@ -7,8 +7,6 @@ public enum DisplayVolumeRoute: Equatable, Sendable {
     case ddc
     /// macOS exposes a working volume for this display (some adapters and docks do).
     case coreAudio
-    /// No hardware control answers: a software gain taps the system sound (macOS 14.2+).
-    case software
     /// Nothing works: the interface shows that the display cannot be adjusted, not a dead slider.
     case notAdjustable
 
@@ -17,14 +15,13 @@ public enum DisplayVolumeRoute: Equatable, Sendable {
 }
 
 /// Picks the route for a display, always in the same order of preference: the monitor's own
-/// control first, then a volume macOS can set, then the software gain. A slider is only
-/// shown for a route that works; a display with no working route is shown as not adjustable.
+/// control first, then a volume macOS can set. A slider is only shown for a route that works;
+/// a display with no working route is shown as not adjustable. The sound is never lowered on
+/// the Mac as a substitute for the screen's own control.
 public enum DisplayVolumePolicy {
-    public static func route(ddcResponds: Bool, coreAudioVolumeSettable: Bool,
-                             softwareGainAvailable: Bool) -> DisplayVolumeRoute {
+    public static func route(ddcResponds: Bool, coreAudioVolumeSettable: Bool) -> DisplayVolumeRoute {
         if ddcResponds { return .ddc }
         if coreAudioVolumeSettable { return .coreAudio }
-        if softwareGainAvailable { return .software }
         return .notAdjustable
     }
 }

@@ -223,10 +223,8 @@
 "Open System Settings" = "Ouvrir les Réglages Système";
 "Outputs" = "Sorties";
 "Replace the system Sound button" = "Remplacer le bouton Son d’Apple";
-"Software volume needs the system audio recording permission." = "Le volume logiciel demande l’autorisation d’enregistrer l’audio du système.";
 "Sound Settings…" = "Réglages Son…";
 "This screen has no volume control Auricula can use." = "Cet écran n’a aucun réglage de volume qu’Auricula peut utiliser.";
-"This screen has no volume control Auricula can use (macOS %@ or later is needed)." = "Cet écran n’a aucun réglage de volume qu’Auricula peut utiliser (macOS %@ ou plus récent requis).";
 "Unmute" = "Rétablir le son";
 "Volume" = "Volume";
 "You picked the headset microphone, but the blocker that keeps it off is on." = "Vous avez choisi le micro du casque, alors que le bloqueur chargé de l’éviter est activé.";

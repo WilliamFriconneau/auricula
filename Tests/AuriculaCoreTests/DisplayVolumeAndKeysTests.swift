@@ -7,19 +7,14 @@ final class DisplayVolumeAndKeysTests: XCTestCase {
 
     func testRouteOrder() {
         // The monitor's own control always wins.
-        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: true, coreAudioVolumeSettable: true,
-                                                 softwareGainAvailable: true), .ddc)
+        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: true, coreAudioVolumeSettable: true), .ddc)
         // Then a volume macOS can set.
-        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false, coreAudioVolumeSettable: true,
-                                                 softwareGainAvailable: true), .coreAudio)
-        // Then the software gain.
-        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false, coreAudioVolumeSettable: false,
-                                                 softwareGainAvailable: true), .software)
-        // Nothing works: the interface must not show a dead slider.
-        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false, coreAudioVolumeSettable: false,
-                                                 softwareGainAvailable: false), .notAdjustable)
+        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false, coreAudioVolumeSettable: true), .coreAudio)
+        // Nothing works: the interface must not show a dead slider, and the sound is never
+        // lowered on the Mac as a substitute.
+        XCTAssertEqual(DisplayVolumePolicy.route(ddcResponds: false, coreAudioVolumeSettable: false), .notAdjustable)
         XCTAssertFalse(DisplayVolumeRoute.notAdjustable.adjustable)
-        XCTAssertTrue(DisplayVolumeRoute.software.adjustable)
+        XCTAssertTrue(DisplayVolumeRoute.coreAudio.adjustable)
     }
 
     // MARK: Keyboard keys
@@ -42,7 +37,7 @@ final class DisplayVolumeAndKeysTests: XCTestCase {
         // Only a verified DDC display with the option on is controlled by the keys.
         XCTAssertTrue(MediaKeyPolicy.intercepts(down, route: .ddc, keyboardControlEnabled: true))
         XCTAssertFalse(MediaKeyPolicy.intercepts(down, route: .ddc, keyboardControlEnabled: false))
-        XCTAssertFalse(MediaKeyPolicy.intercepts(down, route: .software, keyboardControlEnabled: true))
+        XCTAssertFalse(MediaKeyPolicy.intercepts(down, route: .coreAudio, keyboardControlEnabled: true))
         XCTAssertFalse(MediaKeyPolicy.intercepts(down, route: .notAdjustable, keyboardControlEnabled: true))
         // Releases pass through: the system does not need them either, but swallowing only
         // presses keeps the behaviour predictable.

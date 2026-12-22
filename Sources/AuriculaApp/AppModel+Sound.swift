@@ -32,7 +32,6 @@ extension AppModel {
         } else {
             route = .coreAudio
             volumeNote = nil
-            stopSoftwareVolume()
             panelVolume = CA.volumeScalar(device.id).map { Double($0) }
             panelMuted = CA.muted(device.id) ?? false
         }
@@ -76,27 +75,18 @@ extension AppModel {
            let controller = cached.controller {
             ddcByOutput[device.uid] = controller
             ddcMaximum = max
-            route = DisplayVolumePolicy.route(ddcResponds: true, coreAudioVolumeSettable: coreAudioSettable,
-                                               softwareGainAvailable: softwareGainAvailable)
+            route = DisplayVolumePolicy.route(ddcResponds: true, coreAudioVolumeSettable: coreAudioSettable)
             panelVolume = DDC.normalizedVolume(current: cachedReplyValue(reply), maximum: max)
             if case .value(let m, _)? = mute { panelMuted = m != 0 }
         } else if coreAudioSettable {
             route = .coreAudio
             panelVolume = CA.volumeScalar(device.id).map { Double($0) }
-        } else if softwareGainAvailable {
-            route = .software
-            startSoftwareVolume(for: device)
         } else {
             route = .notAdjustable
             panelVolume = nil
             volumeNote = Loc.t("This screen has no volume control Auricula can use.")
         }
         updateKeyboard()
-    }
-
-    var softwareGainAvailable: Bool {
-        if #available(macOS 14.2, *) { return true }
-        return false
     }
 
     private func cachedReplyValue(_ reply: DDC.Reply?) -> UInt16 {
@@ -114,8 +104,6 @@ extension AppModel {
             switch route {
             case .ddc: scheduleDDCWrite(DDC.rawVolume(v, maximum: ddcMaximum), device: device)
             case .coreAudio: CA.setVolumeScalar(device.id, Float32(v))
-            case .software:
-                if #available(macOS 14.2, *), let t = tapVolume as? TapVolume { t.shared.gain = Float(v) }
             case .notAdjustable: break
             }
         } else if live {
@@ -135,8 +123,6 @@ extension AppModel {
                     ddcWorkQueue.async { _ = ddc.writeMute(on) }
                 }
             case .coreAudio: _ = CA.setMuted(device.id, on)
-            case .software:
-                if #available(macOS 14.2, *), let t = tapVolume as? TapVolume { t.shared.muted = on ? 1 : 0 }
             case .notAdjustable: break
             }
         } else if live {
@@ -183,44 +169,6 @@ extension AppModel {
                 self.panelVolume = DDC.normalizedVolume(current: current, maximum: max)
             }
         }
-    }
-
-    // MARK: Software volume (a screen no hardware control answers)
-
-    private func startSoftwareVolume(for device: AudioDevice) {
-        guard #available(macOS 14.2, *) else {
-            route = .notAdjustable
-            panelVolume = nil
-            volumeNote = Loc.t("This screen has no volume control Auricula can use (macOS %@ or later is needed).", "14.2")
-            return
-        }
-        let t = (tapVolume as? TapVolume) ?? TapVolume()
-        tapVolume = t
-        do {
-            try t.start(outputUID: device.uid)
-            panelVolume = 1
-            t.shared.gain = 1
-            // Safety: if other apps play but nothing comes through the tap, the recording
-            // permission was probably refused; do not leave the user muted.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-                guard let self, self.route == .software, let tap = self.tapVolume as? TapVolume,
-                      tap.shared.inputPeak == 0, otherProcessIsPlaying() else { return }
-                tap.stop(); self.tapVolume = nil
-                self.route = .notAdjustable
-                self.panelVolume = nil
-                self.volumeNote = Loc.t("Software volume needs the system audio recording permission.")
-            }
-        } catch {
-            t.stop(); tapVolume = nil
-            route = .notAdjustable
-            panelVolume = nil
-            volumeNote = Loc.t("Software volume needs the system audio recording permission.")
-        }
-    }
-
-    func stopSoftwareVolume() {
-        if #available(macOS 14.2, *) { (tapVolume as? TapVolume)?.stop() }
-        tapVolume = nil
     }
 
     // MARK: System volume changes (icon and slider follow them)

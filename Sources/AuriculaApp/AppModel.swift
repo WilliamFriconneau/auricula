@@ -48,7 +48,6 @@ public final class AppModel: ObservableObject {
     // Sound-panel plumbing (behaviour in AppModel+Sound.swift).
     var ddcWorkQueue = DispatchQueue(label: "auricula.ddc.work", qos: .utility)
     var volumeListeners: [CA.Listener] = []
-    var tapVolume: AnyObject?
     var displayCache: [String: DisplayProbe] = [:]
     var lastDisplayProbe = Date.distantPast
     var lastDDCWriteAt = Date.distantPast

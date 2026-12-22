@@ -10,10 +10,11 @@ A small, free macOS menu bar app that replaces the system Sound button.
   system Sound button, a first-launch help opens the right screen and tells you what to hide:
   no system setting is changed for you.
 - **Volume of HDMI and DisplayPort screens.** The monitor's own volume control (DDC/CI) is
-  used when the screen answers; otherwise macOS' volume when the adapter exposes one; otherwise
-  a software gain (macOS 14.2+); and when nothing works the panel says so instead of showing a
-  slider that does nothing. Optional: the keyboard volume keys drive the screen (the
-  Accessibility permission is asked when you switch it on, never at launch).
+  used when the screen answers; otherwise macOS' volume when the adapter exposes one; and
+  when neither works the panel says so instead of showing a slider that does nothing: the
+  sound is never lowered on the Mac as a substitute for the screen's own control. Optional:
+  the keyboard volume keys drive the screen (the Accessibility permission is asked when you
+  switch it on, never at launch).
 - **Output limiter in dB.** Keeps the sound below a level you choose, per headphone.
   You tell Auricula which outputs are headphones; speakers, screens and virtual
   outputs are never limited, and a new Bluetooth output is not limited until you say so.
@@ -28,8 +29,8 @@ A small, free macOS menu bar app that replaces the system Sound button.
 
 ![The sound panel (screen capture with demonstration data)](docs/panel-render.png)
 
-Requires macOS 13 or later. The signal limiter and the software volume need macOS 14.2 or
-later. DDC/CI works on Apple Silicon Macs (see the limits below).
+Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later. DDC/CI works on
+Apple Silicon Macs (see the limits below).
 Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
 
 ## Languages
@@ -73,10 +74,8 @@ Auricula picks the first control that works, in this order:
    active output, and again when the panel opens; a slider you drag never queues more than
    one command at a time.
 2. **The volume macOS exposes**, when the adapter or dock provides one.
-3. **A software gain** (macOS 14.2+): the same Core Audio process tap the limiter uses
-   plays the sound again at a lower level. It needs the "system audio recording"
-   permission and runs only while such a screen is the active output.
-4. **Nothing works**: the panel says the screen cannot be adjusted. No dead slider.
+3. **Nothing works**: the panel says the screen cannot be adjusted. No dead slider, and no
+   lowering of the sound on the Mac in its place.
 
 The optional keyboard keys intercept the volume keys only while the active output is a
 screen that answers DDC/CI. The macOS Accessibility permission is requested when you
@@ -86,14 +85,13 @@ switch the option on, never at launch.
 
 - On Apple Silicon, DDC/CI goes through the display proxy of the Mac's own HDMI,
   Thunderbolt and USB-C ports. Many USB-C to HDMI / DisplayPort **adapters and docks do
-  not pass the DDC/CI bus**: such screens cannot be controlled this way (Auricula then
-  falls back to the software gain, or says the screen is not adjustable).
+  not pass the DDC/CI bus**: such screens cannot be controlled this way (Auricula then uses
+  the macOS volume if the adapter exposes one, or says the screen is not adjustable).
 - Some monitors do not implement the volume feature, or answer on an unusual I2C
   address; a monitor that stays silent is simply reported as not adjustable.
 - Intel Macs are not supported in 0.2.0 (no Apple Silicon display proxy); a screen there
-  falls back to the macOS volume or the software gain.
-- The DDC/CI volume and the loudness limiter never mix: screens are never limited, and
-  the software gain only attenuates, never amplifies.
+  falls back to the macOS volume when the adapter exposes one.
+- The DDC/CI volume and the loudness limiter never mix: screens are never limited.
 
 ### Output limiter
 

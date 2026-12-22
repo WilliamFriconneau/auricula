@@ -223,10 +223,8 @@
 "Open System Settings" = "Open System Settings";
 "Outputs" = "Outputs";
 "Replace the system Sound button" = "Replace the system Sound button";
-"Software volume needs the system audio recording permission." = "Software volume needs the system audio recording permission.";
 "Sound Settings…" = "Sound Settings…";
 "This screen has no volume control Auricula can use." = "This screen has no volume control Auricula can use.";
-"This screen has no volume control Auricula can use (macOS %@ or later is needed)." = "This screen has no volume control Auricula can use (macOS %@ or later is needed).";
 "Unmute" = "Unmute";
 "Volume" = "Volume";
 "You picked the headset microphone, but the blocker that keeps it off is on." = "You picked the headset microphone, but the blocker that keeps it off is on.";

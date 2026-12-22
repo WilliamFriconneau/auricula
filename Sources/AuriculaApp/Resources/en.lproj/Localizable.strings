@@ -117,7 +117,6 @@
 "No earbuds detected" = "No earbuds detected";
 "No headset connected" = "No headset connected";
 "No input device" = "No input device";
-"No output device" = "No output device";
 "No output seen yet" = "No output seen yet";
 "no sound received; is system audio recording allowed?" = "no sound received; is system audio recording allowed?";
 "Noise cancelling" = "Noise cancelling";
@@ -221,7 +220,6 @@
 "Let the blocker act" = "Let the blocker act";
 "Mute" = "Mute";
 "Open System Settings" = "Open System Settings";
-"Outputs" = "Outputs";
 "Replace the system Sound button" = "Replace the system Sound button";
 "Sound Settings…" = "Sound Settings…";
 "This screen does not accept volume control." = "This screen does not accept volume control.";

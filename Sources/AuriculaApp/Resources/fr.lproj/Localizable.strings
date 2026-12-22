@@ -117,7 +117,6 @@
 "No earbuds detected" = "Aucun écouteur détecté";
 "No headset connected" = "Aucun casque branché";
 "No input device" = "Aucune entrée audio";
-"No output device" = "Aucune sortie audio";
 "No output seen yet" = "Aucune sortie vue pour l’instant";
 "no sound received; is system audio recording allowed?" = "aucun son reçu ; l’enregistrement de l’audio du système est-il autorisé ?";
 "Noise cancelling" = "Réduction de bruit";
@@ -221,7 +220,6 @@
 "Let the blocker act" = "Laisser le bloqueur agir";
 "Mute" = "Couper le son";
 "Open System Settings" = "Ouvrir les Réglages Système";
-"Outputs" = "Sorties";
 "Replace the system Sound button" = "Remplacer le bouton Son d’Apple";
 "Sound Settings…" = "Réglages Son…";
 "This screen does not accept volume control." = "Cet écran n’accepte pas le réglage du volume.";

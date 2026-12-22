@@ -214,9 +214,9 @@ public struct SoundPanel: View {
             for entry in model.headphones.nothing?.battery ?? [] {
                 let value = "\(entry.percent) %"
                 switch entry.part {
-                case .left: parts.append(Loc.t("Left %@", value))
-                case .right: parts.append(Loc.t("Right %@", value))
-                case .caseBox: parts.append(Loc.t("Case %@", value))
+                case .left?: parts.append(Loc.t("Left %@", value))
+                case .right?: parts.append(Loc.t("Right %@", value))
+                case .caseBox?: parts.append(Loc.t("Case %@", value))
                 default: parts.append(value)
                 }
             }

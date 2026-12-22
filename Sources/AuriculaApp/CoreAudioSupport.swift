@@ -106,6 +106,36 @@ enum CA {
         set(system, address(kAudioHardwarePropertyDefaultInputDevice), id)
     }
 
+    @discardableResult
+    static func setDefaultOutput(_ id: AudioObjectID) -> OSStatus {
+        set(system, address(kAudioHardwarePropertyDefaultOutputDevice), id)
+    }
+
+    // MARK: Mute
+
+    static func muted(_ id: AudioObjectID) -> Bool? {
+        guard let v = get(id, address(kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput,
+                                      kAudioObjectPropertyElementMain), UInt32(0)) else { return nil }
+        return v != 0
+    }
+
+    @discardableResult
+    static func setMuted(_ id: AudioObjectID, _ on: Bool) -> OSStatus {
+        set(id, address(kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput), UInt32(on ? 1 : 0))
+    }
+
+    /// Whether the device's volume can be set (some display and dock devices expose one, most HDMI
+    /// and DisplayPort outputs do not).
+    static func volumeIsSettable(_ id: AudioObjectID) -> Bool {
+        let elements = volumeElements(id)
+        guard !elements.isEmpty else { return false }
+        return elements.allSatisfy { el in
+            var a = address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, el)
+            var settable: DarwinBoolean = false
+            return AudioObjectIsSettable(id, &a, &settable) == noErr && settable.boolValue
+        }
+    }
+
     // MARK: Volume
 
     /// Volume elements to use: main if settable, else channels 1 and 2.

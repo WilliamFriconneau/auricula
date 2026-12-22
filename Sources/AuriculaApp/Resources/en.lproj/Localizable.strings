@@ -94,7 +94,6 @@
 "MacBook Pro Speakers" = "MacBook Pro Speakers";
 "Malformed frame." = "Malformed frame.";
 "Mark as Headphone" = "Mark as Headphone";
-"Maximum Level" = "Maximum Level";
 "Maximum level" = "Maximum level";
 "Maximum Level: %@" = "Maximum Level: %@";
 "Meditation" = "Meditation";
@@ -118,7 +117,6 @@
 "No earbuds detected" = "No earbuds detected";
 "No headset connected" = "No headset connected";
 "No input device" = "No input device";
-"No limit on this output" = "No limit on this output";
 "No output device" = "No output device";
 "No output seen yet" = "No output seen yet";
 "no sound received; is system audio recording allowed?" = "no sound received; is system audio recording allowed?";
@@ -158,7 +156,6 @@
 "Safe mode: nothing is changed." = "Safe mode: nothing is changed.";
 "Setting %@ is not supported by this device." = "Setting %@ is not supported by this device.";
 "Setting %@ must be read first: changes are blocked." = "Setting %@ must be read first: changes are blocked.";
-"Settings…" = "Settings…";
 "Show popup" = "Show popup";
 "Signal limiter active" = "Signal limiter active";
 "Signal limiter unavailable (%@). Volume cap active." = "Signal limiter unavailable (%@). Volume cap active.";
@@ -168,7 +165,6 @@
 "Source code on GitHub" = "Source code on GitHub";
 "Spatial Audio · Head Tracking" = "Spatial Audio · Head Tracking";
 "Speakers, screens and virtual outputs are never limited." = "Speakers, screens and virtual outputs are never limited.";
-"Speakers: never limited" = "Speakers: never limited";
 "Sub-command %@ is not allowed." = "Sub-command %@ is not allowed.";
 "The control service was not found on the device." = "The control service was not found on the device.";
 "The current name has not been read: renaming is blocked." = "The current name has not been read: renaming is blocked.";
@@ -210,3 +206,27 @@
 "Voice Control" = "Voice Control";
 "Volume cap active" = "Volume cap active";
 "Wind Noise Reduction" = "Wind Noise Reduction";
+
+/* Sound panel (0.2.0) */
+"About %@ now" = "About %@ now";
+"Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again." = "Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again.";
+"Auricula" = "Auricula";
+"Auricula Settings…" = "Auricula Settings…";
+"Demo HDMI screen" = "Demo HDMI screen";
+"Got it" = "Got it";
+"Headset microphone" = "Headset microphone";
+"In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role." = "In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role.";
+"Input" = "Input";
+"Keyboard volume keys" = "Keyboard volume keys";
+"Let the blocker act" = "Let the blocker act";
+"Mute" = "Mute";
+"Open System Settings" = "Open System Settings";
+"Outputs" = "Outputs";
+"Replace the system Sound button" = "Replace the system Sound button";
+"Software volume needs the system audio recording permission." = "Software volume needs the system audio recording permission.";
+"Sound Settings…" = "Sound Settings…";
+"This screen has no volume control Auricula can use." = "This screen has no volume control Auricula can use.";
+"This screen has no volume control Auricula can use (macOS %@ or later is needed)." = "This screen has no volume control Auricula can use (macOS %@ or later is needed).";
+"Unmute" = "Unmute";
+"Volume" = "Volume";
+"You picked the headset microphone, but the blocker that keeps it off is on." = "You picked the headset microphone, but the blocker that keeps it off is on.";

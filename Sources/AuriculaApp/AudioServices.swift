@@ -11,6 +11,9 @@ final class MicGuard {
     private var listeners: [CA.Listener] = []
     var settings: () -> SettingsStore = { SettingsStore() }
     var onAction: ((String) -> Void)?
+    /// The user's explicit input choice contradicts the blocker: the app says it, and moves nothing.
+    var onConflict: (() -> Void)?
+    var onConflictClear: (() -> Void)?
 
     func start() {
         guard listeners.isEmpty else { return }
@@ -29,17 +32,24 @@ final class MicGuard {
         let inputs = devices.filter(\.hasInput)
         guard let currentID = CA.defaultDevice(input: true),
               let current = inputs.first(where: { $0.id == currentID }) else { return }
-        guard let target = MicPolicy.replacement(current: current.inputInfo, inputs: inputs.map(\.inputInfo),
-                                                 settings: settings()) else { return }
-        if CA.setDefaultInput(target.id) == noErr {
-            onAction?(Loc.t("Input moved from %@ to %@.", current.name, target.name))
-        } else {
-            onAction?(Loc.t("Could not change the input device."))
-        }
-        // macOS can re-select the headset right after a connection: check again shortly.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-            guard let self, CA.defaultDevice(input: true) == current.id else { return }
-            if CA.setDefaultInput(target.id) == noErr { self.onAction?(Loc.t("Input moved again to %@.", target.name)) }
+        switch MicPolicy.decide(current: current.inputInfo, inputs: inputs.map(\.inputInfo),
+                                settings: settings()) {
+        case .conflict:
+            onConflict?()
+        case .leave:
+            onConflictClear?()
+        case .move(let target):
+            onConflictClear?()
+            if CA.setDefaultInput(target.id) == noErr {
+                onAction?(Loc.t("Input moved from %@ to %@.", current.name, target.name))
+            } else {
+                onAction?(Loc.t("Could not change the input device."))
+            }
+            // macOS can re-select the headset right after a connection: check again shortly.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self, CA.defaultDevice(input: true) == current.id else { return }
+                if CA.setDefaultInput(target.id) == noErr { self.onAction?(Loc.t("Input moved again to %@.", target.name)) }
+            }
         }
     }
 }

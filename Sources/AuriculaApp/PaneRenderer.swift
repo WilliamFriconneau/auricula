@@ -12,6 +12,13 @@ public enum PaneRenderer {
         try renderBoth(to: url, lightOnly: lightOnly) { SettingsPane(tab: tab, model: AppModel.demo(scenario: scenario)) }
     }
 
+    /// Renders the sound panel itself (light to `url`, dark to the same name with `.dark.png`).
+    public static func renderPanel(to url: URL, scenario: String, lightOnly: Bool = false) throws {
+        try renderBoth(to: url, lightOnly: lightOnly) {
+            SoundPanel(model: AppModel.demo(scenario: scenario))
+        }
+    }
+
     private static func renderBoth<V: View>(to url: URL, lightOnly: Bool, _ make: () -> V) throws {
         try render(make(), to: url, dark: false)
         if lightOnly { return }

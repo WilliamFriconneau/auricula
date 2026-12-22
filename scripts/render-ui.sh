@@ -1,8 +1,9 @@
 #!/bin/sh
 # Renders the four Settings panes with demonstration data, in French, light and dark, for the
 # earbuds and speakers scenarios (16 files), the Headphones pane of the "new output" scenario
-# (2 files) and an English Earbuds pane (1 file): 19 PNG files. No audio or Bluetooth access.
-# These are renders; scripts/capture-ui.sh takes real screen captures, menu included.
+# (2 files), an English Earbuds pane (1 file) and the sound panel for five scenarios
+# (10 files): 29 PNG files. No audio or Bluetooth access.
+# These are renders; scripts/capture-ui.sh takes real screen captures, panel included.
 # Usage: scripts/render-ui.sh <output-directory> [path-to-Auricula-binary]
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,6 +18,10 @@ for scenario in earbuds speakers; do
 done
 "$BIN" --render-tab casques "$OUT/casques-newoutput.png" --scenario newoutput -AppleLanguages '(fr)'
 "$BIN" --render-tab ecouteurs "$OUT/ecouteurs-earbuds.en.png" --scenario earbuds --light-only -AppleLanguages '(en)'
+for scenario in speakers display-ddc display-plain micconflict firstlaunch; do
+  "$BIN" --render-panel "$OUT/panneau-$scenario.png" --scenario "$scenario" -AppleLanguages '(fr)'
+done
+"$BIN" --render-panel "$OUT/panneau-speakers.en.png" --scenario speakers --light-only -AppleLanguages '(en)'
 COUNT="$(ls "$OUT"/*.png | wc -l | tr -d ' ')"
-[ "$COUNT" = "19" ] || { echo "expected 19 images, found $COUNT" >&2; exit 1; }
-echo "rendered 19 images in $OUT"
+[ "$COUNT" = "29" ] || { echo "expected 29 images, found $COUNT" >&2; exit 1; }
+echo "rendered 29 images in $OUT"

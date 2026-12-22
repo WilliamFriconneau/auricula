@@ -1,0 +1,23 @@
+name: Dev build
+
+# Fast feedback while developing this branch: build + unit tests on every push.
+# Removed before the pull request is opened.
+on:
+  push:
+    branches: ['sound-menu-0.2.0']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Unit tests
+        run: swift test

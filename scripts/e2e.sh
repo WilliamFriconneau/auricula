@@ -42,7 +42,7 @@ file "$BIN" | grep -q "Mach-O" || { echo "binary is not Mach-O" >&2; exit 1; }
 file "$BIN"
 
 echo ""
-echo "== 5. Render the Settings panes (19 images) and check they are valid PNGs =="
+echo "== 5. Render the Settings panes and the sound panel (29 images), check they are valid PNGs =="
 check_png() {
   path="$1"
   [ -s "$path" ] || { echo "render missing or empty: $path" >&2; exit 1; }

@@ -36,6 +36,22 @@ struct AuriculaEntry {
                 exit(1)
             }
         }
+        if let i = arguments.firstIndex(of: "--render-panel") {
+            _ = NSApplication.shared
+            guard i + 2 < arguments.count else {
+                FileHandle.standardError.write(Data("usage: --render-panel <png> --scenario <demo> [--light-only]\n".utf8))
+                exit(2)
+            }
+            do {
+                try PaneRenderer.renderPanel(to: URL(fileURLWithPath: arguments[i + 2]),
+                                             scenario: argument(after: "--scenario") ?? "speakers",
+                                             lightOnly: arguments.contains("--light-only"))
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
+                exit(1)
+            }
+        }
         AuriculaApplication.main()
     }
 }
@@ -47,11 +63,11 @@ struct AuriculaApplication: App {
 
     var body: some Scene {
         MenuBarExtra {
-            StatusMenu(model: model)
+            SoundPanel(model: model)
         } label: {
-            Label("Auricula", systemImage: "headphones")
+            BarIcon(model: model)
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
 
         Settings {
             SettingsView(model: model)

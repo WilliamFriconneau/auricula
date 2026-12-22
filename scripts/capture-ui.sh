@@ -20,7 +20,7 @@ trap stop EXIT
 
 start() { # scenario language
   stop
-  "$BIN" --demo "$1" -AppleLanguages "($2)" -settings.pane casques &
+  "$BIN" --demo "$1" -AppleLanguages "($2)" &
   PID=$!
   wait_for 'get name of extra'
 }
@@ -83,10 +83,13 @@ open_menu
 ui 'click menu item "Réglages…" of menu 1 of extra' >/dev/null
 wait_for 'get name of window 1'
 n=1
-for pane in casques limiteur micro ecouteurs; do
+for pane in casques:Casques limiteur:Limiteur micro:Micro ecouteurs:Écouteurs; do
+  title="${pane#*:}"; pane="${pane%%:*}"
   ui "click button $n of toolbar 1 of window 1" >/dev/null
   sleep 1
-  ui 'get name of window 1'
+  # The window takes the name of its pane: proof that the click changed panes.
+  shown="$(ui 'get name of window 1')"
+  [ "$shown" = "$title" ] || { echo "pane $n: expected $title, got $shown" >&2; exit 1; }
   screencapture -x -R "$(ui 'get {position, size} of window 1' | tr -d ' ')" "$OUT/reglages-$pane-$mode.png"
   n=$((n + 1))
 done

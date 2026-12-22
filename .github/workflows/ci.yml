@@ -8,9 +8,13 @@ on:
 permissions:
   contents: read
 
+# Mac jobs run on our own virtual machine. If it is off, they wait in the queue
+# ("Waiting for a runner"). To use GitHub's machines instead, then re-run:
+#   gh variable set MAC_RUNNER --body '"macos-latest"'    (delete it to come back)
+# Pull requests from forks always go to GitHub's machines.
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"macos-latest"' || vars.MAC_RUNNER || '["self-hosted","macOS","xcode-27","auricula"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -25,7 +29,7 @@ jobs:
   # Real screen captures of the menu and the Settings window, as artifacts.
   captures:
     if: github.event_name == 'pull_request'
-    runs-on: macos-latest
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"macos-latest"' || vars.MAC_RUNNER || '["self-hosted","macOS","xcode-27","auricula"]') }}
     timeout-minutes: 15
     strategy:
       fail-fast: false

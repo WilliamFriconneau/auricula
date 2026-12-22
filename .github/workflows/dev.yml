@@ -43,7 +43,12 @@ jobs:
       - name: Build
         run: BUILD_FLAGS="-c debug" ./scripts/build-app.sh
       - name: Capture
-        run: ./scripts/capture-ui.sh ${{ matrix.appearance }} captures
+        run: |
+          set -o pipefail
+          ./scripts/capture-ui.sh ${{ matrix.appearance }} captures 2>&1 | tee /tmp/capture.log || {
+            printf '::error::%s\n' "$( (ls captures | tr '\n' ' '; echo; tail -15 /tmp/capture.log) | head -c 3000 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

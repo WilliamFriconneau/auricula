@@ -7,7 +7,8 @@ APP="$OUT/Auricula.app"
 rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-UNIVERSAL="-c release --arch arm64 --arch x86_64"
+# BUILD_FLAGS="-c debug" gives a quick build for this Mac only (screen captures).
+UNIVERSAL="${BUILD_FLAGS:--c release --arch arm64 --arch x86_64}"
 if swift build $UNIVERSAL; then
   BIN="$(swift build $UNIVERSAL --show-bin-path)/Auricula"
 else
@@ -26,10 +27,10 @@ cp LICENSE "$APP/Contents/Resources/LICENSE"
 codesign --force --deep --sign - "$APP"
 codesign --verify --verbose "$APP"
 # Packaging check: the translations must load from inside the app.
-FR="$("$APP/Contents/MacOS/Auricula" --l10n-probe Quit -AppleLanguages '(fr)')"
-EN="$("$APP/Contents/MacOS/Auricula" --l10n-probe Quit -AppleLanguages '(en)')"
+FR="$("$APP/Contents/MacOS/Auricula" --l10n-probe 'Quit Auricula' -AppleLanguages '(fr)')"
+EN="$("$APP/Contents/MacOS/Auricula" --l10n-probe 'Quit Auricula' -AppleLanguages '(en)')"
 echo "l10n probe: fr=[$FR] en=[$EN]"
-if [ "$FR" != "$(printf 'fr\tQuitter')" ] || [ "$EN" != "$(printf 'en\tQuit')" ]; then
+if [ "$FR" != "$(printf 'fr\tQuitter Auricula')" ] || [ "$EN" != "$(printf 'en\tQuit Auricula')" ]; then
   echo "localization check failed" >&2
   exit 1
 fi

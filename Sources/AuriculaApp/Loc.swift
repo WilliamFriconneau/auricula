@@ -23,6 +23,9 @@ public enum Loc {
         return (error as NSError).localizedDescription
     }
 
+    /// A level as shown everywhere: "80 dB".
+    static func decibels(_ value: Double) -> String { Loc.t("%@ dB", String(Int(value.rounded()))) }
+
     /// Language actually used for the interface (for checks and diagnostics).
     public static var language: String { bundle.preferredLocalizations.first ?? "en" }
 

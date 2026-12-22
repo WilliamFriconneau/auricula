@@ -19,21 +19,17 @@ struct AuriculaEntry {
             print("\(Loc.language)\t\(Loc.t(key))")
             exit(0)
         }
-        if arguments.contains("--render-quick") || arguments.contains("--render-tab") {
+        if let i = arguments.firstIndex(of: "--render-tab") {
             _ = NSApplication.shared
-            let scenario = argument(after: "--scenario") ?? "earbuds"
-            let lightOnly = arguments.contains("--light-only")
+            guard i + 2 < arguments.count, let tab = SettingsTab(rawValue: arguments[i + 1]) else {
+                let names = SettingsTab.allCases.map(\.rawValue).joined(separator: "|")
+                FileHandle.standardError.write(Data("usage: --render-tab \(names) <png> --scenario earbuds|speakers|newoutput [--light-only]\n".utf8))
+                exit(2)
+            }
             do {
-                if let path = argument(after: "--render-quick") {
-                    try MenuRenderer.renderQuick(to: URL(fileURLWithPath: path), scenario: scenario, lightOnly: lightOnly)
-                } else if let name = argument(after: "--render-tab"),
-                          let i = arguments.firstIndex(of: "--render-tab"), i + 2 < arguments.count,
-                          let tab = SettingsTab(rawValue: name) {
-                    try MenuRenderer.renderTab(tab, to: URL(fileURLWithPath: arguments[i + 2]), scenario: scenario, lightOnly: lightOnly)
-                } else {
-                    FileHandle.standardError.write(Data("usage: --render-tab casques|limiteur|micro|ecouteurs|apropos <png> --scenario earbuds|speakers|newoutput [--light-only]\n".utf8))
-                    exit(2)
-                }
+                try PaneRenderer.render(tab, to: URL(fileURLWithPath: arguments[i + 2]),
+                                        scenario: argument(after: "--scenario") ?? "earbuds",
+                                        lightOnly: arguments.contains("--light-only"))
                 exit(0)
             } catch {
                 FileHandle.standardError.write(Data("render failed: \(error)\n".utf8))
@@ -45,15 +41,17 @@ struct AuriculaEntry {
 }
 
 struct AuriculaApplication: App {
-    @StateObject private var model = AppModel(live: true, safeMode: arguments.contains("--safe-mode"))
+    /// `--demo <scenario>` runs the app on demonstration data: no audio, Bluetooth or saved settings.
+    @StateObject private var model = argument(after: "--demo").map { AppModel.demo(scenario: $0) }
+        ?? AppModel(live: true, safeMode: arguments.contains("--safe-mode"))
 
     var body: some Scene {
         MenuBarExtra {
-            QuickSettingsView(model: model)
+            StatusMenu(model: model)
         } label: {
-            Image(systemName: "headphones")
+            Label("Auricula", systemImage: "headphones")
         }
-        .menuBarExtraStyle(.window)
+        .menuBarExtraStyle(.menu)
 
         Settings {
             SettingsView(model: model)

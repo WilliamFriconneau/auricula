@@ -56,7 +56,7 @@ public struct LimiterPlan: Equatable, Sendable {
     public var useVolumeCap: Bool
 }
 
-/// What the quick settings show for the current output.
+/// What the menu shows for the current output.
 public enum OutputState: Equatable, Sendable {
     case noOutput
     /// Marked as a headphone: the limiter controls are shown.
@@ -148,7 +148,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         return o.canBeHeadphone
     }
 
-    /// What the quick settings show for the current output.
+    /// What the menu shows for the current output.
     public func state(for key: DeviceKey?) -> OutputState {
         guard let key else { return .noOutput }
         guard let o = output(key) else { return .noLimit }

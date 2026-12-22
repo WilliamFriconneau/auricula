@@ -7,14 +7,15 @@ A small, free macOS menu bar app for headphones and earbuds.
   outputs are never limited, and a new Bluetooth output is not limited until you say so.
 - **Headset microphone blocker.** Never uses the Bluetooth headset microphone, so
   Bluetooth audio stays in high quality instead of dropping to call mode.
-- **Quick settings in the menu bar, everything else in a Settings window** (tabs: Headphones,
-  Limiter, Microphone, Earbuds, About). Only the outputs you tick as headphones are limited;
+- **A standard menu in the menu bar, everything else in a Settings window** (panes: Headphones,
+  Limiter, Microphone, Earbuds). The menu switches the limiter and the microphone blocker and
+  offers a few levels; the exact level is a slider in Settings. Only the outputs you tick as headphones are limited;
   speakers and screens never are.
 - **Earbud controls** for AirReps (Airoha chip) earbuds and Nothing / CMF earbuds:
   battery, firmware version, and the settings in three groups (sound, controls, connection),
   name.
 
-![Quick settings of a limited headphone (render of the real view with demonstration data)](docs/menu-render.png)
+![Menu of a limited headphone (screen capture with demonstration data)](docs/menu-render.png)
 
 Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later.
 Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
@@ -24,7 +25,7 @@ Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
 The interface is in English and French. It follows the language of your Mac
 (System Settings > General > Language & Region, or the per-app language setting);
 any other language falls back to English.
-[French render of the quick settings](docs/menu-render-fr.png).
+[The menu in French](docs/menu-render-fr.png).
 
 Translations live in `Sources/AuriculaApp/Resources/<language>.lproj/Localizable.strings`
 (the keys are the English strings) and `Resources/<language>.lproj/InfoPlist.strings`
@@ -115,14 +116,18 @@ range of RFC 7042 (`00-00-5E-00-53-xx`).
 
 GPL-3.0-or-later. See `LICENSE` and `NOTICE.md`.
 
-## Font
+## Interface
 
-The interface uses the system font and the standard macOS controls (switch, checkbox, slider).
+The interface follows Apple's Human Interface Guidelines for macOS: a
+[menu, not a popover](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar),
+for the menu bar extra, a [Settings window](https://developer.apple.com/design/human-interface-guidelines/settings)
+with a toolbar of panes and grouped forms, and only system controls, fonts, colours and materials.
 
 ## Checking the interface without hardware
 
-`scripts/render-ui.sh <folder>` renders the quick settings and the five Settings tabs, for two
-demonstration scenarios (earbuds, speakers), light and dark, plus a "new output" scenario (quick
-settings and Headphones tab) and English renders of the quick settings and the Earbuds tab:
-30 PNG files. They are renders of
-the real views with fictional data, not screen captures.
+- `Auricula --demo earbuds|speakers|newoutput` runs the app on fictional data: no audio,
+  Bluetooth or saved limiter settings.
+- `scripts/capture-ui.sh <folder>` takes real screen captures of the menu, the Settings panes and
+  the About panel, light and dark. It drives the screen and changes the system appearance: CI runs
+  it on every pull request and keeps the images as the `captures` artifact.
+- `scripts/render-ui.sh <folder>` renders the Settings panes off screen (19 PNG files).

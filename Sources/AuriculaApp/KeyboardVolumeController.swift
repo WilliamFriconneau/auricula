@@ -3,8 +3,8 @@
 // The hardware volume keys (and Fn-volume on keyboards that have it), applied to a screen
 // whose volume Auricula controls by DDC/CI. The tap only exists while the user turned the
 // option on for a verified screen; the macOS Accessibility permission is asked for when the
-// option is switched on, never at launch. The event tap itself follows the pattern of
-// AudioCap / BackgroundMusic (both GPL) — see NOTICE.md.
+// option is switched on, never at launch. The event tap itself follows the well-known
+// pattern of BackgroundMusic and AudioCap — see NOTICE.md.
 import AppKit
 import ApplicationServices
 import Foundation

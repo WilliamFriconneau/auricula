@@ -86,7 +86,7 @@ Their licence notice (MIT, same text for the three projects, copyright holders v
 
 The media-key event tap (NX_SYSDEFINED events, the key code and press state in the
 `data1` field) follows the well-known pattern of BackgroundMusic
-(GPL-2.1-or-later, https://github.com/audiohz/BackgroundMusic-app) and AudioCap
+(GPL, https://github.com/audiohz/BackgroundMusic-app) and AudioCap
 (MIT licence, https://github.com/insidegui/AudioCap). Auricula's implementation is
 its own; the pure logic (which key, which action, when to intercept) is unit tested
 in `AuriculaCore`.

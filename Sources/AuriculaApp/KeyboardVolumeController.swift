@@ -39,15 +39,17 @@ final class KeyboardVolumeController {
         guard Self.accessibilityTrusted(prompt: false) else { return false }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         // NX_SYSDEFINED (14): the system-defined events that carry the media keys.
-        guard let p = CGEvent.tapCreate(.cghidEventTap, .headInsertEventTap, .defaultTap,
-                                        CGEventMask(1 << NSEvent.EventType.systemDefined.rawValue), callback, refcon)
+        guard let p = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap,
+                                        options: .defaultTap,
+                                        eventsOfInterest: CGEventMask(1 << NSEvent.EventType.systemDefined.rawValue),
+                                        callback: callback, userInfo: refcon)
         else { return false }
         port = p
         thread = Thread { [weak self] in
             guard let self else { return }
             let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, p, 0)
             CFRunLoopAddSource(CFRunLoopGetCurrent(), source, CFRunLoopMode.commonModes)
-            CGEvent.tapEnable(p, true)
+            CGEvent.tapEnable(tap: p, enable: true)
             self.threadRunloop = CFRunLoopGetCurrent()
             repeat {
                 CFRunLoopRunInMode(.defaultMode, 5, false)
@@ -88,7 +90,7 @@ final class KeyboardVolumeController {
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout {
-            if let port { CGEvent.tapEnable(port, true) }
+            if let port { CGEvent.tapEnable(tap: port, enable: true) }
             return Unmanaged.passRetained(event)
         }
         // NX_SYSDEFINED media keys: key code and press state travel in data1.

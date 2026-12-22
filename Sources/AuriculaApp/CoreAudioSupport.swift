@@ -131,8 +131,7 @@ enum CA {
         guard !elements.isEmpty else { return false }
         return elements.allSatisfy { el in
             var a = address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, el)
-            var settable: DarwinBoolean = false
-            return AudioObjectIsSettable(id, &a, &settable) == noErr && settable.boolValue
+            return AudioObjectIsSettable(id, &a) ? true : false
         }
     }
 

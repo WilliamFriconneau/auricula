@@ -55,7 +55,7 @@ public final class AppModel: ObservableObject {
     var pendingDDCWrite: UInt16?
     var boundVolumeDeviceID: AudioObjectID?
 
-    private let live: Bool
+    let live: Bool
     private let defaults: UserDefaults
     private static let storeKey = "settings.v2"
     private static let legacyStoreKey = "settings.v1"
@@ -109,7 +109,7 @@ public final class AppModel: ObservableObject {
         let day: TimeInterval = 86_400
         let now = Date()
         var st = SettingsStore()
-        st.appleSoundHintShown = true
+        st.global.appleSoundHintShown = true
         let buds = DeviceKey(rawValue: "demo:earbuds")
         st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now)
         st.setHeadphone(buds, true)
@@ -149,7 +149,7 @@ public final class AppModel: ObservableObject {
         let day: TimeInterval = 86_400
         let now = Date()
         var st = SettingsStore()
-        st.appleSoundHintShown = true
+        st.global.appleSoundHintShown = true
         let speakers = DeviceKey(rawValue: "demo:speakers")
         st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now)
         let wireless = DeviceKey(rawValue: "demo:bluetooth")
@@ -211,7 +211,7 @@ public final class AppModel: ObservableObject {
     public static func demoDisplay(ddcResponds: Bool) -> AppModel {
         let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo.display") ?? .standard)
         var st = SettingsStore()
-        st.appleSoundHintShown = true
+        st.global.appleSoundHintShown = true
         m.store = st
         let screenName = Loc.t("Demo HDMI screen")
         let speakers = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
@@ -246,7 +246,7 @@ public final class AppModel: ObservableObject {
         var st = SettingsStore()
         st.global.blockHeadsetMic = true
         st.global.explicitInputUID = "demo-headset-mic"
-        st.appleSoundHintShown = true
+        st.global.appleSoundHintShown = true
         m.store = st
         let speakers = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
                                    transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false)

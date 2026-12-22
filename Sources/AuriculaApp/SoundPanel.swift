@@ -23,7 +23,7 @@ public struct SoundPanel: View {
             outputsSection
             Divider().opacity(0.5)
             inputsSection
-            if !model.limitedOutputs.isEmpty || model.micMessage != nil || model.headsetMicPresent {
+            if !limitedOutputs.isEmpty || model.micMessage != nil || model.headsetMicPresent {
                 Divider().opacity(0.5)
                 auriculaSection
             }
@@ -336,13 +336,13 @@ private struct DeviceRow: View {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
                     .frame(width: 22)
-                    .foregroundStyle(active ? Color.tintColor : Color.secondary)
+                    .foregroundStyle(active ? Color.accentColor : Color.secondary)
                 Text(name)
                     .lineLimit(1)
                 Spacer()
                 if active {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Color.tintColor)
+                        .foregroundStyle(Color.accentColor)
                 }
             }
             .padding(.horizontal, 6)

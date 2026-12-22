@@ -14,7 +14,7 @@ import AuriculaCore
 struct DDCDisplay: Identifiable, Equatable {
     let id: CGDirectDisplayID
     let name: String
-    let avService: CFTypeRef
+    let avService: AnyObject
     let chipAddress: UInt32
 
     static func == (a: DDCDisplay, b: DDCDisplay) -> Bool { a.id == b.id }
@@ -27,11 +27,11 @@ private enum AVService {
     private static let iokit = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
     private static let coreDisplay = dlopen("/System/Library/Frameworks/CoreDisplay.framework/CoreDisplay", RTLD_NOW)
 
-    static let createWithService: ((CFAllocator?, io_service_t) -> CFTypeRef?)? =
+    static let createWithService: ((CFAllocator?, io_service_t) -> AnyObject?)? =
         symbol("IOAVServiceCreateWithService", from: iokit)
-    static let readI2C: ((CFTypeRef?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t)? =
+    static let readI2C: ((AnyObject?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t)? =
         symbol("IOAVServiceReadI2C", from: iokit)
-    static let writeI2C: ((CFTypeRef?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t)? =
+    static let writeI2C: ((AnyObject?, UInt32, UInt32, UnsafeMutableRawPointer?, UInt32) -> kern_return_t)? =
         symbol("IOAVServiceWriteI2C", from: iokit)
     static let displayInfo: ((CGDirectDisplayID) -> CFDictionary?)? =
         symbol("CoreDisplay_DisplayCreateInfoDictionary", from: coreDisplay)
@@ -62,9 +62,10 @@ enum DisplayRegistry {
     /// then the DCPAVServiceProxy below it gives the AV service the I2C commands go through.
     private static func display(_ id: CGDirectDisplayID) -> DDCDisplay? {
         guard let info = AVService.displayInfo?(id) as? [String: Any],
-              let location = info["IODisplayLocation"] as? String,
-              let adapter = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+              let location = info["IODisplayLocation"] as? String
         else { return nil }
+        let adapter = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+        guard adapter != MACH_PORT_NULL else { return nil }
         defer { IOObjectRelease(adapter) }
         var adapterID: UInt64 = 0
         guard IORegistryEntryGetRegistryEntryID(adapter, &adapterID) == KERN_SUCCESS else { return nil }
@@ -93,7 +94,7 @@ enum DisplayRegistry {
         var service = IOIteratorNext(iterator)
         while service != MACH_PORT_NULL {
             defer { IOObjectRelease(service); service = IOIteratorNext(iterator) }
-            if IOObjectConformsTo(service, "IOMobileFramebuffer") {
+            if IOObjectConformsTo(service, "IOMobileFramebuffer") != 0 {
                 var fbID: UInt64 = 0
                 framebufferMatches = IORegistryEntryGetRegistryEntryID(service, &fbID) == KERN_SUCCESS
                     && fbID == framebufferID
@@ -117,10 +118,11 @@ enum DisplayRegistry {
         var parent = io_registry_entry_t(MACH_PORT_NULL)
         guard IORegistryEntryGetParentEntry(proxy, kIOServicePlane, &parent) == KERN_SUCCESS else { return false }
         defer { IOObjectRelease(parent) }
-        guard let provider = IORegistryEntryCreateCFProperty(parent, "EPICProviderClass" as CFString,
-                                                             kCFAllocatorDefault, 0),
-              CFGetTypeID(provider) == CFStringGetTypeID()
+        guard let unmanaged = IORegistryEntryCreateCFProperty(parent, "EPICProviderClass" as CFString,
+                                                               kCFAllocatorDefault, IOOptionBits(0))
         else { return false }
+        let provider = unmanaged.takeRetainedValue()
+        guard CFGetTypeID(provider) == CFStringGetTypeID() else { return false }
         let providerClass = unsafeBitCast(provider, to: CFString.self)
         return CFStringCompare(providerClass, "AppleDCPMCDP29XX" as CFString, []) == .compareEqualTo
     }

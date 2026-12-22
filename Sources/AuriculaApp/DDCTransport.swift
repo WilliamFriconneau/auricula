@@ -148,11 +148,14 @@ protocol DDCVolumeControlling: AnyObject {
 
 final class RealDDCVolume: DDCVolumeControlling {
     private let display: DDCDisplay
-    private let queue = DispatchQueue(label: "auricula.ddc.\(display.id)", qos: .utility)
+    private let queue: DispatchQueue
     /// The I2C input address this screen answers on (0x51 on most screens, 0x50 on some).
     private var inputAddress: UInt8 = DDC.Address.inputDefault
 
-    init(display: DDCDisplay) { self.display = display }
+    init(display: DDCDisplay) {
+        self.display = display
+        self.queue = DispatchQueue(label: "auricula.ddc.\(display.id)", qos: .utility)
+    }
 
     func readVolume() -> DDC.Reply? { read(vcp: DDC.VCP.volume) }
     func readMute() -> DDC.Reply? { read(vcp: DDC.VCP.mute) }

@@ -421,7 +421,7 @@ struct PanelBackground: NSViewRepresentable {
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
-/// The menu bar icon follows the volume and the mute, like the system Sound icon.
+/// The menu bar icon follows the output, the volume and the mute.
 public struct BarIcon: View {
     @ObservedObject var model: AppModel
 

@@ -410,8 +410,30 @@ private struct MenuRowLabel: View {
     }
 }
 
-/// The Control Center look: a translucent rounded panel that follows light and dark mode.
-struct PanelBackground: NSViewRepresentable {
+/// The panel's background: the system's glass from macOS 26, the translucent menu material before.
+struct PanelBackground: View {
+    /// Comparison captures only, removed before merging.
+    private let variant = ProcessInfo.processInfo.environment["AURICULA_BG"] ?? "glass"
+
+    var body: some View {
+        if variant == "none" {
+            Color.clear
+        } else if variant == "glass", #available(macOS 26, *) {
+            GlassBackground()
+        } else {
+            MenuMaterialBackground()
+        }
+    }
+}
+
+@available(macOS 26, *)
+private struct GlassBackground: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSGlassEffectView { NSGlassEffectView() }
+
+    func updateNSView(_ view: NSGlassEffectView, context: Context) {}
+}
+
+private struct MenuMaterialBackground: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = .menu

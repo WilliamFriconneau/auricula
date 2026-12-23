@@ -20,6 +20,7 @@ done
 "$BIN" --render-tab ecouteurs "$OUT/ecouteurs-earbuds.en.png" --scenario earbuds --light-only -AppleLanguages '(en)'
 for scenario in speakers display-ddc display-plain micconflict firstlaunch; do
   "$BIN" --render-panel "$OUT/panneau-$scenario.png" --scenario "$scenario" -AppleLanguages '(fr)'
+  echo "diag $scenario rc=$? $(ls "$OUT" | grep -c panneau)"
 done
 "$BIN" --render-panel "$OUT/panneau-speakers.en.png" --scenario speakers --light-only -AppleLanguages '(en)'
 COUNT="$(ls "$OUT"/*.png | wc -l | tr -d ' ')"

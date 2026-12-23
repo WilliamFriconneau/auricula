@@ -117,7 +117,8 @@ public struct SoundPanel: View {
                     .accessibilityLabel(model.panelMuted ? Loc.t("Unmute") : Loc.t("Mute"))
                     .accessibilityIdentifier("auricula.volume.mute")
                     Slider(value: Binding(get: { model.panelVolume ?? 0 },
-                                          set: { model.setPanelVolume($0) }))
+                                          set: { model.setPanelVolume($0) }),
+                           onEditingChanged: { editing in if !editing { model.playVolumeFeedback() } })
                         .disabled(model.panelVolume == nil)
                         .accessibilityLabel(Loc.t("Volume"))
                         .accessibilityValue(Loc.percent(Int((model.panelVolume ?? 0) * 100)))

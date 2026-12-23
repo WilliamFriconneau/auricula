@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.2"
+    public static let version = "0.2.3"
 }
 
 @MainActor
@@ -43,6 +43,8 @@ public final class AppModel: ObservableObject {
     let headphones = HeadphoneController()
     /// Hardware keys for display volume (started only with the user's permission).
     let keyboard = KeyboardVolumeController()
+    var feedback = VolumeFeedback()
+    var pendingFeedback: DispatchWorkItem?
     /// DDC/CI controllers by output device UID (demo screens included).
     var ddcByOutput: [String: DDCVolumeControlling] = [:]
     /// The DDC maximum the active screen reported (raw DDC scale).
@@ -91,7 +93,8 @@ public final class AppModel: ObservableObject {
         micGuard.onConflict = { [weak self] in self?.micConflict = true }
         micGuard.onConflictClear = { [weak self] in self?.micConflict = false }
         micGuard.start()
-        keyboard.onAction = { [weak self] action in self?.applyMediaKey(action) }
+        keyboard.onAction = { [weak self] action, shift in self?.applyMediaKey(action, shift: shift) }
+        watchIconScroll()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.screensChanged() }

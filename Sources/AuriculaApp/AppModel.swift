@@ -28,6 +28,8 @@ public final class AppModel: ObservableObject {
     /// The volume the panel slider shows (0...1), nil when the active output has none.
     @Published var panelVolume: Double?
     @Published var panelMuted = false
+    /// False for a screen that answers for its volume but not for mute (VCP 0x8D).
+    @Published var ddcMuteSupported = true
     /// How the volume of the active display output is controlled (see DisplayVolumePolicy).
     @Published var route: DisplayVolumeRoute = .coreAudio
     /// Why the panel shows no working slider for the active output.

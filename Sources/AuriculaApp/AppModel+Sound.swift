@@ -86,7 +86,13 @@ extension AppModel {
             route = DisplayVolumePolicy.route(ddcResponds: true)
             volumeNote = nil
             panelVolume = DDC.normalizedVolume(current: current, maximum: max)
-            if case .value(let m, _)? = probe.mute { panelMuted = m == DDC.Mute.on } else { panelMuted = false }
+            if case .value(let m, _)? = probe.mute {
+                ddcMuteSupported = true
+                panelMuted = m == DDC.Mute.on
+            } else {
+                ddcMuteSupported = false
+                panelMuted = false
+            }
         } else {
             ddcByOutput[device.uid] = nil
             route = DisplayVolumePolicy.route(ddcResponds: false)
@@ -127,6 +133,8 @@ extension AppModel {
     }
 
     func setPanelMuted(_ on: Bool) {
+        // Showing "muted" while the screen keeps playing would be a lie.
+        if isDisplayOutput && !ddcMuteSupported { return }
         panelMuted = on
         guard let device = output else { return }
         if isDisplayOutput {
@@ -269,7 +277,7 @@ extension AppModel {
 
     func updateKeyboard() {
         let want = store.global.keyboardControlForDisplays && route == .ddc
-        keyboard.update(enabled: want)
+        keyboard.update(enabled: want, mute: ddcMuteSupported)
         guard live else { return }
         if want && !keyboard.isOn {
             if keyboard.start() { keyboardActive = true } else { keyboardDenied = true; keyboardActive = false }

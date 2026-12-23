@@ -91,6 +91,8 @@ final class FakeNothingDevice: ByteTransport {
     var anc: UInt8 = 5
     var eq: UInt8 = 0
     var lowLatency = false
+    /// Answers the write but keeps its old value.
+    var ignoresWrites = false
 
     func send(_ bytes: [UInt8]) throws {
         for f in parser.feed(bytes) {
@@ -102,7 +104,7 @@ final class FakeNothingDevice: ByteTransport {
             case NothingCommand.readANC: p = [1, anc, 0]
             case NothingCommand.writeANC: anc = f.payload[1]; p = []
             case NothingCommand.readEQ: p = [eq, 0]
-            case NothingCommand.writeEQ: eq = f.payload[0]; p = []
+            case NothingCommand.writeEQ: if !ignoresWrites { eq = f.payload[0] }; p = []
             case NothingCommand.readLowLatency: p = [lowLatency ? 1 : 0]
             case NothingCommand.writeLowLatency: lowLatency = f.payload[0] == 1; p = []
             case NothingCommand.readInEar: p = [1, 1, 1]

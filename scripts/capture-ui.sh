@@ -297,6 +297,29 @@ settings_shots en "-en" "Outputs" "Earbuds" "Limiter"
 more_shots fr "" "Sorties" "Écouteurs" "Micro"
 more_shots en "-en" "Outputs" "Earbuds" "Microphone"
 
+# The optional speaker maximum: submenu off then on, and the Outputs pane with it on.
+speaker_shots() { # language suffix outputs-title
+  start speakers "$1" -settings.pane casques
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6; then
+    screencapture -x -R"$(panel_rect)" "$OUT/sousmenu-enceintes$2-$mode.png"
+    if click_id "auricula.speaker.limit" && sleep 0.6; then
+      screencapture -x -R"$(panel_rect)" "$OUT/sousmenu-enceintes-limite$2-$mode.png"
+      if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+        capture_window "reglages-sorties-enceintes$2-$mode" "$3"
+      else
+        warn "speaker settings not reached ($1)"
+      fi
+    else
+      warn "speaker limit switch not reached ($1)"
+    fi
+  else
+    warn "speaker submenu not reached ($1)"
+  fi
+}
+speaker_shots fr "" "Sorties"
+speaker_shots en "-en" "Outputs"
+
 # The About panel, still French.
 start speakers fr
 open_panel

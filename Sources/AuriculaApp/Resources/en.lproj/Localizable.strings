@@ -218,7 +218,7 @@
 "In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role." = "In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role.";
 "Input" = "Input";
 "Keyboard volume keys" = "Keyboard volume keys";
-"Block this microphone" = "Block this microphone";
+"Use another microphone" = "Use another microphone";
 "Mute" = "Mute";
 "Open System Settings" = "Open System Settings";
 "Replace the system Sound button" = "Replace the system Sound button";
@@ -227,7 +227,7 @@
 "Asking the screen…" = "Asking the screen…";
 "Unmute" = "Unmute";
 "Volume" = "Volume";
-"The headset microphone is picked, but blocking it is on." = "The headset microphone is picked, but blocking it is on.";
+"You picked the headset microphone, so it stays in use despite blocking." = "You picked the headset microphone, so it stays in use despite blocking.";
 "Output" = "Output";
 "Show More" = "Show More";
 "Device settings" = "Device settings";

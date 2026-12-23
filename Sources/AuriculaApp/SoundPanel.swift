@@ -300,11 +300,11 @@ public struct SoundPanel: View {
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                Text(Loc.t("The headset microphone is picked, but blocking it is on."))
+                Text(Loc.t("You picked the headset microphone, so it stays in use despite blocking."))
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button(Loc.t("Block this microphone")) { model.restoreBlocker() }
+            Button(Loc.t("Use another microphone")) { model.restoreBlocker() }
                 .font(.callout)
                 .accessibilityIdentifier("auricula.conflict.restore")
         }

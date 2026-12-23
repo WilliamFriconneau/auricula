@@ -206,7 +206,7 @@ extension AppModel {
         refreshDevices()
     }
 
-    /// "Block this microphone": the explicit choice is dropped, the blocker moves the input
+    /// "Use another microphone": the explicit choice is dropped, the blocker moves the input
     /// off the headset microphone again.
     func restoreBlocker() {
         store.global.explicitInputUID = nil

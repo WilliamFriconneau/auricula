@@ -170,7 +170,7 @@ start earbuds en
 capture_panel "sousmenu-ecouteurs-en-$mode" "auricula.device.disclosure"
 start micconflict en
 capture_panel "panneau-conflit-en-$mode"
-check_text "panneau-conflit-en-$mode.txt" "Block this microphone"
+check_text "panneau-conflit-en-$mode.txt" "Use another microphone"
 start firstlaunch en
 capture_panel "panneau-aide-en-$mode"
 check_text "panneau-aide-en-$mode.txt" "Replace the system Sound button"

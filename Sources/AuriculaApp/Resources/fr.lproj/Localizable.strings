@@ -218,7 +218,7 @@
 "In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role." = "Dans les Réglages Système, ouvrez le Centre de contrôle et réglez « Son » dans la barre des menus sur « Ne pas afficher dans la barre des menus ». Auricula joue alors ce rôle.";
 "Input" = "Entrée";
 "Keyboard volume keys" = "Touches de volume du clavier";
-"Block this microphone" = "Bloquer ce micro";
+"Use another microphone" = "Utiliser un autre micro";
 "Mute" = "Couper le son";
 "Open System Settings" = "Ouvrir les Réglages Système";
 "Replace the system Sound button" = "Remplacer le bouton Son d’Apple";
@@ -227,7 +227,7 @@
 "Asking the screen…" = "Interrogation de l’écran…";
 "Unmute" = "Rétablir le son";
 "Volume" = "Volume";
-"The headset microphone is picked, but blocking it is on." = "Le micro du casque est choisi, mais son blocage est activé.";
+"You picked the headset microphone, so it stays in use despite blocking." = "Vous avez choisi le micro du casque : il reste utilisé malgré le blocage.";
 "Output" = "Sortie";
 "Show More" = "En afficher plus";
 "Device settings" = "Réglages de l’appareil";

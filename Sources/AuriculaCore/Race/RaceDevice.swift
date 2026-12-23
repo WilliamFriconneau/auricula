@@ -120,7 +120,9 @@ public final class RaceDevice: @unchecked Sendable {
     }
 
     /// Renames both earbuds (the connected earbud, then the other one through the relay) and re-reads both.
-    public func rename(to newName: String) async throws {
+    public func rename(to requested: String) async throws {
+        // The names read back are trimmed: compare like with like.
+        let newName = requested.trimmingCharacters(in: .whitespacesAndNewlines)
         let bytes = try guardState.authorizeRename(newName)
         writeArmed = true
         defer { writeArmed = false }

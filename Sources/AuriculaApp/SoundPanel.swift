@@ -4,7 +4,7 @@ import AppKit
 import AuriculaCore
 
 /// The menu bar panel, laid out like the macOS Sound module: title, volume slider, "Output"
-/// with round badges, "Show More", then "Sound Settings…". The active output opens the
+/// with round badges, "Show More", then "System Sound Settings…". The active output opens the
 /// settings of that device, only when it has some.
 public struct SoundPanel: View {
     @ObservedObject var model: AppModel
@@ -30,7 +30,7 @@ public struct SoundPanel: View {
             Button {
                 dismiss()
                 model.openSoundSettings()
-            } label: { MenuRowLabel(Loc.t("Sound Settings…")) }
+            } label: { MenuRowLabel(Loc.t("System Sound Settings…")) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("auricula.soundsettings")
         }

@@ -18,7 +18,8 @@ final class KeyboardVolumeController {
 
     private var port: CFMachPort?
     private var thread: Thread?
-    var onAction: ((MediaKeyAction) -> Void)?
+    /// The action, and whether Shift was held.
+    var onAction: ((MediaKeyAction, Bool) -> Void)?
 
     var isOn: Bool { port != nil }
 
@@ -118,7 +119,8 @@ final class KeyboardVolumeController {
               action != .toggleMute || mute
         else { return Unmanaged.passUnretained(event) }
 
-        DispatchQueue.main.async { [weak self] in self?.onAction?(action) }
+        let shift = event.flags.contains(.maskShift)
+        DispatchQueue.main.async { [weak self] in self?.onAction?(action, shift) }
         // Swallow the event: the system volume HUD must not move a slider that does nothing.
         return nil
     }

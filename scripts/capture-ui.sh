@@ -52,13 +52,15 @@ wait_for() {
 }
 
 # The panel is a window of the app; clicks go to the element with the given identifier.
+# A second argument narrows to a role: the device submenu gives all its elements one identifier.
 click_id() {
+  local role="${2:-}"
   ui "set hit to missing value
 set found to entire contents of window 1
 repeat with i from 1 to count of found
   try
     set e to item i of found
-    if value of attribute \"AXIdentifier\" of e is \"$1\" then
+    if value of attribute \"AXIdentifier\" of e is \"$1\" and (\"$role\" is \"\" or (role of e) as text is \"$role\") then
       set hit to contents of e
       exit repeat
     end if
@@ -203,7 +205,7 @@ settings_shots() { # language suffix headphones-title earbuds-title limiter-titl
   fi
   start earbuds "$1"
   open_panel
-  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.device.earbuds"; then
+  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.device.settings" AXButton; then
     capture_window "reglages-ecouteurs$2-$mode" "$4"
   else
     warn "earbud settings not reached ($1)"

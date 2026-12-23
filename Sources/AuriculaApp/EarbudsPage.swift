@@ -21,6 +21,18 @@ struct EarbudsPage: View {
         }
     }
 
+    // MARK: Renaming
+
+    private var currentName: String { controller.race?.name ?? controller.deviceName ?? "" }
+
+    private var canRename: Bool { !newName.isEmpty && newName != currentName && !controller.busy }
+
+    private func rename() {
+        guard canRename else { return }
+        controller.renameRace(newName)
+        renaming = false
+    }
+
     // MARK: Detection
 
     private var readOnly: Bool {
@@ -95,16 +107,24 @@ struct EarbudsPage: View {
                 if renaming {
                     HStack {
                         TextField(Loc.t("New name"), text: $newName)
+                            .textFieldStyle(.roundedBorder)
                             .focused($nameFocused)
                             .accessibilityIdentifier("auricula.earbuds.name")
-                            .onAppear { nameFocused = true }
-                        Button(Loc.t("Rename")) { controller.renameRace(newName) }
-                            .disabled(newName.isEmpty || controller.busy)
+                            .onAppear { DispatchQueue.main.async { nameFocused = true } }
+                            .onSubmit { rename() }
+                            .onExitCommand { renaming = false }
+                        Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
+                            .keyboardShortcut(.cancelAction)
+                        Button(Loc.t("Rename")) { rename() }
+                            .disabled(!canRename)
                     }
                 } else {
                     HStack {
                         Spacer()
-                        Button(Loc.t("Rename…")) { renaming = true }
+                        Button(Loc.t("Rename…")) {
+                            newName = currentName
+                            renaming = true
+                        }
                             .accessibilityIdentifier("auricula.earbuds.rename")
                     }
                 }

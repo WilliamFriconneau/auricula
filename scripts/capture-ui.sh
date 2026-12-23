@@ -239,6 +239,25 @@ open_settings() { # language pane window-title
   click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$3\""
 }
 
+# The name field must hold the focus and the current name.
+click_rename() { # language
+  click_id "auricula.earbuds.rename" AXButton
+  sleep 0.8
+  local field
+  field="$(ui 'set found to entire contents of window 1
+repeat with i from 1 to count of found
+  try
+    set e to item i of found
+    if (role of e) as text is "AXTextField" then return ((value of attribute "AXFocused" of e) as text) & "|" & ((value of e) as text)
+  end try
+end repeat
+return "none"')"
+  case "$field" in
+    "true|AirReps"*) ;;
+    *) echo "::error::$mode: after Rename…, expected a focused field with the current name, got '$field' ($1)"; exit 1 ;;
+  esac
+}
+
 # Clicking "Rename…" must reveal the name field: this one fails the run, it is a test.
 more_shots() { # language suffix headphones-title earbuds-title microphone-title
   open_settings "$1" micro "$5"
@@ -250,10 +269,13 @@ more_shots() { # language suffix headphones-title earbuds-title microphone-title
   scroll_bottom "$4"
   capture_window "reglages-ecouteurs-bas$2-$mode" "$4"
   if has_role AXTextField; then echo "::error::$mode: name field shown before the click ($1)"; exit 1; fi
-  click_id "auricula.earbuds.rename" AXButton
+  click_rename "$1"
+  # Escape closes the field; "Rename…" opens it again for the picture.
+  ui 'set frontmost to true
+key code 53' >/dev/null
   sleep 0.8
-  has_role AXTextField || { echo "::error::$mode: no name field after the click on Rename ($1)"; exit 1; }
-  scroll_bottom "$4"
+  if has_role AXTextField; then echo "::error::$mode: Escape did not close the name field ($1)"; exit 1; fi
+  click_rename "$1"
   capture_window "reglages-ecouteurs-renommer$2-$mode" "$4"
 }
 

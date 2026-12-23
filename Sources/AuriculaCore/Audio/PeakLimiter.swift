@@ -23,7 +23,8 @@ public struct PeakLimiter: Sendable {
     }
 
     public mutating func setCeiling(dbfs: Double) {
-        ceiling = Float(LevelMath.linear(fromDB: min(0, dbfs)))
+        // Not a number would compare as 0 dB (no limit): take the strictest ceiling instead.
+        ceiling = Float(LevelMath.linear(fromDB: dbfs.isNaN ? -60 : min(0, dbfs)))
     }
 
     /// Processes `frames` frames. `input(frame, channel)` reads a sample, `output(frame, channel, value)`
@@ -34,12 +35,12 @@ public struct PeakLimiter: Sendable {
         var inPeak: Float = 0, outPeak: Float = 0, minGain: Float = 1
         for f in 0..<frames {
             var peak: Float = 0
-            for c in 0..<channels { peak = max(peak, abs(input(f, c))) }
+            for c in 0..<channels { peak = max(peak, abs(PeakLimiter.finite(input(f, c)))) }
             // Release toward unity.
             gain = 1 - (1 - gain) * releaseCoeff
             if peak * gain > ceiling { gain = ceiling / peak }
             for c in 0..<channels {
-                var v = input(f, c) * gain
+                var v = PeakLimiter.finite(input(f, c)) * gain
                 // Safety clip against rounding.
                 if v > ceiling { v = ceiling } else if v < -ceiling { v = -ceiling }
                 output(f, c, v)
@@ -52,6 +53,10 @@ public struct PeakLimiter: Sendable {
         lastOutputPeak = outPeak
         lastMinGain = minGain
     }
+
+    /// A broken sample (NaN, infinity) is played as silence.
+    @inline(__always)
+    static func finite(_ x: Float) -> Float { x.isFinite ? x : 0 }
 
     /// Convenience for interleaved buffers.
     public mutating func process(interleaved buffer: inout [Float], channels: Int) {

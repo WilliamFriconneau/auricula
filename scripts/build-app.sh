@@ -15,13 +15,15 @@ if [ -n "${BUILD_FLAGS:-}" ]; then
   swift build $BUILD_FLAGS
   BIN="$(swift build $BUILD_FLAGS --show-bin-path)/Auricula"
 else
-  swift build -c release --arch arm64
-  BIN="$(swift build -c release --arch arm64 --show-bin-path)/Auricula"
-  swift build -c release --arch x86_64
-  X86="$(swift build -c release --arch x86_64 --show-bin-path)/Auricula"
+  # A scratch directory per architecture: a shared one lets the second build overwrite the first.
+  for ARCH in arm64 x86_64; do
+    swift build -c release --arch "$ARCH" --scratch-path ".build/$ARCH"
+  done
+  BIN_ARM="$(swift build -c release --arch arm64 --scratch-path .build/arm64 --show-bin-path)"
+  BIN_X86="$(swift build -c release --arch x86_64 --scratch-path .build/x86_64 --show-bin-path)"
   mkdir -p "$OUT/universal"
-  lipo -create "$BIN" "$X86" -output "$OUT/universal/Auricula"
-  cp -R "$(dirname "$BIN")/Auricula_AuriculaApp.bundle" "$OUT/universal/"
+  lipo -create "$BIN_ARM/Auricula" "$BIN_X86/Auricula" -output "$OUT/universal/Auricula"
+  cp -R "$BIN_ARM/Auricula_AuriculaApp.bundle" "$OUT/universal/"
   BIN="$OUT/universal/Auricula"
 fi
 
@@ -39,6 +41,10 @@ SDK="$(xcrun --sdk macosx --show-sdk-version)"
 vtool -show-build "$APP/Contents/MacOS/Auricula" | awk -v want="${SDK%%.*}" '
   $1 == "sdk" { n++; split($2, v, "."); if (v[1] != want) bad = 1; print "linked SDK " $2 }
   END { exit (n == 0 || bad) }' || { echo "the binary does not record SDK $SDK" >&2; exit 1; }
+# And the oldest supported system must stay the one Package.swift declares.
+vtool -show-build "$APP/Contents/MacOS/Auricula" | awk '
+  $1 == "minos" { n++; print "minimum macOS " $2; if ($2 + 0 > 13) bad = 1 }
+  END { exit (n == 0 || bad) }' || { echo "the binary requires a newer macOS than 13" >&2; exit 1; }
 codesign --force --deep --sign - "$APP"
 codesign --verify --verbose "$APP"
 # Packaging check: the translations must load from inside the app.

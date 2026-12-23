@@ -36,6 +36,8 @@ public struct SoundPanel: View {
         }
         .padding(14)
         .frame(width: 308)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(PanelWindowFit())
         .background(PanelBackground())
         .onAppear { model.panelOpened() }
     }

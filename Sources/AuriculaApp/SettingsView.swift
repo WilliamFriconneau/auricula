@@ -87,6 +87,7 @@ private struct LevelRow: View {
         } label: {
             Text(title)
             RiskLabel(risk: risk, text: risk.title)
+            Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
         }
     }
 }
@@ -155,8 +156,10 @@ private struct HeadphonesPage: View {
             Toggle(Loc.t("This is a headphone"),
                    isOn: Binding(get: { out.isHeadphone }, set: { model.setHeadphone(out.key, $0) }))
             if out.isHeadphone {
-                Toggle(Loc.t("Limiter"),
-                       isOn: Binding(get: { out.limiterEnabled }, set: { model.setLimiter(out.key, $0) }))
+                Toggle(isOn: Binding(get: { out.limiterEnabled }, set: { model.setLimiter(out.key, $0) })) {
+                    Text(Loc.t("Limiter"))
+                    Text(Loc.t("Turns the headphone down to aim for the chosen level."))
+                }
                 LevelRow(title: Loc.t("Maximum level"),
                          value: Binding(get: { out.targetDB }, set: { model.setTarget(out.key, $0) }))
                     .disabled(!out.limiterEnabled)

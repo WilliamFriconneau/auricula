@@ -26,6 +26,9 @@ public enum Loc {
     /// A level as shown everywhere: "80 dB".
     static func decibels(_ value: Double) -> String { Loc.t("%@ dB", String(Int(value.rounded()))) }
 
+    /// "75%" in English, "75 %" in French.
+    static func percent(_ value: Int) -> String { Loc.t("%@%%", String(value)) }
+
     /// Language actually used for the interface (for checks and diagnostics).
     public static var language: String { bundle.preferredLocalizations.first ?? "en" }
 

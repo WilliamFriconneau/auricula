@@ -8,6 +8,10 @@ import AuriculaCore
 struct EarbudsPage: View {
     @ObservedObject var controller: HeadphoneController
     @State private var newName = ""
+    /// The name field stays hidden until asked for: a visible text field takes the focus
+    /// when the window opens, which scrolls the form to the bottom.
+    @State private var renaming = false
+    @FocusState private var nameFocused: Bool
 
     var body: some View {
         Form {
@@ -88,10 +92,19 @@ struct EarbudsPage: View {
         }
         if !controller.raceReadOnly {
             Section {
-                HStack {
-                    TextField(Loc.t("New name"), text: $newName)
-                    Button(Loc.t("Rename")) { controller.renameRace(newName) }
-                        .disabled(newName.isEmpty || controller.busy)
+                if renaming {
+                    HStack {
+                        TextField(Loc.t("New name"), text: $newName)
+                            .focused($nameFocused)
+                            .onAppear { nameFocused = true }
+                        Button(Loc.t("Rename")) { controller.renameRace(newName) }
+                            .disabled(newName.isEmpty || controller.busy)
+                    }
+                } else {
+                    HStack {
+                        Spacer()
+                        Button(Loc.t("Rename…")) { renaming = true }
+                    }
                 }
             }
         } else {

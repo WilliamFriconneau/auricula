@@ -19,9 +19,9 @@ PID=""
 stop() { [ -z "$PID" ] || kill "$PID" 2>/dev/null || true; [ -z "$PID" ] || wait "$PID" 2>/dev/null || true; PID=""; }
 trap stop EXIT
 
-start() { # scenario language
+start() { # scenario language [extra arguments]
   stop
-  "$BIN" --demo "$1" -AppleLanguages "($2)" & disown
+  "$BIN" --demo "$1" -AppleLanguages "($2)" ${3+"${@:3}"} & disown
   PID=$!
   wait_for 'exists menu bar item 1 of menu bar (count of menu bars) of it'
 }
@@ -40,20 +40,27 @@ end run
 OSA
 }
 
+# "exists ..." answers false without failing, so the answer is read too.
 wait_for() {
-  for _ in $(seq 40); do ui "$1" >/dev/null 2>&1 && return 0; sleep 0.25; done
+  local answer
+  for _ in $(seq 40); do
+    answer="$(ui "$1" 2>/dev/null)" && [ "$answer" != false ] && return 0
+    sleep 0.25
+  done
   echo "timed out waiting for: $1" >&2
-  ui "$1"
+  return 1
 }
 
 # The panel is a window of the app; clicks go to the element with the given identifier.
+# A second argument narrows to a role: the device submenu gives all its elements one identifier.
 click_id() {
+  local role="${2:-}"
   ui "set hit to missing value
 set found to entire contents of window 1
 repeat with i from 1 to count of found
   try
     set e to item i of found
-    if value of attribute \"AXIdentifier\" of e is \"$1\" then
+    if value of attribute \"AXIdentifier\" of e is \"$1\" and (\"$role\" is \"\" or (role of e) as text is \"$role\") then
       set hit to contents of e
       exit repeat
     end if
@@ -167,6 +174,45 @@ check_text "panneau-conflit-en-$mode.txt" "Block this microphone"
 start firstlaunch en
 capture_panel "panneau-aide-en-$mode"
 check_text "panneau-aide-en-$mode.txt" "Replace the system Sound button"
+
+# The Settings window: the two entries of the panel, then the Limiter pane.
+capture_window() { # name window-title
+  if wait_for "exists window \"$2\""; then
+    sleep 0.8
+    local rect
+    rect="$(ui "get {position, size} of window \"$2\"" 2>&1 | tr -d ' ')"
+    screencapture -x -R"$rect" "$OUT/$1.png" ||
+      warn "$1: no picture, window rect '$rect'; windows: $(ui 'get {name, position, size} of every window' 2>&1)"
+  else
+    warn "$1: settings window $2 not reached; windows: $(ui 'get name of every window' 2>&1)"
+  fi
+}
+
+settings_shots() { # language suffix headphones-title earbuds-title limiter-title
+  start earbuds "$1" -settings.pane casques
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+    capture_window "reglages-auricula$2-$mode" "$3"
+  else
+    warn "settings not reached ($1)"
+  fi
+  start earbuds "$1" -settings.pane limiteur
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+    capture_window "reglages-limiteur$2-$mode" "$5"
+  else
+    warn "limiter settings not reached ($1)"
+  fi
+  start earbuds "$1"
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.device.settings" AXButton; then
+    capture_window "reglages-ecouteurs$2-$mode" "$4"
+  else
+    warn "earbud settings not reached ($1)"
+  fi
+}
+settings_shots fr "" "Casques" "Écouteurs" "Limiteur"
+settings_shots en "-en" "Headphones" "Earbuds" "Limiter"
 
 # The About panel, still French.
 start speakers fr

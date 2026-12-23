@@ -242,3 +242,5 @@
 "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.";
 "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.";
 "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.";
+"Auricula stopped" = "Auricula stopped";
+"Auricula froze several times in ten minutes, so it was not started again. Open it again from Applications." = "Auricula froze several times in ten minutes, so it was not started again. Open it again from Applications.";

@@ -131,6 +131,8 @@ public final class NothingDevice: @unchecked Sendable {
 
     private func read(_ command: UInt16) async throws -> [UInt8] {
         let r = try await request(command)
+        // An empty or unreadable answer is not a read: it must not allow a write.
+        guard NothingDecode.isReadable(command, r.payload) else { throw TransportError.unexpectedAnswer }
         guardState.recordRead(command)
         return r.payload
     }

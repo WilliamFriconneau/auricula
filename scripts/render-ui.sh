@@ -2,7 +2,7 @@
 # Renders the four Settings panes with demonstration data, in French, light and dark, for the
 # earbuds and speakers scenarios (16 files), the Headphones pane of the "new output" scenario
 # (2 files), an English Earbuds pane (1 file) and the sound panel for five scenarios
-# (10 files): 29 PNG files. No audio or Bluetooth access.
+# (11 files): 30 PNG files. No audio or Bluetooth access.
 # These are renders; scripts/capture-ui.sh takes real screen captures, panel included.
 # Usage: scripts/render-ui.sh <output-directory> [path-to-Auricula-binary]
 set -eu
@@ -24,5 +24,5 @@ for scenario in speakers display-ddc display-plain micconflict firstlaunch; do
 done
 "$BIN" --render-panel "$OUT/panneau-speakers.en.png" --scenario speakers --light-only -AppleLanguages '(en)'
 COUNT="$(ls "$OUT"/*.png | wc -l | tr -d ' ')"
-[ "$COUNT" = "29" ] || { echo "expected 29 images, found $COUNT" >&2; exit 1; }
-echo "rendered 29 images in $OUT"
+[ "$COUNT" = "30" ] || { echo "expected 30 images, found $COUNT" >&2; exit 1; }
+echo "rendered 30 images in $OUT"

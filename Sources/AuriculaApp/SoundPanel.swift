@@ -18,6 +18,7 @@ public struct SoundPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             if !model.store.global.appleSoundHintShown { hint }
             Text(Loc.t("Sound")).font(.headline)
+                .padding(.top, -2).padding(.bottom, 3)
             volume
             // Gaps around the separators as measured on Apple's Sound module.
             Divider().padding(.top, 4).padding(.bottom, 3.5)

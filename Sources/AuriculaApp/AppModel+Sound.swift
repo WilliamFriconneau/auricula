@@ -134,7 +134,7 @@ extension AppModel {
             case .ddc:
                 displayCache[device.uid]?.noteMute(on)
                 if let ddc = ddcByOutput[device.uid] {
-                    ddcWorkQueue.async { _ = ddc.writeMute(on) }
+                    writeToScreen(ddc, uid: device.uid) { ddc.writeMute(on) }
                 }
             case .coreAudio, .notAdjustable: break
             }
@@ -154,7 +154,7 @@ extension AppModel {
         let since = Date().timeIntervalSince(lastDDCWriteAt)
         if since >= 0.12, pendingDDCWrites[uid] == nil {
             lastDDCWriteAt = Date()
-            ddcWorkQueue.async { _ = ddc.writeVolume(raw) }
+            writeToScreen(ddc, uid: uid) { ddc.writeVolume(raw) }
             return
         }
         let alreadyWaiting = pendingDDCWrites[uid] != nil
@@ -166,15 +166,39 @@ extension AppModel {
         }
     }
 
+    /// A failed write is confirmed by a read before the screen is given up.
+    private func writeToScreen(_ ddc: DDCVolumeControlling, uid: String, _ write: @escaping () -> Bool) {
+        ddcWorkQueue.async { [weak self] in
+            if write() { return }
+            if case .value? = ddc.readVolume() { return }
+            DispatchQueue.main.async { self?.screenStoppedAnswering(uid: uid) }
+        }
+    }
+
+    /// No slider for a screen that no longer answers: it would move while nothing happens.
+    private func screenStoppedAnswering(uid: String) {
+        guard let device = output, device.uid == uid, route == .ddc else { return }
+        displayCache[uid] = nil
+        pendingDDCWrites[uid] = nil
+        finishDisplayRoute(device: device, probe: DisplayProbe())
+    }
+
     /// The panel just opened: read the screen's own volume again, the only moment the DDC bus
     /// is read outside a device change.
     func panelOpened() {
-        guard live, isDisplayOutput, route == .ddc, let device = output,
+        guard isDisplayOutput, let device = output else { return }
+        // A screen given up earlier may answer again.
+        if route == .notAdjustable { refreshVolumeState(); return }
+        guard route == .ddc,
               let ddc = ddcByOutput[device.uid] else { return }
         ddcWorkQueue.async { [weak self] in
             let reply = ddc.readVolume()
             DispatchQueue.main.async {
-                guard let self, case .value(let current, let max)? = reply, max > 0 else { return }
+                guard let self, self.output?.uid == device.uid else { return }
+                guard case .value(let current, let max)? = reply, max > 0 else {
+                    self.screenStoppedAnswering(uid: device.uid)
+                    return
+                }
                 self.ddcMaximum = max
                 self.displayCache[device.uid]?.noteVolume(current)
                 self.panelVolume = DDC.normalizedVolume(current: current, maximum: max)

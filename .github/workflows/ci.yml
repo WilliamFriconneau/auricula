@@ -26,8 +26,8 @@ jobs:
       - name: App bundle + E2E smoke test
         run: ./scripts/e2e.sh
 
-  # Real screen captures of the panel, as artifacts. On GitHub's Mac: a self-hosted runner
-  # cannot drive System Events (AppleEvent timeout). One Mac does both appearances.
+  # Real screen captures of the panel, as artifacts. On GitHub's Mac: on our own virtual machine
+  # the session is locked and the runner may not drive System Events. One Mac does both appearances.
   captures:
     if: github.event_name == 'pull_request'
     runs-on: macos-26

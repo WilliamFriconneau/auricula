@@ -1,3 +1,28 @@
+# Rollback from 0.2.1 to 0.2.0
+
+Settings need no conversion: 0.2.1 stores them like 0.2.0 does. Keep a copy before installing:
+
+```sh
+mkdir -p ~/Backups/auricula-0.2.0 && cd ~/Backups/auricula-0.2.0
+defaults export dev.loculus.auricula preferences-0.2.0.plist
+ditto -c -k --keepParent /Applications/Auricula.app Auricula-0.2.0.zip
+```
+
+To go back. The archive is checked aside first, and the replaced app is kept:
+
+```sh
+cd ~/Backups/auricula-0.2.0 &&
+old=$(mktemp -d ./check.XXXXXX) && ditto -x -k Auricula-0.2.0.zip "$old" &&
+codesign --verify --deep --strict "$old/Auricula.app" &&
+test "$(plutil -extract CFBundleShortVersionString raw "$old/Auricula.app/Contents/Info.plist")" = 0.2.0 &&
+{ pkill -x Auricula || true; } && sleep 1 &&
+mv /Applications/Auricula.app "$old/replaced.app" &&
+ditto "$old/Auricula.app" /Applications/Auricula.app &&
+open /Applications/Auricula.app
+```
+
+---
+
 # Rollback from 0.2.0 to 0.1.5
 
 Read this before publishing 0.2.0, so that going back is a single, known action.

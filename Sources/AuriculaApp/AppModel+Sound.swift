@@ -38,7 +38,7 @@ extension AppModel {
     /// Looks for the screen behind a display output and asks it for its volume, then picks
     /// the route (see DisplayVolumePolicy). A screen already asked is not asked again for
     /// 20 seconds; any screen change empties that cache.
-    private func resolveDisplayRoute(for device: AudioDevice) {
+    func resolveDisplayRoute(for device: AudioDevice) {
         let uid = device.uid
         if let cached = displayCache[uid], Date().timeIntervalSince(cached.date) < 20 {
             finishDisplayRoute(device: device, probe: cached)
@@ -102,7 +102,10 @@ extension AppModel {
         guard let device = output else { return }
         if isDisplayOutput {
             switch route {
-            case .ddc: scheduleDDCWrite(DDC.rawVolume(v, maximum: ddcMaximum), uid: device.uid)
+            case .ddc:
+                let raw = DDC.rawVolume(v, maximum: ddcMaximum)
+                displayCache[device.uid]?.noteVolume(raw)
+                scheduleDDCWrite(raw, uid: device.uid)
             case .coreAudio, .notAdjustable: break
             }
         } else if live {
@@ -118,6 +121,7 @@ extension AppModel {
         if isDisplayOutput {
             switch route {
             case .ddc:
+                displayCache[device.uid]?.noteMute(on)
                 if let ddc = ddcByOutput[device.uid] {
                     ddcWorkQueue.async { _ = ddc.writeMute(on) }
                 }
@@ -161,6 +165,7 @@ extension AppModel {
             DispatchQueue.main.async {
                 guard let self, case .value(let current, let max)? = reply, max > 0 else { return }
                 self.ddcMaximum = max
+                self.displayCache[device.uid]?.noteVolume(current)
                 self.panelVolume = DDC.normalizedVolume(current: current, maximum: max)
             }
         }
@@ -284,7 +289,16 @@ extension AppModel {
     struct DisplayProbe {
         var reply: DDC.Reply?
         var mute: DDC.Reply?
-        var controller: RealDDCVolume?
+        var controller: DDCVolumeControlling?
         var date = Date()
+
+        /// What Auricula has written since the probe: a cached answer must not bring an old value back.
+        mutating func noteVolume(_ raw: UInt16) {
+            if case .value(_, let max)? = reply { reply = .value(current: raw, maximum: max) }
+        }
+
+        mutating func noteMute(_ on: Bool) {
+            if case .value(_, let max)? = mute { mute = .value(current: on ? DDC.Mute.on : DDC.Mute.off, maximum: max) }
+        }
     }
 }

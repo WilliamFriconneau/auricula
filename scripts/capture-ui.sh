@@ -177,7 +177,10 @@ check_text "panneau-aide-en-$mode.txt" "Replace the system Sound button"
 capture_window() { # name window-title
   if wait_for "exists window \"$2\""; then
     sleep 0.8
-    screencapture -x -R"$(ui "get {position, size} of window \"$2\"" | tr -d ' ')" "$OUT/$1.png"
+    local rect
+    rect="$(ui "get {position, size} of window \"$2\"" 2>&1 | tr -d ' ')"
+    screencapture -x -R"$rect" "$OUT/$1.png" ||
+      warn "$1: no picture, window rect '$rect'; windows: $(ui 'get {name, position, size} of every window' 2>&1)"
   else
     warn "$1: settings window $2 not reached; windows: $(ui 'get name of every window' 2>&1)"
   fi

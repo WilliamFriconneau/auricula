@@ -96,6 +96,7 @@ struct EarbudsPage: View {
                     HStack {
                         TextField(Loc.t("New name"), text: $newName)
                             .focused($nameFocused)
+                            .accessibilityIdentifier("auricula.earbuds.name")
                             .onAppear { nameFocused = true }
                         Button(Loc.t("Rename")) { controller.renameRace(newName) }
                             .disabled(newName.isEmpty || controller.busy)
@@ -104,6 +105,7 @@ struct EarbudsPage: View {
                     HStack {
                         Spacer()
                         Button(Loc.t("Rename…")) { renaming = true }
+                            .accessibilityIdentifier("auricula.earbuds.rename")
                     }
                 }
             }

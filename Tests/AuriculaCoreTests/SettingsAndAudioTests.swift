@@ -55,7 +55,7 @@ final class SettingsTests: XCTestCase {
         store.noteSeen(key: buds, name: "Placeholder Buds", kind: .bluetooth)
         store.noteSeen(key: other, name: "Other Buds", kind: .bluetoothLE)
         store.setHeadphone(buds, true)
-        XCTAssertEqual(store.plan(for: buds)?.targetDB, 85)
+        XCTAssertEqual(store.plan(for: buds)?.targetDB, 80)
         store.setTarget(buds, 72)
         XCTAssertEqual(store.plan(for: buds)?.targetDB, 72)
         XCTAssertNil(store.plan(for: other))
@@ -203,7 +203,10 @@ final class SettingsTests: XCTestCase {
         var empty = SettingsStore.decoded(from: try JSONEncoder().encode(LegacySettingsStore()))
         XCTAssertEqual(empty.legacyHeadphone, LegacyHeadphoneAdoption(limiterEnabled: false, targetDB: 85))
         empty.legacyHeadphone = nil
-        XCTAssertEqual(empty, SettingsStore())
+        // The limit of the earlier version is a stored value: it is kept.
+        var expected = SettingsStore()
+        expected.global.defaultTargetDB = 85
+        XCTAssertEqual(empty, expected)
     }
 
     /// Fictitious preferences in the exact shape written by 0.1.1 (global settings only, empty
@@ -407,17 +410,25 @@ final class LimiterDisplayTests: XCTestCase {
     }
 
     func testRiskCategory() {
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 75), .safe)
         XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 80), .safe)
-        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 85), .safe)
-        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 86), .loud)
-        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 95), .loud)
-        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 96), .risky)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 81), .loud)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 90), .loud)
+        XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 91), .risky)
         XCTAssertEqual(LimiterDisplay.riskCategory(targetDB: 110), .risky)
     }
 
     func testThresholdsAreDocumented() {
-        XCTAssertEqual(RiskCategory.safeMaxDB, 85)
-        XCTAssertEqual(RiskCategory.loudMaxDB, 95)
+        XCTAssertEqual(RiskCategory.safeMaxDB, 80)
+        XCTAssertEqual(RiskCategory.loudMaxDB, 90)
+    }
+
+    /// The new default applies to new settings only: a stored value is kept.
+    func testAStoredLimitIsKept() throws {
+        XCTAssertEqual(AudioSettings().defaultTargetDB, 80)
+        var store = SettingsStore()
+        store.global.defaultTargetDB = 85
+        XCTAssertEqual(SettingsStore.decoded(from: try store.encoded()).global.defaultTargetDB, 85)
     }
 }
 

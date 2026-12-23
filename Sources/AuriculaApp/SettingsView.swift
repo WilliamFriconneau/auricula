@@ -215,13 +215,17 @@ private struct LimiterPage: View {
                 Text(Loc.t("Proposed when you mark an output as a headphone. Each headphone then keeps its own limit."))
             }
             Section {
-                RiskLabel(risk: .safe, text: Loc.t("Moderate ≤ 85 dB"))
-                RiskLabel(risk: .loud, text: Loc.t("High 86–95 dB"))
-                RiskLabel(risk: .risky, text: Loc.t("Dangerous > 95 dB"))
+                RiskLabel(risk: .safe, text: Loc.t("Moderate ≤ 80 dB"))
+                RiskLabel(risk: .loud, text: Loc.t("High 81–90 dB"))
+                RiskLabel(risk: .risky, text: Loc.t("Dangerous > 90 dB"))
             } header: {
                 Text(Loc.t("Levels"))
             } footer: {
-                Text(Loc.t("85 dB(A): action level for 8 hours of exposure a day (European directive 2003/10/EC). The dB shown are estimated from the calibration."))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Loc.t("WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15; 100 dB, 20 min. The colors are Auricula's choice, not a WHO rule. The dB shown are estimated from the calibration."))
+                    Link(Loc.t("Source: World Health Organization, 6 March 2026"),
+                         destination: URL(string: "https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening")!)
+                }
             }
         }
     }

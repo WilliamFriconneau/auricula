@@ -5,15 +5,16 @@ import XCTest
 final class LevelMenuTests: XCTestCase {
     func testAPresetIsListedOnce() {
         XCTAssertEqual(LevelMenu.groups(current: 80), [
-            .init(category: .safe, levels: [75, 80, 85]),
-            .init(category: .loud, levels: [90, 95]),
+            .init(category: .safe, levels: [75, 80]),
+            .init(category: .loud, levels: [85, 90]),
+            .init(category: .risky, levels: [95]),
         ])
     }
 
     func testAnotherLevelJoinsItsRiskGroupInOrder() {
-        XCTAssertEqual(LevelMenu.groups(current: 82)[0].levels, [75, 80, 82, 85])
-        XCTAssertEqual(LevelMenu.groups(current: 60)[0].levels, [60, 75, 80, 85])
-        XCTAssertEqual(LevelMenu.groups(current: 100).last, .init(category: .risky, levels: [100]))
+        XCTAssertEqual(LevelMenu.groups(current: 82)[1].levels, [82, 85, 90])
+        XCTAssertEqual(LevelMenu.groups(current: 60)[0].levels, [60, 75, 80])
+        XCTAssertEqual(LevelMenu.groups(current: 100).last, .init(category: .risky, levels: [95, 100]))
     }
 
     /// Every level the slider can set has exactly one line to tick, in the right group.

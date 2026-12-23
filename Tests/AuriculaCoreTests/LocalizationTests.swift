@@ -20,10 +20,11 @@ final class LocalizationTests: XCTestCase {
         try strings("Sources/AuriculaApp/Resources/\(lang).lproj/Localizable.strings")
     }
 
-    /// Keys with at least one letter outside placeholders need a translation.
+    /// Keys with at least one letter outside placeholders, or a percent sign (spaced differently
+    /// from one language to the other), need a translation.
     private func needsTranslation(_ key: String) -> Bool {
         let stripped = key.replacingOccurrences(of: #"%(\d+\$)?@"#, with: "", options: .regularExpression)
-        return stripped.rangeOfCharacter(from: .letters) != nil
+        return stripped.rangeOfCharacter(from: .letters) != nil || key.contains("%%")
     }
 
     /// User-visible literals found in the sources.

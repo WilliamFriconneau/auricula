@@ -40,10 +40,15 @@ end run
 OSA
 }
 
+# "exists ..." answers false without failing, so the answer is read too.
 wait_for() {
-  for _ in $(seq 40); do ui "$1" >/dev/null 2>&1 && return 0; sleep 0.25; done
+  local answer
+  for _ in $(seq 40); do
+    answer="$(ui "$1" 2>/dev/null)" && [ "$answer" != false ] && return 0
+    sleep 0.25
+  done
   echo "timed out waiting for: $1" >&2
-  ui "$1"
+  return 1
 }
 
 # The panel is a window of the app; clicks go to the element with the given identifier.
@@ -174,7 +179,7 @@ capture_window() { # name window-title
     sleep 0.8
     screencapture -x -R"$(ui "get {position, size} of window \"$2\"" | tr -d ' ')" "$OUT/$1.png"
   else
-    warn "$1: settings window $2 not reached"
+    warn "$1: settings window $2 not reached; windows: $(ui 'get name of every window' 2>&1)"
   fi
 }
 

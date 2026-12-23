@@ -213,11 +213,9 @@ public struct SoundPanel: View {
             }
             if isEarbuds {
                 if let battery = batteryText { caption(battery) }
-                Button(Loc.t("Earbud Settings…")) {
+                SettingsButton(before: {
                     UserDefaults.standard.set(SettingsTab.ecouteurs.rawValue, forKey: "settings.pane")
-                    dismiss()
-                    Self.openAuriculaSettings()
-                }
+                }) { Text(Loc.t("Earbud Settings…")) }
                 .accessibilityIdentifier("auricula.device.earbuds")
             }
         }
@@ -278,10 +276,7 @@ public struct SoundPanel: View {
                     .accessibilityIdentifier("auricula.input.\(index)")
                 }
                 Divider()
-                Button {
-                    dismiss()
-                    Self.openAuriculaSettings()
-                } label: { MenuRowLabel(Loc.t("Auricula Settings…")) }
+                SettingsButton { MenuRowLabel(Loc.t("Auricula Settings…")) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("auricula.settings")
                 Button {
@@ -333,15 +328,6 @@ public struct SoundPanel: View {
                     }
                 }
             }
-        }
-    }
-
-    /// Opens the app's own Settings window in front (the public openSettings action only
-    /// exists inside a Settings scene; the panel is a MenuBarExtra window).
-    static func openAuriculaSettings() {
-        NSApp.activate(ignoringOtherApps: true)
-        if !NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil) {
-            NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
         }
     }
 
@@ -466,5 +452,52 @@ enum AboutPanel {
             .applicationVersion: AuriculaInfo.version,
             NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "",
         ])
+    }
+}
+
+/// Opens the app's own Settings window in front, then closes the panel. From macOS 14 the
+/// system only honors the openSettings action; macOS 13 has the AppKit selector.
+private struct SettingsButton<Content: View>: View {
+    var before: () -> Void = {}
+    @ViewBuilder let label: () -> Content
+
+    var body: some View {
+        if #available(macOS 14, *) {
+            ModernSettingsButton(before: before, label: label)
+        } else {
+            LegacySettingsButton(before: before, label: label)
+        }
+    }
+}
+
+@available(macOS 14, *)
+private struct ModernSettingsButton<Content: View>: View {
+    let before: () -> Void
+    @ViewBuilder let label: () -> Content
+    @Environment(\.openSettings) private var openSettings
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button {
+            before()
+            NSApp.activate(ignoringOtherApps: true)
+            openSettings()
+            dismiss()
+        } label: { label() }
+    }
+}
+
+private struct LegacySettingsButton<Content: View>: View {
+    let before: () -> Void
+    @ViewBuilder let label: () -> Content
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button {
+            before()
+            dismiss()
+            NSApp.activate(ignoringOtherApps: true)
+            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        } label: { label() }
     }
 }

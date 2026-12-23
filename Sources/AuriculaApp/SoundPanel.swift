@@ -26,7 +26,8 @@ public struct SoundPanel: View {
             if model.micConflict { conflictRow }
             Divider().padding(.top, 2.5).padding(.bottom, 2)
             moreSection
-            Divider()
+            // Apple's separator above the settings rows runs almost to the edges of the panel.
+            Divider().padding(.horizontal, -8)
             SettingsButton { MenuRowLabel(Loc.t("Auricula Settings…")) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("auricula.settings")
@@ -108,7 +109,7 @@ public struct SoundPanel: View {
                     Button {
                         model.toggleMute()
                     } label: {
-                        Image(systemName: model.panelMuted ? "speaker.slash.fill" : "speaker.wave.1.fill")
+                        Image(systemName: model.panelMuted ? "speaker.slash.fill" : "speaker.fill")
                             .foregroundStyle(model.panelMuted ? Color.red : Color.secondary)
                     }
                     .buttonStyle(.plain)
@@ -381,7 +382,7 @@ private struct DeviceRow: View {
                     Circle().fill(active ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
                     Image(systemName: symbol)
                         .font(.system(size: 12))
-                        .foregroundStyle(active ? Color.white : Color.primary)
+                        .foregroundStyle(active ? Color.white : Color.secondary)
                 }
                 .frame(width: 26, height: 26)
                 Text(name)
@@ -410,8 +411,19 @@ private struct MenuRowLabel: View {
     }
 }
 
-/// The Control Center look: a translucent rounded panel that follows light and dark mode.
-struct PanelBackground: NSViewRepresentable {
+/// The panel's background. From macOS 26 the menu bar window already draws the system's glass, so
+/// nothing is painted over it; before that, the translucent menu material.
+struct PanelBackground: View {
+    var body: some View {
+        if #available(macOS 26, *) {
+            Color.clear
+        } else {
+            MenuMaterialBackground()
+        }
+    }
+}
+
+private struct MenuMaterialBackground: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = .menu

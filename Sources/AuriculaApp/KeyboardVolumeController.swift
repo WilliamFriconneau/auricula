@@ -21,6 +21,13 @@ final class KeyboardVolumeController {
 
     var isOn: Bool { port != nil }
 
+    /// Whether the keys are currently taken from macOS (once the tap runs).
+    var intercepting: Bool {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return interceptEnabled
+    }
+
     /// Whether macOS lets this app watch keys (Accessibility). `prompt` shows the system
     /// request at the moment the user switches the option on.
     static func accessibilityTrusted(prompt: Bool) -> Bool {

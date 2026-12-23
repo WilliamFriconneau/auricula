@@ -23,16 +23,27 @@ extension AppModel {
         guard live else { return }
         bindVolumeListeners()
         guard let device = output else {
-            route = .coreAudio; volumeNote = nil; panelVolume = nil; return
+            useSystemVolume(nil); return
         }
         if isDisplayOutput {
             resolveDisplayRoute(for: device)
         } else {
-            route = .coreAudio
-            volumeNote = nil
+            useSystemVolume(device)
+        }
+    }
+
+    /// The output is not a screen: the panel follows the system volume and the volume keys
+    /// go back to macOS.
+    func useSystemVolume(_ device: AudioDevice?) {
+        route = .coreAudio
+        volumeNote = nil
+        if let device, live {
             panelVolume = CA.volumeScalar(device.id).map { Double($0) }
             panelMuted = CA.muted(device.id) ?? false
+        } else if device == nil {
+            panelVolume = nil
         }
+        updateKeyboard()
     }
 
     /// Looks for the screen behind a display output and asks it for its volume, then picks
@@ -233,9 +244,9 @@ extension AppModel {
     }
 
     func updateKeyboard() {
-        guard live else { return }
         let want = store.global.keyboardControlForDisplays && route == .ddc
         keyboard.update(enabled: want)
+        guard live else { return }
         if want && !keyboard.isOn {
             if keyboard.start() { keyboardActive = true } else { keyboardDenied = true; keyboardActive = false }
         } else if !want && keyboard.isOn {

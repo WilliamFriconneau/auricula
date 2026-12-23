@@ -38,6 +38,12 @@ public enum LevelMath {
         min(0, max(-60, targetDB - calibratedMaxDB - min(0, volumeDB)))
     }
 
+    /// The loudest channel; nil (unknown) if any channel cannot be read.
+    public static func loudestVolumeDB(_ channels: [Double?]) -> Double? {
+        let known = channels.compactMap { $0 }
+        return known.count == channels.count ? known.max() : nil
+    }
+
     /// Volume-cap fallback: highest volume (dB below max) such that full-scale audio
     /// stays at or below targetDB.
     public static func volumeCapDB(targetDB: Double, calibratedMaxDB: Double) -> Double {

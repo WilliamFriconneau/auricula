@@ -30,13 +30,17 @@ gh release download v0.1.5 -R WilliamFriconneau/auricula -O Auricula-0.1.5.zip
 shasum -a 256 Auricula-0.1.5.zip   # compare with the digest shown on the 0.1.5 release
 ```
 
-To go back (nothing is removed unless the 0.1.5 archive is there):
+To go back. The archive is extracted aside and checked before the app in place is touched, and
+the replaced app is kept, not deleted:
 
 ```sh
-mkdir -p ~/Backups/auricula-0.1.5 && cd ~/Backups/auricula-0.1.5 &&
-{ test -f Auricula-0.1.5.zip || gh release download v0.1.5 -R WilliamFriconneau/auricula -O Auricula-0.1.5.zip; } &&
-osascript -e 'quit app "Auricula"' &&
-rm -rf /Applications/Auricula.app && ditto -x -k Auricula-0.1.5.zip /Applications/ &&
+cd ~/Backups/auricula-0.1.5 &&
+old=$(mktemp -d ./check.XXXXXX) && ditto -x -k Auricula-0.1.5.zip "$old" &&
+codesign --verify --deep --strict "$old/Auricula.app" &&
+test "$(plutil -extract CFBundleShortVersionString raw "$old/Auricula.app/Contents/Info.plist")" = 0.1.5 &&
+{ pkill -x Auricula || true; } && sleep 1 &&
+mv /Applications/Auricula.app "$old/replaced.app" &&
+ditto "$old/Auricula.app" /Applications/Auricula.app &&
 open /Applications/Auricula.app
 ```
 
@@ -59,4 +63,4 @@ open /Applications/Auricula.app
 
 Quitting Auricula is the quick safe state at any time.
 
-This procedure has not been rehearsed on a Mac.
+These commands were rehearsed in a macOS virtual machine, not on a physical Mac.

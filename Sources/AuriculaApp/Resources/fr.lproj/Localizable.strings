@@ -13,13 +13,12 @@
 "Adaptive" = "Adaptatif";
 "Airoha device" = "Appareil Airoha";
 "AirReps (0xAF project)" = "AirReps (projet 0xAF)";
-"ANC adaptive" = "Réduction de bruit adaptative";
-"ANC high" = "Réduction de bruit forte";
-"ANC low" = "Réduction de bruit faible";
-"ANC mid" = "Réduction de bruit moyenne";
-"ANC scene" = "Environnement de réduction de bruit";
-"ANC → Off → Transparency" = "Réduction → Arrêt → Transp.";
-"ANC ↔ Transparency" = "Réduction ↔ Transparence";
+"ANC adaptive" = "Réduction adaptative";
+"ANC high" = "Réduction forte";
+"ANC low" = "Réduction faible";
+"ANC mid" = "Réduction moyenne";
+"ANC → Off → Transparency" = "Réduction / Arrêt / Transp.";
+"ANC ↔ Transparency" = "Réduction / Transparence";
 "Another request is in progress." = "Une autre demande est en cours.";
 "Balanced" = "Équilibré";
 "Battery" = "Batterie";
@@ -47,20 +46,15 @@
 "Current input" = "Entrée actuelle";
 "Current output" = "Sortie actuelle";
 "Custom" = "Personnalisé";
-"Cycle all 4 modes" = "Cycler les 4 modes";
+"Cycle all 4 modes" = "Les 4 modes";
 "Dangerous > 90 dB" = "Dangereux > 90 dB";
 "Dangerous" = "Dangereux";
 "Display or HDMI" = "Écran ou HDMI";
-"Double-tap (L)" = "Double appui gauche";
-"Double-tap (R)" = "Double appui droite";
 "Earbuds protocol: %@" = "Protocole des écouteurs : %@";
 "Electronic" = "Électronique";
 "Enhance vocals" = "Voix renforcées";
-"EQ preset" = "Préréglage d’égaliseur";
 "EQ" = "Égaliseur";
 "Firmware %@" = "Micrologiciel %@";
-"Five taps (L)" = "Cinq appuis gauche";
-"Five taps (R)" = "Cinq appuis droite";
 "Fixed" = "Fixe";
 "Forget this output?" = "Oublier cette sortie ?";
 "Forget This Output…" = "Oublier cette sortie…";
@@ -75,7 +69,6 @@
 "Indoor" = "Intérieur";
 "Input moved again to %@." = "Entrée remise sur %@.";
 "Input moved from %@ to %@." = "Entrée passée de %@ à %@.";
-"iOS Connect Popup" = "Fenêtre de connexion sur iPhone";
 "Is this a headphone?" = "C’est un casque ?";
 "It will come back as a new output the next time it is connected." = "Elle reviendra comme une nouvelle sortie à sa prochaine connexion.";
 "Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode." = "Garde le son Bluetooth en haute qualité. Une app qui choisit elle-même le micro du casque peut quand même passer en mode appel.";
@@ -118,14 +111,13 @@
 "No input device" = "Aucune entrée audio";
 "No output seen yet" = "Aucune sortie vue pour l’instant";
 "no sound received; is system audio recording allowed?" = "aucun son reçu ; l’enregistrement de l’audio du système est-il autorisé ?";
-"Noise cancelling" = "Réduction de bruit";
+"Noise cancelling" = "Réduction";
 "Noise Control" = "Contrôle du bruit";
 "Noise control" = "Contrôle du bruit";
 "Not a Headphone" = "Ce n’est pas un casque";
 "Not changed: %@" = "Non modifié : %@";
 "Not connected." = "Non connecté.";
 "Not supported by this model." = "Non pris en charge par ce modèle.";
-"Off → Transparency → Adaptive" = "Désactivé → Transparence → Adaptatif";
 "Off" = "Désactivé";
 "On" = "Activé";
 "Original" = "Original";
@@ -134,9 +126,6 @@
 "Pop" = "Pop";
 "Precise mode needs macOS 14.2 or later." = "Le mode Précis demande macOS 14.2 ou plus récent.";
 "Precise" = "Précis";
-"Preset %@" = "Préréglage %@";
-"Press & hold (L)" = "Appui long gauche";
-"Press & hold (R)" = "Appui long droite";
 "Previous Track" = "Morceau précédent";
 "Proposed when you mark an output as a headphone. Each headphone then keeps its own limit." = "Proposée quand vous désignez une sortie comme casque. Chaque casque garde ensuite sa propre limite.";
 "Quit Auricula" = "Quitter Auricula";
@@ -146,7 +135,6 @@
 "Read OK (%@)." = "Lecture réussie (%@).";
 "Read-only" = "Lecture seule";
 "Read-only." = "Lecture seule.";
-"Real volume at 100%" = "Volume réel à 100 %";
 "Rename" = "Renommer";
 "Rename…" = "Renommer…";
 "Right" = "Droite";
@@ -161,7 +149,6 @@
 "Simple" = "Simple";
 "Sound" = "Son";
 "Source code on GitHub" = "Code source sur GitHub";
-"Spatial Audio · Head Tracking" = "Audio spatial · suivi de la tête";
 "Sub-command %@ is not allowed." = "La sous-commande %@ n’est pas autorisée.";
 "The control service was not found on the device." = "Le service de contrôle est introuvable sur l’appareil.";
 "The current name has not been read: renaming is blocked." = "Le nom actuel n’a pas été lu : le renommage est bloqué.";
@@ -176,7 +163,6 @@
 "The device does not report wind noise reduction." = "L’appareil n’indique pas la réduction du bruit du vent.";
 "The device has not been identified yet: changes are blocked." = "L’appareil n’est pas encore identifié : les modifications sont bloquées.";
 "The device rejected the new name." = "L’appareil a refusé le nouveau nom.";
-"The level your headphones reach at full volume. Leave 100 dB if you do not know." = "Le niveau atteint par votre casque au volume maximal. Laissez 100 dB si vous ne savez pas.";
 "The new name was not confirmed on both earbuds." = "Le nouveau nom n’a pas été confirmé sur les deux écouteurs.";
 "The new value was not confirmed when read back." = "La nouvelle valeur n’a pas été confirmée à la relecture.";
 "The second earbud refused the change." = "Le second écouteur a refusé la modification.";
@@ -184,11 +170,9 @@
 "The settings have not been read again since the last change: changes are blocked." = "Les réglages n’ont pas été relus depuis la dernière modification : les modifications sont bloquées.";
 "This is a headphone" = "C’est un casque";
 "This is not a supported Airoha device: read-only." = "Cet appareil Airoha n’est pas pris en charge : lecture seule.";
-"Toggle Game Mode" = "Basculer le mode jeu";
+"Toggle Game Mode" = "Mode jeu";
 "Traffic" = "Circulation";
 "Transparency" = "Transparence";
-"Triple-tap (L)" = "Triple appui gauche";
-"Triple-tap (R)" = "Triple appui droite";
 "Type" = "Type";
 "Unexpected answer from the device." = "Réponse inattendue de l’appareil.";
 "Unknown model (project %@): read-only." = "Modèle inconnu (projet %@) : lecture seule.";
@@ -202,7 +186,6 @@
 "Virtual" = "Virtuelle";
 "Voice Control" = "Commande vocale";
 "Volume cap active" = "Plafond de volume actif";
-"Wind Noise Reduction" = "Réduction du bruit du vent";
 
 /* Panneau Son (0.2.0) */
 "Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again." = "Autorisez Auricula dans les Réglages Système, sous Confidentialité et sécurité → Accessibilité, puis réessayez.";
@@ -251,3 +234,12 @@
 "Not connected" = "Non connecté";
 "A percentage of the Mac's volume, not dB: what you hear depends on the distance. The speaker's own button stays free." = "Pourcentage du volume du Mac, pas des dB : le niveau entendu dépend de la distance. Le bouton de l’enceinte reste libre.";
 "No limit" = "Aucune limite";
+"Off → Transp. → Adaptive" = "Arrêt → Transp. → Adapt.";
+"Popup on iPhone" = "Fenêtre sur iPhone";
+"2 taps" = "2 appuis";
+"Press & hold" = "Appui long";
+"Environment" = "Environnement";
+"3 taps" = "3 appuis";
+"5 taps" = "5 appuis";
+"Wind noise" = "Bruit du vent";
+"Spatial audio" = "Audio spatial";

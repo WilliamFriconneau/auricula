@@ -17,7 +17,6 @@
 "ANC high" = "ANC high";
 "ANC low" = "ANC low";
 "ANC mid" = "ANC mid";
-"ANC scene" = "ANC scene";
 "ANC → Off → Transparency" = "ANC → Off → Transparency";
 "ANC ↔ Transparency" = "ANC ↔ Transparency";
 "Another request is in progress." = "Another request is in progress.";
@@ -51,16 +50,11 @@
 "Dangerous > 90 dB" = "Dangerous > 90 dB";
 "Dangerous" = "Dangerous";
 "Display or HDMI" = "Display or HDMI";
-"Double-tap (L)" = "Double-tap (L)";
-"Double-tap (R)" = "Double-tap (R)";
 "Earbuds protocol: %@" = "Earbuds protocol: %@";
 "Electronic" = "Electronic";
 "Enhance vocals" = "Enhance vocals";
-"EQ preset" = "EQ preset";
 "EQ" = "EQ";
 "Firmware %@" = "Firmware %@";
-"Five taps (L)" = "Five taps (L)";
-"Five taps (R)" = "Five taps (R)";
 "Fixed" = "Fixed";
 "Forget this output?" = "Forget this output?";
 "Forget This Output…" = "Forget This Output…";
@@ -75,7 +69,6 @@
 "Indoor" = "Indoor";
 "Input moved again to %@." = "Input moved again to %@.";
 "Input moved from %@ to %@." = "Input moved from %@ to %@.";
-"iOS Connect Popup" = "iOS Connect Popup";
 "Is this a headphone?" = "Is this a headphone?";
 "It will come back as a new output the next time it is connected." = "It will come back as a new output the next time it is connected.";
 "Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode." = "Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode.";
@@ -125,7 +118,6 @@
 "Not changed: %@" = "Not changed: %@";
 "Not connected." = "Not connected.";
 "Not supported by this model." = "Not supported by this model.";
-"Off → Transparency → Adaptive" = "Off → Transparency → Adaptive";
 "Off" = "Off";
 "On" = "On";
 "Original" = "Original";
@@ -134,9 +126,6 @@
 "Pop" = "Pop";
 "Precise mode needs macOS 14.2 or later." = "Precise mode needs macOS 14.2 or later.";
 "Precise" = "Precise";
-"Preset %@" = "Preset %@";
-"Press & hold (L)" = "Press & hold (L)";
-"Press & hold (R)" = "Press & hold (R)";
 "Previous Track" = "Previous Track";
 "Proposed when you mark an output as a headphone. Each headphone then keeps its own limit." = "Proposed when you mark an output as a headphone. Each headphone then keeps its own limit.";
 "Quit Auricula" = "Quit Auricula";
@@ -146,7 +135,6 @@
 "Read OK (%@)." = "Read OK (%@).";
 "Read-only" = "Read-only";
 "Read-only." = "Read-only.";
-"Real volume at 100%" = "Real volume at 100%";
 "Rename" = "Rename";
 "Rename…" = "Rename…";
 "Right" = "Right";
@@ -161,7 +149,6 @@
 "Simple" = "Simple";
 "Sound" = "Sound";
 "Source code on GitHub" = "Source code on GitHub";
-"Spatial Audio · Head Tracking" = "Spatial Audio · Head Tracking";
 "Sub-command %@ is not allowed." = "Sub-command %@ is not allowed.";
 "The control service was not found on the device." = "The control service was not found on the device.";
 "The current name has not been read: renaming is blocked." = "The current name has not been read: renaming is blocked.";
@@ -176,7 +163,6 @@
 "The device does not report wind noise reduction." = "The device does not report wind noise reduction.";
 "The device has not been identified yet: changes are blocked." = "The device has not been identified yet: changes are blocked.";
 "The device rejected the new name." = "The device rejected the new name.";
-"The level your headphones reach at full volume. Leave 100 dB if you do not know." = "The level your headphones reach at full volume. Leave 100 dB if you do not know.";
 "The new name was not confirmed on both earbuds." = "The new name was not confirmed on both earbuds.";
 "The new value was not confirmed when read back." = "The new value was not confirmed when read back.";
 "The second earbud refused the change." = "The second earbud refused the change.";
@@ -187,8 +173,6 @@
 "Toggle Game Mode" = "Toggle Game Mode";
 "Traffic" = "Traffic";
 "Transparency" = "Transparency";
-"Triple-tap (L)" = "Triple-tap (L)";
-"Triple-tap (R)" = "Triple-tap (R)";
 "Type" = "Type";
 "Unexpected answer from the device." = "Unexpected answer from the device.";
 "Unknown model (project %@): read-only." = "Unknown model (project %@): read-only.";
@@ -202,7 +186,6 @@
 "Virtual" = "Virtual";
 "Voice Control" = "Voice Control";
 "Volume cap active" = "Volume cap active";
-"Wind Noise Reduction" = "Wind Noise Reduction";
 
 /* Sound panel (0.2.0) */
 "Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again." = "Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again.";
@@ -251,3 +234,12 @@
 "Not connected" = "Not connected";
 "A percentage of the Mac's volume, not dB: what you hear depends on the distance. The speaker's own button stays free." = "A percentage of the Mac's volume, not dB: what you hear depends on the distance. The speaker's own button stays free.";
 "No limit" = "No limit";
+"Off → Transp. → Adaptive" = "Off → Transp. → Adaptive";
+"Popup on iPhone" = "Popup on iPhone";
+"2 taps" = "2 taps";
+"Press & hold" = "Press & hold";
+"Environment" = "Environment";
+"3 taps" = "3 taps";
+"5 taps" = "5 taps";
+"Wind noise" = "Wind noise";
+"Spatial audio" = "Spatial audio";

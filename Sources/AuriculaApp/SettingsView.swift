@@ -120,19 +120,6 @@ private struct LimiterPage: View {
                 Text(Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access."))
             }
             Section {
-                LabeledContent(Loc.t("Real volume at 100%")) {
-                    HStack {
-                        Text(Loc.decibels(model.store.global.calibratedMaxDB)).monospacedDigit()
-                        Stepper(Loc.t("Real volume at 100%"), value: model.binding(\.calibratedMaxDB),
-                                in: AudioSettings.calibrationRange, step: 1)
-                            .labelsHidden()
-                            .accessibilityValue(Loc.decibels(model.store.global.calibratedMaxDB))
-                    }
-                }
-            } footer: {
-                Text(Loc.t("The level your headphones reach at full volume. Leave 100 dB if you do not know."))
-            }
-            Section {
                 LevelRow(title: Loc.t("Limit for a new headphone"), value: model.binding(\.defaultTargetDB))
             } footer: {
                 Text(Loc.t("Proposed when you mark an output as a headphone. Each headphone then keeps its own limit."))

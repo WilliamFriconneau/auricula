@@ -8,8 +8,8 @@ struct OutputsPage: View {
     /// Nil until the user picks a tile: the current output is shown.
     @State private var picked: DeviceKey?
 
-    static let width: CGFloat = 830
-    private static let inspectorWidth: CGFloat = 270
+    static let width: CGFloat = 880
+    private static let inspectorWidth: CGFloat = 320
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3)
 
     /// Connected first, the current one ahead, then the most recently seen.
@@ -98,11 +98,12 @@ private struct OutputTile: View {
             Button(action: select) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Image(systemName: output.symbol).font(.title2)
+                        Image(systemName: output.symbol).font(.title2).frame(width: 28, height: 24, alignment: .leading)
                         Spacer()
                         if isCurrent { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
                     }
-                    Text(output.displayName).font(.headline).lineLimit(2)
+                    .frame(height: 24)
+                    Text(output.displayName).font(.headline).lineLimit(2, reservesSpace: true)
                     Text(status).font(.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                 }
@@ -129,6 +130,7 @@ private struct OutputTile: View {
                 }
             }
             .font(.caption)
+            .frame(height: 16)
             .padding(10)
         }
     }

@@ -137,6 +137,16 @@ enum CA {
         }
     }
 
+    /// Whether the Mac can set this output's volume, on every element it uses.
+    static func canSetVolume(_ id: AudioObjectID) -> Bool {
+        let elements = volumeElements(id)
+        return !elements.isEmpty && elements.allSatisfy { el in
+            var a = address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, el)
+            var settable = DarwinBoolean(false)
+            return AudioObjectIsPropertySettable(id, &a, &settable) == noErr && settable.boolValue
+        }
+    }
+
     static func volumeScalar(_ id: AudioObjectID) -> Float32? {
         let values = volumeElements(id).compactMap {
             get(id, address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, $0), Float32(0))

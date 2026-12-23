@@ -239,3 +239,6 @@
 "%@%%" = "%@%%";
 "Turns the headphone down to aim for the chosen level." = "Turns the headphone down to aim for the chosen level.";
 "Estimate, not a measurement: it does not guarantee your hearing is protected." = "Estimate, not a measurement: it does not guarantee your hearing is protected.";
+"No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.";
+"No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.";
+"No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.";

@@ -67,6 +67,12 @@ public final class VolumeCapEngine: @unchecked Sendable {
     /// Called on `queue` when the safety net paused the cap.
     public var onPause: (@Sendable () -> Void)?
     public private(set) var writeCount = 0
+    /// How long the volume may stay above the cap before the cap counts as not holding.
+    public static let holdDelay: TimeInterval = 1
+    private var aboveSince: TimeInterval?
+    /// False when the cap has no effect: unreadable volume, or a volume that stays above the cap
+    /// whatever is written. Read it on `queue`.
+    public private(set) var isHolding = true
 
     public init(label: String = "auricula.volumecap",
                 clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
@@ -79,13 +85,17 @@ public final class VolumeCapEngine: @unchecked Sendable {
         queue.async { [self] in
             self.device = device
             governor.reset()
+            aboveSince = nil
+            isHolding = true
             if device != nil { evaluate() }
         }
     }
 
     /// Call from a volume notification delivered on `queue`.
     public func evaluate() {
-        guard let device, let current = device.read(), let cap = device.capScalar() else { return }
+        guard let device else { return }
+        guard let current = device.read(), let cap = device.capScalar() else { isHolding = false; return }
+        defer { noteHolding(cap: cap) }
         let before = governor.trips
         if let target = governor.decide(current: current, cap: cap, now: clock()) {
             writeCount += 1
@@ -93,6 +103,15 @@ public final class VolumeCapEngine: @unchecked Sendable {
         } else if governor.trips != before {
             onPause?()
         }
+    }
+
+    private func noteHolding(cap: Float) {
+        guard let after = device?.read() else { isHolding = false; return }
+        guard after > cap + VolumeCapGovernor.tolerance else { aboveSince = nil; isHolding = true; return }
+        let now = clock()
+        let since = aboveSince ?? now
+        aboveSince = since
+        if now - since >= Self.holdDelay { isHolding = false }
     }
 }
 

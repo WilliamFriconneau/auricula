@@ -65,6 +65,8 @@ enum LimiterMode: Equatable {
     case signalLimiter
     case volumeCap
     case failed(UserMessage)
+    /// A limit is asked for and nothing applies it. Carries why precise mode failed, if it did.
+    case unprotected(UserMessage?)
 
     var label: String {
         switch self {
@@ -72,6 +74,12 @@ enum LimiterMode: Equatable {
         case .signalLimiter: return Loc.t("Signal limiter active")
         case .volumeCap: return Loc.t("Volume cap active")
         case .failed(let why): return Loc.t("Signal limiter unavailable (%@). Volume cap active.", Loc.t(why))
+        case .unprotected(let why?):
+            return Loc.t("No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.", Loc.t(why))
+        case .unprotected(nil):
+            return LimiterController.signalLimiterAvailable
+                ? Loc.t("No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.")
+                : Loc.t("No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.")
         }
     }
 }
@@ -91,9 +99,10 @@ final class LimiterController {
     private var device: AudioDevice?
     private var plan: LimiterPlan?
     private var silentTicks = 0
+    private var capHolds = true
     var onChange: ((LimiterMode) -> Void)?
 
-    static var signalLimiterAvailable: Bool {
+    nonisolated static var signalLimiterAvailable: Bool {
         if #available(macOS 14.2, *) { return true }
         return false
     }
@@ -126,6 +135,7 @@ final class LimiterController {
             }
         } else {
             stopTap()
+            mode = .volumeCap
             startVolumeCap(device)
         }
         watchCeiling(device)
@@ -161,6 +171,8 @@ final class LimiterController {
         if case .failed = mode {} else { mode = .volumeCap }
         guard let plan else { return }
         let id = device.id
+        // Known at once: an output without a settable volume is never shown as capped.
+        capHolds = CA.canSetVolume(id)
         let cap = LevelMath.volumeCapDB(targetDB: plan.targetDB, calibratedMaxDB: plan.calibratedMaxDB)
         capEngine.configure(.init(
             read: { CA.volumeScalar(id) },
@@ -190,10 +202,16 @@ final class LimiterController {
     /// The volume is read on a background queue; the main thread only updates the display.
     private func tick() {
         guard let device, plan != nil else { report(); return }
+        report()
         let refresh = ceilingRefresh(device.id)
         // No notification may come if the volume was raised again before we looked.
         let engine = capEngine
-        engine.queue.async { engine.evaluate() }
+        let id = device.id
+        engine.queue.async { [weak self] in
+            engine.evaluate()
+            let holds = engine.isHolding && CA.canSetVolume(id)
+            DispatchQueue.main.async { self?.noteCap(holds: holds, device: id) }
+        }
         readQueue.async { [weak self] in
             refresh?()
             DispatchQueue.main.async { self?.finishTick(device: device) }
@@ -212,7 +230,22 @@ final class LimiterController {
                 startVolumeCap(device)
             }
         }
-        onChange?(mode)
+        report()
+    }
+
+    private func noteCap(holds: Bool, device id: AudioObjectID) {
+        guard device?.id == id, plan != nil else { return }
+        capHolds = holds
+        report()
+    }
+
+    /// What the user is told: the cap, chosen or as a fallback, only counts when it holds.
+    private var shownMode: LimiterMode {
+        switch mode {
+        case .volumeCap where !capHolds: return .unprotected(nil)
+        case .failed(let why) where !capHolds: return .unprotected(why)
+        default: return mode
+        }
     }
 
     /// The safety net paused the cap: the device kept changing its own volume.
@@ -220,7 +253,7 @@ final class LimiterController {
         NSLog("Auricula: volume cap paused for a few seconds (the output keeps changing its own volume)")
     }
 
-    private func report() { onChange?(mode) }
+    private func report() { onChange?(shownMode) }
 
     private func stopTap() {
         if #available(macOS 14.2, *) { (tap as? TapLimiter)?.stop() }

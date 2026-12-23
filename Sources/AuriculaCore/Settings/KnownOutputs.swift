@@ -11,11 +11,36 @@ public struct AudioSettings: Codable, Equatable, Sendable {
     public var useVolumeCap: Bool = false
     /// Limit proposed to an output when the user marks it as a headphone.
     public var defaultTargetDB: Double = 85
+    /// Input the user picked themselves in the Auricula interface: the headset-microphone
+    /// blocker leaves it alone and reports the contradiction instead of undoing the choice.
+    public var explicitInputUID: String?
+    /// Use the hardware volume keys to control a display's DDC/CI volume.
+    public var keyboardControlForDisplays: Bool = false
+    /// The first-launch help about replacing the system Sound button has been shown.
+    public var appleSoundHintShown: Bool = false
 
     public init() {}
 
     public static let targetRange: ClosedRange<Double> = 60...110
     public static let calibrationRange: ClosedRange<Double> = 70...130
+
+    private enum CodingKeys: String, CodingKey {
+        case blockHeadsetMic, calibratedMaxDB, useVolumeCap, defaultTargetDB
+        case explicitInputUID, keyboardControlForDisplays, appleSoundHintShown
+    }
+
+    /// Reads fields one by one, so data written by a version that did not know the newest
+    /// fields still decodes, with their default values.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        blockHeadsetMic = try c.decodeIfPresent(Bool.self, forKey: .blockHeadsetMic) ?? true
+        calibratedMaxDB = try c.decodeIfPresent(Double.self, forKey: .calibratedMaxDB) ?? 100
+        useVolumeCap = try c.decodeIfPresent(Bool.self, forKey: .useVolumeCap) ?? false
+        defaultTargetDB = try c.decodeIfPresent(Double.self, forKey: .defaultTargetDB) ?? 85
+        explicitInputUID = try c.decodeIfPresent(String.self, forKey: .explicitInputUID)
+        keyboardControlForDisplays = try c.decodeIfPresent(Bool.self, forKey: .keyboardControlForDisplays) ?? false
+        appleSoundHintShown = try c.decodeIfPresent(Bool.self, forKey: .appleSoundHintShown) ?? false
+    }
 }
 
 /// An audio output the app has already seen. Stored only on this Mac.

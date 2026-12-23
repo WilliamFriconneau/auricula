@@ -21,6 +21,8 @@ let package = Package(
                 .linkedFramework("CoreAudio"),
                 .linkedFramework("CoreBluetooth"),
                 .linkedFramework("IOBluetooth"),
+                .linkedFramework("IOKit"),
+                .linkedFramework("CoreGraphics"),
             ]
         ),
         .executableTarget(name: "Auricula", dependencies: ["AuriculaApp"]),

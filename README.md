@@ -2,24 +2,32 @@
 
 # Auricula
 
-A small, free macOS menu bar app for headphones and earbuds.
+A small, free macOS menu bar app that replaces the system Sound button.
 
+- **A sound panel in the menu bar, laid out like the macOS Sound module**: the volume slider,
+  the list of outputs with round badges, the inputs behind "Show More", the settings of the
+  active device when it has some, and a link to the Sound settings. The bar icon follows the volume and the mute. To replace the
+  system Sound button, a first-launch help opens the right screen and tells you what to hide:
+  no system setting is changed for you.
+- **Volume of HDMI and DisplayPort screens.** The monitor's own volume control (DDC/CI) is
+  used when the screen answers; otherwise the panel says the screen does not accept volume
+  control. The sound is never lowered on the Mac instead.
 - **Output limiter in dB.** Keeps the sound below a level you choose, per headphone.
   You tell Auricula which outputs are headphones; speakers, screens and virtual
   outputs are never limited, and a new Bluetooth output is not limited until you say so.
 - **Headset microphone blocker.** Never uses the Bluetooth headset microphone, so
-  Bluetooth audio stays in high quality instead of dropping to call mode.
-- **A standard menu in the menu bar, everything else in a Settings window** (panes: Headphones,
-  Limiter, Microphone, Earbuds). The menu switches the limiter and the microphone blocker and
-  offers a few levels; the exact level is a slider in Settings. Only the outputs you tick as headphones are limited;
-  speakers and screens never are.
+  Bluetooth audio stays in high quality instead of dropping to call mode. An input you pick
+  yourself always wins: the blocker leaves it alone and says so, it never undoes your choice
+  in silence.
 - **Earbud controls** for AirReps (Airoha chip) earbuds and Nothing / CMF earbuds:
   battery, firmware version, and the settings in three groups (sound, controls, connection),
-  name.
+  name. Everything else is in the Settings window (panes: Headphones, Limiter, Microphone,
+  Earbuds).
 
-![Menu of a limited headphone (screen capture with demonstration data)](docs/menu-render.png)
+![The sound panel (screen capture with demonstration data)](docs/panel-render.png)
 
-Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later.
+Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later. DDC/CI works on
+Apple Silicon Macs (see the limits below).
 Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
 
 ## Languages
@@ -27,7 +35,7 @@ Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
 The interface is in English and French. It follows the language of your Mac
 (System Settings > General > Language & Region, or the per-app language setting);
 any other language falls back to English.
-[The menu in French](docs/menu-render-fr.png).
+[The panel in French](docs/panel-render-fr.png).
 
 Translations live in `Sources/AuriculaApp/Resources/<language>.lproj/Localizable.strings`
 (the keys are the English strings) and `Resources/<language>.lproj/InfoPlist.strings`
@@ -49,6 +57,37 @@ French translation.
 A headphones icon appears in the menu bar. There is no Dock icon.
 
 ## What works, what is estimated
+
+### Screen volume over HDMI and DisplayPort
+
+macOS usually offers no volume control for the sound that goes out over HDMI or
+DisplayPort: the monitor has one, behind the DDC/CI bus. For a screen output,
+Auricula uses the monitor's own control, or none:
+
+1. **DDC/CI** (the monitor's own volume, VCP codes 0x62 and 0x8D), reached the same way
+   [m1ddc](https://github.com/waydabber/m1ddc) and
+   [MonitorControl](https://github.com/MonitorControl/MonitorControl) reach it on Apple
+   Silicon (both MIT, credited in NOTICE.md). The screen is asked once when it becomes the
+   active output, and again when the panel opens; a slider you drag never queues more than
+   one command at a time.
+2. **No answer**: the panel says the screen cannot be adjusted. No dead slider, and no
+   lowering of the sound on the Mac in its place.
+
+The optional keyboard keys intercept the volume keys only while the active output is a
+screen that answers DDC/CI. The macOS Accessibility permission is requested when you
+switch the option on, never at launch.
+
+**Known limits** (from the projects above and their troubleshooting guides):
+
+- On Apple Silicon, DDC/CI goes through the display proxy of the Mac's own HDMI,
+  Thunderbolt and USB-C ports. Many USB-C to HDMI / DisplayPort **adapters and docks do
+  not pass the DDC/CI bus**: such screens cannot be controlled this way (Auricula then says
+  the screen does not accept volume control).
+- Some monitors do not implement the volume feature, or answer on an unusual I2C
+  address; a monitor that stays silent is simply reported as not adjustable.
+- Intel Macs are not supported in 0.2.0 (no Apple Silicon display proxy); a screen there
+  says so.
+- The DDC/CI volume and the loudness limiter never mix: screens are never limited.
 
 ### Output limiter
 
@@ -73,7 +112,10 @@ A headphones icon appears in the menu bar. There is no Dock icon.
 ### Headset microphone blocker
 
 When the default input becomes a Bluetooth microphone, Auricula switches it to
-another microphone (built-in first, then USB, then any other).
+another microphone (built-in first, then USB, then any other). An input you pick
+yourself in the panel is a choice: the blocker leaves it alone. If that choice is the
+headset microphone, the panel says the two contradict each other and offers to let the
+blocker act again; the choice is never undone in silence.
 
 **Known limit:** an app that opens the headset microphone directly (some call or
 meeting apps let you pick the device) still switches the headphones to call mode.

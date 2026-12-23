@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import CoreAudio
+import AppKit
 import Foundation
 import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.1.5"
+    public static let version = "0.2.0"
 }
 
 @MainActor
@@ -17,12 +18,42 @@ public final class AppModel: ObservableObject {
     @Published var input: AudioDevice?
     @Published var micMessage: String?
     @Published var limiterMode: LimiterMode = .off
-    @Published var estimatedLevel: Double?
     /// A headset microphone is present: the "Block headset microphone" switch can matter.
     @Published var headsetMicPresent = false
+    // MARK: Sound panel state
+    /// Every output device that can be picked in the panel.
+    @Published var outputs: [AudioDevice] = []
+    /// Every input device that can be picked in the panel.
+    @Published var inputs: [AudioDevice] = []
+    /// The volume the panel slider shows (0...1), nil when the active output has none.
+    @Published var panelVolume: Double?
+    @Published var panelMuted = false
+    /// How the volume of the active display output is controlled (see DisplayVolumePolicy).
+    @Published var route: DisplayVolumeRoute = .coreAudio
+    /// Why the panel shows no working slider for the active output.
+    @Published var volumeNote: String?
+    /// The user's explicit input choice contradicts the headset-microphone blocker.
+    @Published var micConflict = false
+    /// The keyboard option was refused because the Accessibility permission is missing.
+    @Published var keyboardDenied = false
+    /// The keyboard volume keys now control the active display.
+    @Published var keyboardActive = false
     let headphones = HeadphoneController()
+    /// Hardware keys for display volume (started only with the user's permission).
+    let keyboard = KeyboardVolumeController()
+    /// DDC/CI controllers by output device UID (demo screens included).
+    var ddcByOutput: [String: DDCVolumeControlling] = [:]
+    /// The DDC maximum the active screen reported (raw DDC scale).
+    var ddcMaximum: UInt16 = 100
+    // Sound-panel plumbing (behaviour in AppModel+Sound.swift).
+    var ddcWorkQueue = DispatchQueue(label: "auricula.ddc.work", qos: .utility)
+    var volumeListeners: [CA.Listener] = []
+    var displayCache: [String: DisplayProbe] = [:]
+    var lastDDCWriteAt = Date.distantPast
+    var pendingDDCWrites: [String: UInt16] = [:]
+    var boundVolumeDeviceID: AudioObjectID?
 
-    private let live: Bool
+    let live: Bool
     private let defaults: UserDefaults
     private static let storeKey = "settings.v2"
     private static let legacyStoreKey = "settings.v1"
@@ -55,11 +86,17 @@ public final class AppModel: ObservableObject {
         guard self.live else { micMessage = Loc.t("Safe mode: nothing is changed."); return }
         micGuard.settings = { [weak self] in self?.store ?? SettingsStore() }
         micGuard.onAction = { [weak self] msg in self?.micMessage = msg }
+        micGuard.onConflict = { [weak self] in self?.micConflict = true }
+        micGuard.onConflictClear = { [weak self] in self?.micConflict = false }
         micGuard.start()
-        limiter.onChange = { [weak self] mode, level in
+        keyboard.onAction = { [weak self] action in self?.applyMediaKey(action) }
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.screensChanged() }
+        }
+        limiter.onChange = { [weak self] mode in
             // Publish only real changes: the 4 Hz refresh must not re-layout the menu for nothing.
             if self?.limiterMode != mode { self?.limiterMode = mode }
-            if self?.estimatedLevel != level { self?.estimatedLevel = level }
         }
         applySettings()
         // Automatically detect connected earbuds (read-only).
@@ -73,6 +110,7 @@ public final class AppModel: ObservableObject {
         let day: TimeInterval = 86_400
         let now = Date()
         var st = SettingsStore()
+        st.global.appleSoundHintShown = true
         let buds = DeviceKey(rawValue: "demo:earbuds")
         st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now)
         st.setHeadphone(buds, true)
@@ -83,13 +121,23 @@ public final class AppModel: ObservableObject {
         st.noteSeen(key: wireless, name: Loc.t("Bluetooth speaker"), kind: .bluetooth, now: now.addingTimeInterval(-3 * day))
         st.decline(wireless)
         m.store = st
-        m.output = AudioDevice(id: 1, uid: "demo-earbuds", name: Loc.t("AirReps (0xAF project)"),
-                               transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
-                               demoKey: buds)
-        m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
-                              transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
+        let earbuds = AudioDevice(id: 1, uid: "demo-earbuds", name: Loc.t("AirReps (0xAF project)"),
+                                   transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
+                                   demoKey: buds)
+        let speakerDevice = AudioDevice(id: 3, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
+                                        transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
+                                        demoKey: speakers)
+        let wirelessDevice = AudioDevice(id: 4, uid: "demo-bluetooth", name: Loc.t("Bluetooth speaker"),
+                                         transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
+                                         demoKey: wireless)
+        m.outputs = [earbuds, speakerDevice, wirelessDevice]
+        m.output = earbuds
+        m.inputs = [AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                                 transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)]
+        m.input = m.inputs.first
+        m.route = .coreAudio
+        m.panelVolume = 0.55
         m.limiterMode = .signalLimiter
-        m.estimatedLevel = 78
         m.micMessage = nil
         m.headsetMicPresent = true
         return m
@@ -101,17 +149,26 @@ public final class AppModel: ObservableObject {
         let day: TimeInterval = 86_400
         let now = Date()
         var st = SettingsStore()
+        st.global.appleSoundHintShown = true
         let speakers = DeviceKey(rawValue: "demo:speakers")
         st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now)
         let wireless = DeviceKey(rawValue: "demo:bluetooth")
         st.noteSeen(key: wireless, name: Loc.t("Bluetooth speaker"), kind: .bluetooth, now: now.addingTimeInterval(-2 * day))
         st.decline(wireless)
         m.store = st
-        m.output = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
-                               transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
-                               demoKey: speakers)
-        m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
-                              transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
+        let speakerDevice = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
+                                        transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
+                                        demoKey: speakers)
+        let wirelessDevice = AudioDevice(id: 4, uid: "demo-bluetooth", name: Loc.t("Bluetooth speaker"),
+                                        transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
+                                        demoKey: wireless)
+        m.outputs = [speakerDevice, wirelessDevice]
+        m.output = speakerDevice
+        m.inputs = [AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                                 transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)]
+        m.input = m.inputs.first
+        m.route = .coreAudio
+        m.panelVolume = 0.7
         m.limiterMode = .off
         return m
     }
@@ -132,27 +189,104 @@ public final class AppModel: ObservableObject {
         let wireless = DeviceKey(rawValue: "demo:bluetooth")
         st.noteSeen(key: wireless, name: Loc.t("Bluetooth speaker"), kind: .bluetooth, now: now)
         m.store = st
-        m.output = AudioDevice(id: 1, uid: "demo-bluetooth", name: Loc.t("Bluetooth speaker"),
-                               transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
-                               demoKey: wireless)
-        m.input = AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
-                              transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)
+        let wirelessDevice = AudioDevice(id: 1, uid: "demo-bluetooth", name: Loc.t("Bluetooth speaker"),
+                                         transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
+                                         demoKey: wireless)
+        let speakerDevice = AudioDevice(id: 3, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
+                                        transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
+                                        demoKey: speakers)
+        m.outputs = [wirelessDevice, speakerDevice]
+        m.output = wirelessDevice
+        m.inputs = [AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                                 transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)]
+        m.input = m.inputs.first
+        m.route = .coreAudio
+        m.panelVolume = 0.4
         m.limiterMode = .off
         return m
     }
 
-    /// Demo model for a scenario (earbuds, speakers, newoutput).
+    /// A screen over HDMI, the volume controlled by DDC/CI (or, with `ddcResponds` false, a
+    /// screen no hardware control answers).
+    public static func demoDisplay(ddcResponds: Bool) -> AppModel {
+        let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo.display") ?? .standard)
+        var st = SettingsStore()
+        st.global.appleSoundHintShown = true
+        m.store = st
+        let screenName = Loc.t("Demo HDMI screen")
+        let speakers = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
+                                    transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
+                                    demoKey: DeviceKey(rawValue: "demo:speakers"))
+        let screen = AudioDevice(id: 3, uid: "demo-screen-hdmi", name: screenName,
+                                 transport: kAudioDeviceTransportTypeHDMI, hasOutput: true, hasInput: false,
+                                 demoKey: DeviceKey(rawValue: "demo:screen"))
+        m.outputs = [speakers, screen]
+        m.output = screen
+        m.inputs = [AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                                transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)]
+        m.input = m.inputs.first
+        let ddc = DemoDDCVolume(current: ddcResponds ? 37 : 0, maximum: 100, responds: ddcResponds)
+        m.ddcByOutput[screen.uid] = ddc
+        m.ddcMaximum = 100
+        if ddcResponds {
+            m.route = .ddc
+            m.panelVolume = 0.37
+        } else {
+            m.route = .notAdjustable
+            m.panelVolume = nil
+            m.volumeNote = Loc.t("This screen does not accept volume control.")
+        }
+        return m
+    }
+
+    /// The user picked the headset microphone themselves while the blocker is on: the panel
+    /// says it instead of undoing the choice.
+    public static func demoMicConflict() -> AppModel {
+        let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo.conflict") ?? .standard)
+        var st = SettingsStore()
+        st.global.blockHeadsetMic = true
+        st.global.explicitInputUID = "demo-headset-mic"
+        st.global.appleSoundHintShown = true
+        m.store = st
+        let speakers = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
+                                   transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false)
+        let headsetMic = AudioDevice(id: 4, uid: "demo-headset-mic", name: Loc.t("Headset microphone"),
+                                     transport: kAudioDeviceTransportTypeBluetooth, hasOutput: false, hasInput: true)
+        m.outputs = [speakers]
+        m.output = speakers
+        m.inputs = [AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                                transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true),
+                    headsetMic]
+        m.input = headsetMic
+        m.route = .coreAudio
+        m.panelVolume = 0.7
+        m.micConflict = true
+        m.headsetMicPresent = true
+        return m
+    }
+
+    /// First launch: the help about replacing the system Sound button is shown.
+    public static func demoFirstLaunch() -> AppModel {
+        let m = demoSpeakers()
+        m.store.global.appleSoundHintShown = false
+        return m
+    }
+
+    /// Demo model for a scenario (earbuds, speakers, newoutput, display, conflict).
     public static func demo(scenario: String) -> AppModel {
         switch scenario {
         case "speakers": return demoSpeakers()
         case "newoutput": return demoNewOutput()
+        case "display-ddc": return demoDisplay(ddcResponds: true)
+        case "display-plain": return demoDisplay(ddcResponds: false)
+        case "micconflict": return demoMicConflict()
+        case "firstlaunch": return demoFirstLaunch()
         default: return demoEarbuds()
         }
     }
 
     /// Demo with a 0xAF earbuds detected (menus active).
-    public static func demoEarbuds() -> AppModel {
-        let m = demo()
+    public static func demoEarbuds() -> AppModel {        let m = demo()
         // Build a valid CHECK_DEVICE payload for project 0xAF.
         // flags1 = newProtocol | battery | gameMode | fiveTaps | wind = 0xBF.
         let checkPayload: [UInt8] = [0x09, 0xAF, 0xBF, 0x00, 0x00, 0x15, 0x01, 0x00, 0x00, 80, 75, 90, 5]
@@ -178,6 +312,7 @@ public final class AppModel: ObservableObject {
         guard let settings = YFYSettingsSnapshot(payload: settingsRaw) else { return m }
         let state = RaceDeviceState(checkDevice: check, settings: settings,
                                     firmwareVersion: "1.0.0", name: Loc.t("AirReps (0xAF project)"), readOnlyReason: nil)
+        m.headphones.kind = .race
         m.headphones.race = state
         m.headphones.raceReadOnly = false
         m.headphones.deviceName = Loc.t("AirReps (0xAF project)")
@@ -196,6 +331,8 @@ public final class AppModel: ObservableObject {
 
     func refreshDevices() {
         let all = CA.devices()
+        outputs = all.filter(\.hasOutput)
+        inputs = all.filter(\.hasInput)
         output = CA.defaultDevice(input: false).flatMap { id in all.first { $0.id == id } }
         input = CA.defaultDevice(input: true).flatMap { id in all.first { $0.id == id } }
         var updated = store
@@ -203,15 +340,21 @@ public final class AppModel: ObservableObject {
         for d in all where d.hasOutput {
             updated.noteSeen(key: d.key, name: d.name, kind: OutputTransport(rawValue: d.transport), now: now)
         }
+        // An input chosen earlier that no longer exists stops being a choice.
+        if let uid = updated.global.explicitInputUID, !all.contains(where: { $0.uid == uid }) {
+            updated.global.explicitInputUID = nil
+        }
         if updated != store { store = updated }
         let headset = MicPolicy.headsetMicPresent(all.filter(\.hasInput).map(\.inputInfo))
         if headset != headsetMicPresent { headsetMicPresent = headset }
         if live { applySettings() }
+        refreshVolumeState()
     }
 
     private func applySettings() {
         limiter.update(device: output, plan: store.plan(for: outputKey))
         micGuard.evaluate()
+        updateKeyboard()
     }
 
     func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }

@@ -94,7 +94,6 @@
 "MacBook Pro Speakers" = "Haut-parleurs MacBook Pro";
 "Malformed frame." = "Trame mal formée.";
 "Mark as Headphone" = "Désigner comme casque";
-"Maximum Level" = "Niveau maximal";
 "Maximum level" = "Niveau maximal";
 "Maximum Level: %@" = "Niveau maximal : %@";
 "Meditation" = "Méditation";
@@ -118,8 +117,6 @@
 "No earbuds detected" = "Aucun écouteur détecté";
 "No headset connected" = "Aucun casque branché";
 "No input device" = "Aucune entrée audio";
-"No limit on this output" = "Pas de limite sur cette sortie";
-"No output device" = "Aucune sortie audio";
 "No output seen yet" = "Aucune sortie vue pour l’instant";
 "no sound received; is system audio recording allowed?" = "aucun son reçu ; l’enregistrement de l’audio du système est-il autorisé ?";
 "Noise cancelling" = "Réduction de bruit";
@@ -158,7 +155,6 @@
 "Safe mode: nothing is changed." = "Mode sans échec : rien n’est modifié.";
 "Setting %@ is not supported by this device." = "Le réglage %@ n’est pas pris en charge par cet appareil.";
 "Setting %@ must be read first: changes are blocked." = "Le réglage %@ doit d’abord être lu : les modifications sont bloquées.";
-"Settings…" = "Réglages…";
 "Show popup" = "Afficher le popup";
 "Signal limiter active" = "Limiteur de signal actif";
 "Signal limiter unavailable (%@). Volume cap active." = "Limiteur de signal indisponible (%@). Plafond de volume actif.";
@@ -168,7 +164,6 @@
 "Source code on GitHub" = "Code source sur GitHub";
 "Spatial Audio · Head Tracking" = "Audio spatial · suivi de la tête";
 "Speakers, screens and virtual outputs are never limited." = "Les haut-parleurs, écrans et sorties virtuelles ne sont jamais limités.";
-"Speakers: never limited" = "Haut-parleurs : jamais limités";
 "Sub-command %@ is not allowed." = "La sous-commande %@ n’est pas autorisée.";
 "The control service was not found on the device." = "Le service de contrôle est introuvable sur l’appareil.";
 "The current name has not been read: renaming is blocked." = "Le nom actuel n’a pas été lu : le renommage est bloqué.";
@@ -210,3 +205,32 @@
 "Voice Control" = "Commande vocale";
 "Volume cap active" = "Plafond de volume actif";
 "Wind Noise Reduction" = "Réduction du bruit du vent";
+
+/* Panneau Son (0.2.0) */
+"Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again." = "Autorisez Auricula dans les Réglages Système, sous Confidentialité et sécurité → Accessibilité, puis réessayez.";
+"Auricula" = "Auricula";
+"Auricula Settings…" = "Réglages Auricula…";
+"Demo HDMI screen" = "Écran HDMI (démo)";
+"Got it" = "Compris";
+"Headset microphone" = "Micro du casque";
+"In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role." = "Dans les Réglages Système, ouvrez le Centre de contrôle et réglez « Son » dans la barre des menus sur « Ne pas afficher dans la barre des menus ». Auricula joue alors ce rôle.";
+"Input" = "Entrée";
+"Keyboard volume keys" = "Touches de volume du clavier";
+"Block this microphone" = "Bloquer ce micro";
+"Mute" = "Couper le son";
+"Open System Settings" = "Ouvrir les Réglages Système";
+"Replace the system Sound button" = "Remplacer le bouton Son d’Apple";
+"Sound Settings…" = "Réglages Son…";
+"This screen does not accept volume control." = "Cet écran n’accepte pas le réglage du volume.";
+"Asking the screen…" = "Interrogation de l’écran…";
+"Unmute" = "Rétablir le son";
+"Volume" = "Volume";
+"The headset microphone is picked, but blocking it is on." = "Le micro du casque est choisi, mais son blocage est activé.";
+"Output" = "Sortie";
+"Show More" = "En afficher plus";
+"Device settings" = "Réglages de l’appareil";
+"Earbud Settings…" = "Réglages des écouteurs…";
+"Left %@" = "Gauche %@";
+"Right %@" = "Droit %@";
+"Case %@" = "Boîtier %@";
+"Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar." = "Auricula ne liste pas les destinations AirPlay comme une Apple TV : une fois le bouton d’Apple masqué, vous ne pouvez plus les choisir depuis la barre des menus.";

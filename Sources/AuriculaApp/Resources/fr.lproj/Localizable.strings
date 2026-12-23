@@ -246,3 +246,4 @@
 "Estimate, not adjusted yet." = "Estimation non réglée.";
 "The level this headphone reaches at full volume." = "Le niveau que ce casque atteint à plein volume.";
 "Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Les casques branchés sur la prise jack peuvent partager cette valeur : macOS ne les distingue pas toujours.";
+"Real volume at 100%" = "Volume réel à 100 %";

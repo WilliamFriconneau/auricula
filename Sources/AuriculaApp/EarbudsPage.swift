@@ -79,6 +79,7 @@ struct EarbudsSections: View {
     private static let soundSettings: [YFYSetting] = [.ancMode, .ancScene, .eqPreset, .gameMode, .windNoise, .headTracking]
     private static let leftControls: [YFYSetting] = [.doubleTapLeft, .tripleTapLeft, .fiveTapLeft, .longPressLeft]
     private static let rightControls: [YFYSetting] = [.doubleTapRight, .tripleTapRight, .fiveTapRight, .longPressRight]
+    private static let stackedSettings: Set<YFYSetting> = [.longPressLeft, .longPressRight, .tripleTapLeft, .tripleTapRight]
     private static let connectionSettings: [YFYSetting] = [.multipoint, .popup, .earDetection]
 
     @ViewBuilder private func raceSections(_ s: RaceDeviceState) -> some View {
@@ -181,6 +182,16 @@ struct EarbudsSections: View {
             Toggle(Loc.t(setting.label),
                    isOn: Binding(get: { value == sw.on }, set: { controller.writeRace(setting, $0 ? sw.on : sw.off) }))
                 .disabled(locked)
+        } else if Self.stackedSettings.contains(setting) {
+            // These values are too long to share a row with their label: they get a line of their own.
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Loc.t(setting.label))
+                picker(Loc.t(setting.label), options(for: setting, raw: raw, value: value, projectId: projectId),
+                       Binding(get: { value }, set: { controller.writeRace(setting, $0) }))
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .disabled(locked)
         } else {
             picker(Loc.t(setting.label), options(for: setting, raw: raw, value: value, projectId: projectId),
                    Binding(get: { value }, set: { controller.writeRace(setting, $0) }))

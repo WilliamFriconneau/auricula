@@ -1,16 +1,12 @@
 #!/bin/bash
-# Temporary: our panel and the system Sound menu over the same colored desktop, light and dark,
-# with each panel background. For a CI machine only.
+# Temporary: our panel and the system Sound menu over the same colored desktop, light and dark.
+# For a CI machine only.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:?usage: compare-glass.sh <output-directory>}"
 mkdir -p "$OUT"
 APP=dist/Auricula.app/Contents/MacOS/Auricula
 vtool -show-build "$APP" | tee "$OUT/sdk-single.txt"
-# What the 0.2.1 release command recorded, for the cause.
-swift build -c release --arch arm64 --arch x86_64 >/dev/null &&
-  vtool -show-build "$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Auricula" | tee "$OUT/sdk-both-at-once.txt"
-
 python3 - "$PWD/$OUT/wallpaper.png" <<'PY'
 import struct, sys, zlib
 w, h = 1920, 1200
@@ -35,13 +31,11 @@ for mode in light dark; do
   se 'tell process "ControlCenter" to click (first menu bar item of menu bar 1 whose description contains "Sound")' && sleep 2
   shot "apple-$mode"
   se 'key code 53'; sleep 1
-  for bg in none effect glass; do
-    AURICULA_BG=$bg "$APP" --demo speakers -AppleLanguages '(en)' & PID=$!
-    sleep 3
-    (se "tell (first process whose unix id is $PID) to click menu bar item 1 of menu bar (count of menu bars)" >/dev/null &)
-    sleep 2
-    shot "auricula-$bg-$mode"
-    kill $PID; wait $PID 2>/dev/null; sleep 1
-  done
+  "$APP" --demo speakers -AppleLanguages '(en)' & PID=$!
+  sleep 3
+  (se "tell (first process whose unix id is $PID) to click menu bar item 1 of menu bar (count of menu bars)" >/dev/null &)
+  sleep 2
+  shot "auricula-$mode"
+  kill $PID; wait $PID 2>/dev/null; sleep 1
 done
 ls -l "$OUT"

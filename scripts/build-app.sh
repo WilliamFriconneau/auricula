@@ -38,6 +38,14 @@ cp -R "$BIN_DIR/Auricula_AuriculaApp.bundle" "$APP/Contents/Resources/"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
 # The recorded SDK must be the one installed, never the deployment target.
 SDK="$(xcrun --sdk macosx --show-sdk-version)"
+# Some SwiftPM versions record the deployment target as the SDK, even one architecture at a time,
+# and macOS then draws the app with the old appearance: write the right value before signing.
+BINARY="$APP/Contents/MacOS/Auricula"
+if vtool -show-build "$BINARY" | awk -v want="${SDK%%.*}" '$1 == "sdk" { split($2, v, "."); if (v[1] != want) bad = 1 } END { exit !bad }'; then
+  vtool -set-build-version macos 13.0 "$SDK" -replace -output "$BINARY.sdk" "$BINARY"
+  cat "$BINARY.sdk" >"$BINARY"
+  rm "$BINARY.sdk"
+fi
 vtool -show-build "$APP/Contents/MacOS/Auricula" | awk -v want="${SDK%%.*}" '
   $1 == "sdk" { n++; split($2, v, "."); if (v[1] != want) bad = 1; print "linked SDK " $2 }
   END { exit (n == 0 || bad) }' || { echo "the binary does not record SDK $SDK" >&2; exit 1; }

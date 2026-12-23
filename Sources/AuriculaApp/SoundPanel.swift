@@ -410,27 +410,16 @@ private struct MenuRowLabel: View {
     }
 }
 
-/// The panel's background: the system's glass from macOS 26, the translucent menu material before.
+/// The panel's background. From macOS 26 the menu bar window already draws the system's glass, so
+/// nothing is painted over it; before that, the translucent menu material.
 struct PanelBackground: View {
-    /// Comparison captures only, removed before merging.
-    private let variant = ProcessInfo.processInfo.environment["AURICULA_BG"] ?? "glass"
-
     var body: some View {
-        if variant == "none" {
+        if #available(macOS 26, *) {
             Color.clear
-        } else if variant == "glass", #available(macOS 26, *) {
-            GlassBackground()
         } else {
             MenuMaterialBackground()
         }
     }
-}
-
-@available(macOS 26, *)
-private struct GlassBackground: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSGlassEffectView { NSGlassEffectView() }
-
-    func updateNSView(_ view: NSGlassEffectView, context: Context) {}
 }
 
 private struct MenuMaterialBackground: NSViewRepresentable {

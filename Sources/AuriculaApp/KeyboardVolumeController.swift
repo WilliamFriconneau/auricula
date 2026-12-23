@@ -14,6 +14,7 @@ final class KeyboardVolumeController {
     /// Set from the main thread by `update`; read on the tap thread.
     private let stateLock = NSLock()
     private var interceptEnabled = false
+    private var muteEnabled = true
 
     private var port: CFMachPort?
     private var thread: Thread?
@@ -82,9 +83,10 @@ final class KeyboardVolumeController {
 
     /// Main thread: tells the tap whether the keys belong to Auricula right now (the option
     /// is on and the active output is a screen controlled by DDC/CI).
-    func update(enabled: Bool) {
+    func update(enabled: Bool, mute: Bool) {
         stateLock.lock()
         interceptEnabled = enabled
+        muteEnabled = mute
         stateLock.unlock()
     }
 
@@ -109,9 +111,11 @@ final class KeyboardVolumeController {
 
         stateLock.lock()
         let intercept = interceptEnabled
+        let mute = muteEnabled
         stateLock.unlock()
         guard intercept, MediaKeyPolicy.intercepts(mediaEvent, route: .ddc, keyboardControlEnabled: true),
-              let action = MediaKeyPolicy.action(for: mediaEvent)
+              let action = MediaKeyPolicy.action(for: mediaEvent),
+              action != .toggleMute || mute
         else { return Unmanaged.passUnretained(event) }
 
         DispatchQueue.main.async { [weak self] in self?.onAction?(action) }

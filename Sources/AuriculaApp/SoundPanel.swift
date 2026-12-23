@@ -107,6 +107,7 @@ public struct SoundPanel: View {
                             .foregroundStyle(model.panelMuted ? Color.red : Color.secondary)
                     }
                     .buttonStyle(.plain)
+                    .disabled(model.route == .ddc && !model.ddcMuteSupported)
                     .accessibilityLabel(model.panelMuted ? Loc.t("Unmute") : Loc.t("Mute"))
                     .accessibilityIdentifier("auricula.volume.mute")
                     Slider(value: Binding(get: { model.panelVolume ?? 0 },
@@ -188,8 +189,10 @@ public struct SoundPanel: View {
     private var deviceSettings: some View {
         VStack(alignment: .leading, spacing: 6) {
             if model.route == .ddc {
-                Toggle(Loc.t("Mute"), isOn: Binding(get: { model.panelMuted },
-                                                    set: { model.setPanelMuted($0) }))
+                if model.ddcMuteSupported {
+                    Toggle(Loc.t("Mute"), isOn: Binding(get: { model.panelMuted },
+                                                        set: { model.setPanelMuted($0) }))
+                }
                 Toggle(Loc.t("Keyboard volume keys"), isOn: Binding(
                     get: { model.store.global.keyboardControlForDisplays },
                     set: { model.toggleKeyboard($0) }))

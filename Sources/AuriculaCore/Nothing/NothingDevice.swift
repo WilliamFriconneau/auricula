@@ -111,6 +111,7 @@ public final class NothingDevice: @unchecked Sendable {
             }
             let op = nextOp()
             waiter = (op, command, cont)
+            parser = NothingStreamParser()
             lock.unlock()
             do { try transport.send(NothingFrame(command: command, opId: op, payload: payload).encoded()) } catch {
                 fail(op: op, error: error); return

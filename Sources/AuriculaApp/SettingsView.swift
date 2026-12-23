@@ -10,7 +10,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .casques: return Loc.t("Headphones")
+        case .casques: return Loc.t("Outputs")
         case .limiteur: return Loc.t("Limiter")
         case .micro: return Loc.t("Microphone")
         case .ecouteurs: return Loc.t("Earbuds")
@@ -20,7 +20,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
     var symbol: String {
         let s: String
         switch self {
-        case .casques: s = "headphones"
+        case .casques: s = "hifispeaker"
         case .limiteur: s = "ear"
         case .micro: s = "mic"
         case .ecouteurs: s = "airpods"
@@ -103,7 +103,7 @@ private struct RiskLabel: View {
     }
 }
 
-// MARK: - Headphones
+// MARK: - Outputs
 
 private struct HeadphonesPage: View {
     @ObservedObject var model: AppModel

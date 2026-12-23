@@ -27,6 +27,9 @@ public struct SoundPanel: View {
             Divider().padding(.top, 2.5).padding(.bottom, 2)
             moreSection
             Divider()
+            SettingsButton { MenuRowLabel(Loc.t("Auricula Settings…")) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("auricula.settings")
             Button {
                 dismiss()
                 model.openSoundSettings()
@@ -285,9 +288,6 @@ public struct SoundPanel: View {
                     .accessibilityIdentifier("auricula.input.\(index)")
                 }
                 Divider()
-                SettingsButton { MenuRowLabel(Loc.t("Auricula Settings…")) }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("auricula.settings")
                 Button {
                     dismiss()
                     AboutPanel.show()

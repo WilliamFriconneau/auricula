@@ -18,7 +18,7 @@
   Accessibilité est demandée au moment où vous activez l'option, jamais au premier lancement.
 - **Micro : votre choix gagne.** Une entrée choisie dans le panneau n'est plus jamais annulée
   en silence par le bloqueur de micro du casque ; si les deux se contredisent, le panneau le
-  dit et propose de bloquer ce micro.
+  dit et propose d'utiliser un autre micro.
 - **Niveaux en dB.** Ce sont des estimations, non mesurées : ils ne garantissent pas la protection de
   votre audition. Le limiteur baisse le son du casque pour viser le niveau choisi.
 - **Repères d'écoute.** Vert jusqu'à 80 dB, orange de 81 à 90, rouge au-delà : ces couleurs sont un
@@ -27,6 +27,10 @@
   La limite proposée pour un casque passe à 80 dB ; une limite déjà enregistrée ne change pas.
 - Le limiteur ne s'applique toujours qu'aux sorties cochées comme casques : ni les
   haut-parleurs, ni les écrans.
+
+**Pas encore essayé sur du matériel réel :** le volume et le muet d'un écran par DDC/CI, les
+touches du clavier avec un écran, l'écriture d'un réglage sur des écouteurs (dont le
+renommage). Ces fonctions ne sont vérifiées que par des tests avec des appareils simulés.
 
 Limites connues : certains adaptateurs USB-C vers HDMI/DisplayPort ne font pas passer le bus
 DDC/CI ; Intel n'est pas pris en charge pour la commande DDC/CI dans cette version ; les
@@ -52,7 +56,7 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
   asked for when you switch the option on, never at first launch.
 - **Microphone: your choice wins.** An input picked in the panel is never silently undone by
   the headset-microphone blocker; when the two contradict, the panel says so and offers to
-  block that microphone.
+  use another microphone.
 - **dB levels.** They are estimates, not measurements: they do not guarantee your hearing is
   protected. The limiter turns the headphone down to aim for the chosen level.
 - **Listening marks.** Green up to 80 dB, orange from 81 to 90, red above: these colors are
@@ -61,6 +65,10 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
   The limit proposed for a headphone is now 80 dB; a limit already stored does not change.
 - The limiter still applies only to outputs ticked as headphones: neither speakers nor
   screens.
+
+**Not yet tried on real hardware:** screen volume and mute over DDC/CI, the keyboard keys
+with a screen, writing a setting to earbuds (renaming included). These are only checked by
+tests against simulated devices.
 
 Known limits: some USB-C to HDMI/DisplayPort adapters do not pass the DDC/CI bus; Intel is
 not supported for DDC/CI in this version; the keyboard keys only drive a screen that answers

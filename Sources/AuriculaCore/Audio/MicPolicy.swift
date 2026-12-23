@@ -58,6 +58,14 @@ public enum MicPolicy {
         return .leave
     }
 
+    /// The second look, shortly after a move: nil when the person has chosen this input since.
+    public static func moveAgain(from previous: UInt32, current: InputDeviceInfo?, inputs: [InputDeviceInfo],
+                                 settings: SettingsStore) -> InputDeviceInfo? {
+        guard let current, current.id == previous,
+              case .move(let target) = decide(current: current, inputs: inputs, settings: settings) else { return nil }
+        return target
+    }
+
     /// Returns the device to switch to, or nil to leave the default input alone.
     public static func replacement(current: InputDeviceInfo?, inputs: [InputDeviceInfo],
                                    settings: SettingsStore, preferredUID: String? = nil) -> InputDeviceInfo? {

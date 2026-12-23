@@ -100,7 +100,9 @@ capture_panel() { # name [identifier-to-click-first]
   open_panel
   # A missed click leaves no picture: it would show the wrong state under this name.
   if [ -n "${2:-}" ] && ! click_id "$2"; then
-    warn "$1: could not click $2"
+    # Say what the panel holds, as an annotation: that is readable without the artifacts.
+    dump_panel "$1-miss"
+    warn "$1: could not click $2 :: $(grep -v '^missing value$' "$OUT/$1-miss.txt" | tr '%\n' ' |' | head -c 3500)"
   else
     sleep 0.6
     screencapture -x -R"$(panel_rect)" "$OUT/$1.png"

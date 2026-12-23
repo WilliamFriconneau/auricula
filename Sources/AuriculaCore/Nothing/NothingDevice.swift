@@ -178,6 +178,12 @@ public final class NothingDevice: @unchecked Sendable {
         guard guardState.model?.supportedANCModes.contains(mode) == true else { throw NothingGuardError.unsupported }
         let p = try await write(NothingCommand.writeANC, NothingEncode.anc(mode))
         state.anc = NothingDecode.anc(p, previous: state.anc)
+        try confirm(NothingDecode.anc(p, previous: nil) == NothingDecode.anc(NothingEncode.anc(mode), previous: nil))
+    }
+
+    /// An answer to the write is not enough: the value read back must be the one asked for.
+    private func confirm(_ matches: Bool) throws {
+        guard matches else { throw TransportError.refused("The new value was not confirmed when read back.") }
     }
 
     public func setEQ(_ index: UInt8) async throws {
@@ -186,14 +192,17 @@ public final class NothingDevice: @unchecked Sendable {
         }
         let cmd = model.eqFamily == .cmf ? NothingCommand.writeListeningMode : NothingCommand.writeEQ
         state.eqIndex = NothingDecode.eqIndex(try await write(cmd, NothingEncode.eq(index)))
+        try confirm(state.eqIndex == index)
     }
 
     public func setLowLatency(_ on: Bool) async throws {
         state.lowLatency = NothingDecode.lowLatency(try await write(NothingCommand.writeLowLatency, NothingEncode.lowLatency(on)))
+        try confirm(state.lowLatency == on)
     }
 
     public func setInEar(_ on: Bool) async throws {
         guard guardState.model?.hasInEar == true else { throw NothingGuardError.unsupported }
         state.inEar = NothingDecode.inEar(try await write(NothingCommand.writeInEar, NothingEncode.inEar(on)))
+        try confirm(state.inEar == on)
     }
 }

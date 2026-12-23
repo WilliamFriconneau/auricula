@@ -79,6 +79,9 @@ enum HangHandler {
         try? String(log.suffix(100_000)).write(to: url, atomically: true, encoding: .utf8)
     }
 
+    /// Written in the log file, not shown in the app.
+    private static let noTrace = "(no trace)"
+
     private static func trace() -> String {
         let report = folder.appendingPathComponent("sample.tmp")
         defer { try? FileManager.default.removeItem(at: report) }
@@ -89,8 +92,8 @@ enum HangHandler {
         task.standardError = FileHandle.nullDevice
         let done = DispatchSemaphore(value: 0)
         task.terminationHandler = { _ in done.signal() }
-        guard (try? task.run()) != nil else { return "(no trace)" }
-        if done.wait(timeout: .now() + 15) == .timedOut { task.terminate(); return "(no trace)" }
+        guard (try? task.run()) != nil else { return noTrace }
+        if done.wait(timeout: .now() + 15) == .timedOut { task.terminate(); return noTrace }
         let text = (try? String(contentsOf: report, encoding: .utf8)) ?? ""
         return HangRecovery.mainThreadTrace(sampleReport: text)
     }

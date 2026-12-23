@@ -348,10 +348,6 @@ public final class AppModel: ObservableObject {
         for d in all where d.hasOutput {
             updated.noteSeen(key: d.key, name: d.name, kind: OutputTransport(rawValue: d.transport), now: now)
         }
-        // An input chosen earlier that no longer exists stops being a choice.
-        if let uid = updated.global.explicitInputUID, !all.contains(where: { $0.uid == uid }) {
-            updated.global.explicitInputUID = nil
-        }
         if updated != store { store = updated }
         let headset = MicPolicy.headsetMicPresent(all.filter(\.hasInput).map(\.inputInfo))
         if headset != headsetMicPresent { headsetMicPresent = headset }

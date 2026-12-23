@@ -38,12 +38,12 @@ struct AuriculaEntry {
         }
         if let i = arguments.firstIndex(of: "--render-panel") {
             _ = NSApplication.shared
-            guard i + 2 < arguments.count else {
+            guard i + 1 < arguments.count else {
                 FileHandle.standardError.write(Data("usage: --render-panel <png> --scenario <demo> [--light-only]\n".utf8))
                 exit(2)
             }
             do {
-                try PaneRenderer.renderPanel(to: URL(fileURLWithPath: arguments[i + 2]),
+                try PaneRenderer.renderPanel(to: URL(fileURLWithPath: arguments[i + 1]),
                                              scenario: argument(after: "--scenario") ?? "speakers",
                                              lightOnly: arguments.contains("--light-only"))
                 exit(0)

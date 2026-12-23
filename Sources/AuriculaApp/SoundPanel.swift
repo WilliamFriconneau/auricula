@@ -19,10 +19,11 @@ public struct SoundPanel: View {
             if !model.store.global.appleSoundHintShown { hint }
             Text(Loc.t("Sound")).font(.headline)
             volume
-            Divider()
+            // Gaps around the separators as measured on Apple's Sound module.
+            Divider().padding(.top, 4).padding(.bottom, 3.5)
             outputsSection
             if model.micConflict { conflictRow }
-            Divider()
+            Divider().padding(.top, 2.5).padding(.bottom, 2)
             moreSection
             Divider()
             Button {
@@ -51,6 +52,9 @@ public struct SoundPanel: View {
                     .font(.headline)
             }
             Text(Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role."))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(Loc.t("Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar."))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             // Side by side when both labels fit, stacked otherwise: never a cut label.
@@ -105,7 +109,7 @@ public struct SoundPanel: View {
                     Button {
                         model.toggleMute()
                     } label: {
-                        Image(systemName: model.panelMuted ? "speaker.slash.fill" : "speaker.wave.1")
+                        Image(systemName: model.panelMuted ? "speaker.slash.fill" : "speaker.wave.1.fill")
                             .foregroundStyle(model.panelMuted ? Color.red : Color.secondary)
                     }
                     .buttonStyle(.plain)
@@ -117,7 +121,7 @@ public struct SoundPanel: View {
                         .accessibilityLabel(Loc.t("Volume"))
                         .accessibilityValue("\(Int((model.panelVolume ?? 0) * 100)) %")
                         .accessibilityIdentifier("auricula.volume.slider")
-                    Image(systemName: "speaker.wave.3")
+                    Image(systemName: "speaker.wave.3.fill")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -129,6 +133,7 @@ public struct SoundPanel: View {
     private var outputsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionTitle(Loc.t("Output"))
+                .padding(.bottom, 1)
             ForEach(Array(model.outputs.enumerated()), id: \.element.id) { index, device in
                 let active = model.output?.id == device.id
                 HStack(spacing: 4) {
@@ -146,7 +151,7 @@ public struct SoundPanel: View {
                             Image(systemName: deviceExpanded ? "chevron.down" : "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
-                                .frame(width: 22, height: 26)
+                                .frame(width: 22, height: 26, alignment: .trailing)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -203,7 +208,6 @@ public struct SoundPanel: View {
                     get: { limited.limiterEnabled },
                     set: { model.setLimiter(limited.key, $0) }))
                 if limited.limiterEnabled { levelMenu(for: limited) }
-                if let level = model.estimatedLevel { caption(Loc.t("About %@ now", Loc.decibels(level))) }
                 if model.headsetMicPresent {
                     Toggle(Loc.t("Block Headset Microphone"), isOn: model.binding(\.blockHeadsetMic))
                 }
@@ -303,15 +307,16 @@ public struct SoundPanel: View {
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                Text(Loc.t("You picked the headset microphone, but the blocker that keeps it off is on."))
+                Text(Loc.t("The headset microphone is picked, but blocking it is on."))
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button(Loc.t("Let the blocker act")) { model.restoreBlocker() }
+            Button(Loc.t("Block this microphone")) { model.restoreBlocker() }
                 .font(.callout)
                 .accessibilityIdentifier("auricula.conflict.restore")
         }
         .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityIdentifier("auricula.conflict")
     }

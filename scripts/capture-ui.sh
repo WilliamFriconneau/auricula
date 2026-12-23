@@ -122,11 +122,11 @@ check_text() { # file-name text
 osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $mode = dark ] && echo true || echo false)" >/dev/null
 sleep 2
 
-# The menu bar icon with the panel closed, cropped to the right end of the bar.
+# The menu bar icon with the panel closed, cropped around Auricula's own item.
 start speakers fr
-BAR="$(ui 'get {position, size} of menu bar 1 of it' | tr -d ' ')"
-X="$(echo "$BAR" | cut -d, -f1)"; W="$(echo "$BAR" | cut -d, -f3)"
-screencapture -x -R"$((X + W - 260)),0,260,24" "$OUT/icone-$mode.png"
+ITEM="$(ui 'get {position, size} of menu bar item 1 of menu bar (count of menu bars) of it' | tr -d ' ')"
+IFS=, read -r IX IY IW IH <<<"$ITEM"
+screencapture -x -R"$((IX - 40)),$IY,$((IW + 80)),$IH" "$OUT/icone-$mode.png"
 
 # The panel for every scenario, French.
 capture_panel "panneau-speakers-$mode"
@@ -147,7 +147,7 @@ capture_panel "panneau-ecran-non-reglable-$mode"
 check_text "panneau-ecran-non-reglable-$mode.txt" "Cet écran n’accepte pas"
 start micconflict fr
 capture_panel "panneau-conflit-$mode"
-check_text "panneau-conflit-$mode.txt" "Laisser le bloqueur agir"
+check_text "panneau-conflit-$mode.txt" "Bloquer ce micro"
 start firstlaunch fr
 capture_panel "panneau-aide-$mode"
 check_text "panneau-aide-$mode.txt" "Remplacer le bouton Son"
@@ -156,6 +156,17 @@ check_text "panneau-aide-$mode.txt" "Remplacer le bouton Son"
 start speakers en
 capture_panel "panneau-speakers-en-$mode"
 check_text "panneau-speakers-en-$mode.txt" "Output"
+start display-ddc en
+capture_panel "sousmenu-ecran-en-$mode" "auricula.device.disclosure"
+check_text "sousmenu-ecran-en-$mode.txt" "Keyboard volume keys"
+start earbuds en
+capture_panel "sousmenu-ecouteurs-en-$mode" "auricula.device.disclosure"
+start micconflict en
+capture_panel "panneau-conflit-en-$mode"
+check_text "panneau-conflit-en-$mode.txt" "Block this microphone"
+start firstlaunch en
+capture_panel "panneau-aide-en-$mode"
+check_text "panneau-aide-en-$mode.txt" "Replace the system Sound button"
 
 # The About panel, still French.
 start speakers fr

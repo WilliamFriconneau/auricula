@@ -207,7 +207,6 @@
 "Wind Noise Reduction" = "Wind Noise Reduction";
 
 /* Sound panel (0.2.0) */
-"About %@ now" = "About %@ now";
 "Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again." = "Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again.";
 "Auricula" = "Auricula";
 "Auricula Settings…" = "Auricula Settings…";
@@ -217,7 +216,7 @@
 "In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role." = "In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role.";
 "Input" = "Input";
 "Keyboard volume keys" = "Keyboard volume keys";
-"Let the blocker act" = "Let the blocker act";
+"Block this microphone" = "Block this microphone";
 "Mute" = "Mute";
 "Open System Settings" = "Open System Settings";
 "Replace the system Sound button" = "Replace the system Sound button";
@@ -226,7 +225,7 @@
 "Asking the screen…" = "Asking the screen…";
 "Unmute" = "Unmute";
 "Volume" = "Volume";
-"You picked the headset microphone, but the blocker that keeps it off is on." = "You picked the headset microphone, but the blocker that keeps it off is on.";
+"The headset microphone is picked, but blocking it is on." = "The headset microphone is picked, but blocking it is on.";
 "Output" = "Output";
 "Show More" = "Show More";
 "Device settings" = "Device settings";
@@ -234,3 +233,4 @@
 "Left %@" = "Left %@";
 "Right %@" = "Right %@";
 "Case %@" = "Case %@";
+"Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar." = "Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar.";

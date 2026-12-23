@@ -8,6 +8,8 @@
   son appareil quand il en a. L'icône de la barre suit le volume et le muet.
 - **Remplacer le bouton Son d'Apple.** Au premier lancement, une aide ouvre le bon écran des
   Réglages Système et dit quoi masquer. Auricula ne modifie aucun réglage à votre place.
+  **Ce que vous perdez en masquant le bouton d'Apple :** Auricula ne liste pas les destinations
+  AirPlay comme une Apple TV ; vous ne pourrez plus les choisir depuis la barre des menus.
 - **Volume des écrans HDMI et DisplayPort.** La commande DDC/CI de l'écran est utilisée quand
   l'écran répond ; sinon le panneau dit
   que l'écran n'accepte pas le réglage du volume, sans jamais montrer un curseur qui n'agit pas et sans jamais
@@ -16,7 +18,7 @@
   Accessibilité est demandée au moment où vous activez l'option, jamais au premier lancement.
 - **Micro : votre choix gagne.** Une entrée choisie dans le panneau n'est plus jamais annulée
   en silence par le bloqueur de micro du casque ; si les deux se contredisent, le panneau le
-  dit et propose de laisser le bloqueur agir.
+  dit et propose de bloquer ce micro.
 - Le limiteur ne s'applique toujours qu'aux sorties cochées comme casques : ni les
   haut-parleurs, ni les écrans.
 
@@ -34,6 +36,8 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
   when it has any. The bar icon follows the volume and the mute.
 - **Replacing the system Sound button.** On first launch, a help opens the right System
   Settings screen and tells you what to hide. Auricula never changes a system setting for you.
+  **What you lose by hiding Apple's button:** Auricula does not list AirPlay destinations such
+  as an Apple TV; you can no longer pick them from the menu bar.
 - **HDMI and DisplayPort screen volume.** The screen's own DDC/CI control is used when the
   screen answers; otherwise the panel
   says the screen does not accept volume control, never shows a slider that does nothing, and never
@@ -42,7 +46,7 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
   asked for when you switch the option on, never at first launch.
 - **Microphone: your choice wins.** An input picked in the panel is never silently undone by
   the headset-microphone blocker; when the two contradict, the panel says so and offers to
-  let the blocker act again.
+  block that microphone.
 - The limiter still applies only to outputs ticked as headphones: neither speakers nor
   screens.
 

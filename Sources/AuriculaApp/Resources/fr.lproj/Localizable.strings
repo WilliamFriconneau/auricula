@@ -207,7 +207,6 @@
 "Wind Noise Reduction" = "Réduction du bruit du vent";
 
 /* Panneau Son (0.2.0) */
-"About %@ now" = "Environ %@ actuellement";
 "Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again." = "Autorisez Auricula dans les Réglages Système, sous Confidentialité et sécurité → Accessibilité, puis réessayez.";
 "Auricula" = "Auricula";
 "Auricula Settings…" = "Réglages Auricula…";
@@ -217,7 +216,7 @@
 "In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role." = "Dans les Réglages Système, ouvrez le Centre de contrôle et réglez « Son » dans la barre des menus sur « Ne pas afficher dans la barre des menus ». Auricula joue alors ce rôle.";
 "Input" = "Entrée";
 "Keyboard volume keys" = "Touches de volume du clavier";
-"Let the blocker act" = "Laisser le bloqueur agir";
+"Block this microphone" = "Bloquer ce micro";
 "Mute" = "Couper le son";
 "Open System Settings" = "Ouvrir les Réglages Système";
 "Replace the system Sound button" = "Remplacer le bouton Son d’Apple";
@@ -226,7 +225,7 @@
 "Asking the screen…" = "Interrogation de l’écran…";
 "Unmute" = "Rétablir le son";
 "Volume" = "Volume";
-"You picked the headset microphone, but the blocker that keeps it off is on." = "Vous avez choisi le micro du casque, alors que le bloqueur chargé de l’éviter est activé.";
+"The headset microphone is picked, but blocking it is on." = "Le micro du casque est choisi, mais son blocage est activé.";
 "Output" = "Sortie";
 "Show More" = "En afficher plus";
 "Device settings" = "Réglages de l’appareil";
@@ -234,3 +233,4 @@
 "Left %@" = "Gauche %@";
 "Right %@" = "Droit %@";
 "Case %@" = "Boîtier %@";
+"Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar." = "Auricula ne liste pas les destinations AirPlay comme une Apple TV : une fois le bouton d’Apple masqué, vous ne pouvez plus les choisir depuis la barre des menus.";

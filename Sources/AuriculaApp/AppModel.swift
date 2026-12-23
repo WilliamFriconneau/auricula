@@ -18,7 +18,6 @@ public final class AppModel: ObservableObject {
     @Published var input: AudioDevice?
     @Published var micMessage: String?
     @Published var limiterMode: LimiterMode = .off
-    @Published var estimatedLevel: Double?
     /// A headset microphone is present: the "Block headset microphone" switch can matter.
     @Published var headsetMicPresent = false
     // MARK: Sound panel state
@@ -95,10 +94,9 @@ public final class AppModel: ObservableObject {
                                                object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.screensChanged() }
         }
-        limiter.onChange = { [weak self] mode, level in
+        limiter.onChange = { [weak self] mode in
             // Publish only real changes: the 4 Hz refresh must not re-layout the menu for nothing.
             if self?.limiterMode != mode { self?.limiterMode = mode }
-            if self?.estimatedLevel != level { self?.estimatedLevel = level }
         }
         applySettings()
         // Automatically detect connected earbuds (read-only).
@@ -140,7 +138,6 @@ public final class AppModel: ObservableObject {
         m.route = .coreAudio
         m.panelVolume = 0.55
         m.limiterMode = .signalLimiter
-        m.estimatedLevel = 78
         m.micMessage = nil
         m.headsetMicPresent = true
         return m

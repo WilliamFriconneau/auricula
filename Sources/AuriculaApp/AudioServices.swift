@@ -84,7 +84,7 @@ final class LimiterController {
     private var device: AudioDevice?
     private var plan: LimiterPlan?
     private var silentTicks = 0
-    var onChange: ((LimiterMode, Double?) -> Void)?
+    var onChange: ((LimiterMode) -> Void)?
 
     static var signalLimiterAvailable: Bool {
         if #available(macOS 14.2, *) { return true }
@@ -162,14 +162,10 @@ final class LimiterController {
 
     private func finishTick(device current: AudioDevice, volumeDB: Double) {
         guard let device, device.id == current.id, let settings = plan else { return }
-        var level: Double?
         if #available(macOS 14.2, *), let t = tap as? TapLimiter, t.isRunning {
             t.shared.ceilingDBFS = Float(LevelMath.limiterCeilingDBFS(targetDB: settings.targetDB,
                                                                       calibratedMaxDB: settings.calibratedMaxDB,
                                                                       volumeDB: volumeDB))
-            let peak = Double(t.shared.outputPeak)
-            level = peak > 0 ? LevelMath.estimatedSPL(calibratedMaxDB: settings.calibratedMaxDB, volumeDB: volumeDB,
-                                                      signalDBFS: LevelMath.db(fromLinear: peak)) : nil
             // Safety: if other apps play but the tap only delivers digital silence, the capture
             // permission was probably refused. Fall back so the user is not left muted.
             if otherProcessIsPlaying() && t.shared.inputPeak == 0 { silentTicks += 1 } else { silentTicks = 0 }
@@ -178,11 +174,8 @@ final class LimiterController {
                 mode = .failed("no sound received; is system audio recording allowed?")
                 startVolumeCap(device)
             }
-        } else {
-            // No signal metering without the tap: show the full-scale estimate at this volume.
-            level = LevelMath.estimatedSPL(calibratedMaxDB: settings.calibratedMaxDB, volumeDB: volumeDB, signalDBFS: 0)
         }
-        onChange?(mode, level)
+        onChange?(mode)
     }
 
     /// The safety net paused the cap: the device kept changing its own volume.
@@ -190,7 +183,7 @@ final class LimiterController {
         NSLog("Auricula: volume cap paused for a few seconds (the output keeps changing its own volume)")
     }
 
-    private func report() { onChange?(mode, nil) }
+    private func report() { onChange?(mode) }
 
     private func stopTap() {
         if #available(macOS 14.2, *) { (tap as? TapLimiter)?.stop() }

@@ -107,7 +107,7 @@ final class LimiterController {
         return false
     }
 
-    /// `plan` is nil unless the output is a headphone chosen by the user with its limiter on.
+    /// `plan` is nil unless the user asked for a limit on this output (headphone limiter or speaker maximum).
     func update(device: AudioDevice?, plan: LimiterPlan?) {
         let deviceChanged = device?.uid != self.device?.uid
         self.device = device
@@ -174,9 +174,10 @@ final class LimiterController {
         // Known at once: an output without a settable volume is never shown as capped.
         capHolds = CA.canSetVolume(id)
         let cap = LevelMath.volumeCapDB(targetDB: plan.targetDB, calibratedMaxDB: plan.calibratedMaxDB)
+        let speaker = plan.speakerScalar
         capEngine.configure(.init(
             read: { CA.volumeScalar(id) },
-            capScalar: { CA.scalar(forVolumeDB: cap, device: id) },
+            capScalar: { speaker ?? CA.scalar(forVolumeDB: cap, device: id) },
             write: { CA.setVolumeScalar(id, $0) }))
         if capDeviceID != id || volumeListeners.isEmpty {
             capDeviceID = id

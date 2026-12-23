@@ -136,8 +136,8 @@ private struct HeadphonesPage: View {
                     }
                 } footer: {
                     if out.key == outputs.last?.key {
-                        Text(Loc.t("Only outputs you mark as headphones are ever limited.") + " "
-                            + Loc.t("Speakers, screens and virtual outputs are never limited."))
+                        Text(Loc.t("The headphone limiter only acts on outputs you mark as headphones.") + " "
+                            + Loc.t("Speakers can have a volume maximum, off by default."))
                     }
                 }
             }
@@ -149,6 +149,24 @@ private struct HeadphonesPage: View {
             Button(Loc.t("Cancel"), role: .cancel) {}
         } message: { _ in
             Text(Loc.t("It will come back as a new output the next time it is connected."))
+        }
+    }
+
+    @ViewBuilder private func speakerRows(_ out: KnownOutput) -> some View {
+        if model.volumeIsSettable(out.key) {
+            Toggle(isOn: Binding(get: { out.speakerLimitOn == true },
+                                 set: { model.setSpeakerLimit(out.key, $0) })) {
+                Text(Loc.t("Limit volume"))
+                Text(model.limiterWarning(for: out.key)
+                     ?? Loc.t("Keeps the volume at or below this level while Auricula is running."))
+            }
+            if out.speakerLimitOn == true {
+                Stepper(Loc.t("Maximum volume: %@", Loc.percent(out.speakerPercent)),
+                        value: Binding(get: { out.speakerPercent }, set: { model.setSpeakerPercent(out.key, $0) }),
+                        in: KnownOutput.speakerPercentRange, step: 5)
+            }
+        } else {
+            LabeledContent(Loc.t("Limiter"), value: Loc.t("Volume not adjustable"))
         }
     }
 
@@ -167,8 +185,11 @@ private struct HeadphonesPage: View {
                          value: Binding(get: { out.targetDB }, set: { model.setTarget(out.key, $0) }))
                     .disabled(!out.limiterEnabled)
             }
-        } else {
-            LabeledContent(Loc.t("Limiter"), value: Loc.t("Never limited"))
+        }
+        if out.kind == .display {
+            LabeledContent(Loc.t("Limiter"), value: Loc.t("Not available for a screen"))
+        } else if out.canTakeSpeakerLimit {
+            speakerRows(out)
         }
         // Not for the current output, nor for the ones that are always there.
         if model.canForget(out.key) {

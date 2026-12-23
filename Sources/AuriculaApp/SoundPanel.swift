@@ -181,6 +181,12 @@ public struct SoundPanel: View {
         return nil
     }
 
+    /// The active output when it takes a speaker maximum.
+    private var speaker: KnownOutput? {
+        guard !model.isDisplayOutput, let known = model.activeKnown, known.canTakeSpeakerLimit else { return nil }
+        return known
+    }
+
     /// True when the earbuds Auricula talks to are the active output.
     private var isEarbuds: Bool {
         guard model.headphones.kind != .none, let output = model.output,
@@ -190,7 +196,7 @@ public struct SoundPanel: View {
     }
 
     /// Never an empty submenu: the chevron only shows when at least one control exists.
-    private var hasDeviceSettings: Bool { model.route == .ddc || limited != nil || isEarbuds }
+    private var hasDeviceSettings: Bool { model.route == .ddc || limited != nil || speaker != nil || isEarbuds }
 
     private var deviceSettings: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -224,6 +230,9 @@ public struct SoundPanel: View {
                 }
                 if let message = model.micMessage { caption(message) }
             }
+            if let speaker {
+                speakerSettings(speaker)
+            }
             if isEarbuds {
                 if let battery = batteryText { caption(battery) }
                 SettingsButton(before: {
@@ -231,6 +240,27 @@ public struct SoundPanel: View {
                 }) { Text(Loc.t("Earbud Settings…")) }
                 .accessibilityIdentifier("auricula.device.earbuds")
             }
+        }
+    }
+
+    @ViewBuilder private func speakerSettings(_ speaker: KnownOutput) -> some View {
+        if model.volumeIsSettable(speaker.key) {
+            Toggle(Loc.t("Limit volume"), isOn: Binding(
+                get: { speaker.speakerLimitOn == true },
+                set: { model.setSpeakerLimit(speaker.key, $0) }))
+                .accessibilityIdentifier("auricula.speaker.limit")
+            if speaker.isSpeakerLimited {
+                Menu(Loc.t("Maximum volume: %@", Loc.percent(speaker.speakerPercent))) {
+                    ForEach(Array(stride(from: 10, through: 100, by: 10)), id: \.self) { percent in
+                        Toggle(Loc.percent(percent), isOn: Binding(
+                            get: { speaker.speakerPercent == percent },
+                            set: { _ in model.setSpeakerPercent(speaker.key, percent) }))
+                    }
+                }
+                if let warning = model.limiterWarning(for: speaker.key) { caption(warning) }
+            }
+        } else {
+            caption(Loc.t("The Mac cannot set this output's volume: no limit is possible."))
         }
     }
 

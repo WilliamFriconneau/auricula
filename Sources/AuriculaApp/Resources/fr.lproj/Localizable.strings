@@ -109,7 +109,6 @@
 "Multipoint" = "Multipoint";
 "Name changed on both earbuds." = "Nom changé sur les deux écouteurs.";
 "Name not changed: %@" = "Nom non changé : %@";
-"Never limited" = "Jamais limité";
 "New name" = "Nouveau nom";
 "Next Track" = "Morceau suivant";
 "No answer from the device." = "Pas de réponse de l’appareil.";
@@ -130,7 +129,6 @@
 "Off → Transparency → Adaptive" = "Désactivé → Transparence → Adaptatif";
 "Off" = "Désactivé";
 "On" = "Activé";
-"Only outputs you mark as headphones are ever limited." = "Seules les sorties que vous désignez comme casques sont limitées.";
 "Original" = "Original";
 "Other output" = "Autre sortie";
 "Play / Pause" = "Lecture / Pause";
@@ -165,7 +163,6 @@
 "Sound" = "Son";
 "Source code on GitHub" = "Code source sur GitHub";
 "Spatial Audio · Head Tracking" = "Audio spatial · suivi de la tête";
-"Speakers, screens and virtual outputs are never limited." = "Les haut-parleurs, écrans et sorties virtuelles ne sont jamais limités.";
 "Sub-command %@ is not allowed." = "La sous-commande %@ n’est pas autorisée.";
 "The control service was not found on the device." = "Le service de contrôle est introuvable sur l’appareil.";
 "The current name has not been read: renaming is blocked." = "Le nom actuel n’a pas été lu : le renommage est bloqué.";
@@ -242,3 +239,11 @@
 "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le mode précis est indisponible (%@) et le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
 "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Choisissez « Précis » dans Réglages → Limiteur, ou baissez le son sur l’appareil lui-même.";
 "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
+"Limit volume" = "Limiter le volume";
+"Maximum volume: %@" = "Volume maximal : %@";
+"The Mac cannot set this output's volume: no limit is possible." = "Le Mac ne peut pas régler le volume de cette sortie : aucune limite possible.";
+"Keeps the volume at or below this level while Auricula is running." = "Garde le volume à ce niveau au plus, tant qu'Auricula est ouverte.";
+"Not available for a screen" = "Non disponible pour un écran";
+"Volume not adjustable" = "Volume non réglable";
+"The headphone limiter only acts on outputs you mark as headphones." = "Le limiteur de casque n'agit que sur les sorties marquées comme casque.";
+"Speakers can have a volume maximum, off by default." = "Les enceintes peuvent avoir un volume maximal, désactivé par défaut.";

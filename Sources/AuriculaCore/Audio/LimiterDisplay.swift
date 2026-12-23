@@ -3,17 +3,21 @@ import Foundation
 
 /// The risk category for a target maximum level (estimated dB SPL).
 ///
-/// Thresholds (documented):
-/// - **safe**  : ≤ 85 dB. Based on WHO guidelines for 4-hour exposure.
-/// - **loud**  : 86–95 dB. Can cause hearing damage with prolonged exposure.
-/// - **risky** : > 95 dB. Can cause hearing damage even for short durations.
+/// The bounds are Auricula's own choice, not an official rule:
+/// - **safe**  : ≤ 80 dB.
+/// - **loud**  : 81–90 dB.
+/// - **risky** : > 90 dB.
+///
+/// WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15;
+/// 100 dB, 20 min (questions and answers of 6 March 2026):
+/// https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening
 public enum RiskCategory: String, CaseIterable, Sendable {
     case safe, loud, risky
 
     /// Upper bound of the "safe" category (inclusive).
-    public static let safeMaxDB: Double = 85
+    public static let safeMaxDB: Double = 80
     /// Upper bound of the "loud" category (inclusive).
-    public static let loudMaxDB: Double = 95
+    public static let loudMaxDB: Double = 90
 }
 
 /// Mapping between the target level (dB) and the volume-slider percentage,

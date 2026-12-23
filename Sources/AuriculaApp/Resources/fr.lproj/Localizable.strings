@@ -4,7 +4,8 @@
 "%@ changed and confirmed." = "%@ : modifié et vérifié.";
 "%@ dB" = "%@ dB";
 "%@ failed (error %@)." = "Échec de %@ (erreur %@).";
-"85 dB(A): action level for 8 hours of exposure a day (European directive 2003/10/EC). The dB shown are estimated from the calibration." = "85 dB(A) : seuil d’action pour 8 h d’exposition par jour (directive européenne 2003/10/CE). Les dB affichés sont estimés à partir de l’étalonnage.";
+"WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15; 100 dB, 20 min. The colors are Auricula's choice, not a WHO rule. The dB shown are estimated from the calibration." = "Durée d’écoute sûre par semaine selon l’OMS : 80 dB, 40 h ; 85 dB, 12 h 30 ; 90 dB, 4 h ; 95 dB, 1 h 15 ; 100 dB, 20 min. Les couleurs sont un choix d’Auricula, pas une règle de l’OMS. Les dB affichés sont estimés à partir de l’étalonnage.";
+"Source: World Health Organization, 6 March 2026" = "Source : Organisation mondiale de la santé, 6 mars 2026";
 "A name must be 1 to 32 bytes long." = "Un nom doit faire de 1 à 32 octets.";
 "A read never changes the earbuds. Each change is read back to check it." = "Une lecture ne modifie jamais les écouteurs. Chaque changement est relu pour vérification.";
 "About Auricula" = "À propos d’Auricula";
@@ -46,7 +47,7 @@
 "Current output" = "Sortie actuelle";
 "Custom" = "Personnalisé";
 "Cycle all 4 modes" = "Cycler les 4 modes";
-"Dangerous > 95 dB" = "Dangereux > 95 dB";
+"Dangerous > 90 dB" = "Dangereux > 90 dB";
 "Dangerous" = "Dangereux";
 "Display or HDMI" = "Écran ou HDMI";
 "Double-tap (L)" = "Double appui gauche";
@@ -68,7 +69,7 @@
 "Head Tracked" = "Tête suivie";
 "Headphones" = "Casques";
 "Hide popup" = "Masquer le popup";
-"High 86–95 dB" = "Élevé 86–95 dB";
+"High 81–90 dB" = "Élevé 81–90 dB";
 "High" = "Élevé";
 "In-Ear Detection" = "Détection du port à l’oreille";
 "In-ear detection" = "Détection du port";
@@ -100,7 +101,7 @@
 "Memory key %@ cannot be written." = "La clé mémoire %@ ne peut pas être écrite.";
 "Microphone" = "Micro";
 "Model not recognised: read-only." = "Modèle non reconnu : lecture seule.";
-"Moderate ≤ 85 dB" = "Modéré ≤ 85 dB";
+"Moderate ≤ 80 dB" = "Modéré ≤ 80 dB";
 "Moderate" = "Modéré";
 "More bass" = "Plus de basses";
 "More treble" = "Plus d’aigus";
@@ -232,7 +233,7 @@
 "Device settings" = "Réglages de l’appareil";
 "Earbud Settings…" = "Réglages des écouteurs…";
 "Left %@" = "Gauche %@";
-"Right %@" = "Droit %@";
+"Right %@" = "Droite %@";
 "Case %@" = "Boîtier %@";
 "Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar." = "Auricula ne liste pas les destinations AirPlay comme une Apple TV : une fois le bouton d’Apple masqué, vous ne pouvez plus les choisir depuis la barre des menus.";
 "%@%%" = "%@ %%";

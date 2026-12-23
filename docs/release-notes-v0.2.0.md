@@ -21,6 +21,10 @@
   dit et propose de bloquer ce micro.
 - **Niveaux en dB.** Ce sont des estimations, non mesurées : ils ne garantissent pas la protection de
   votre audition. Le limiteur baisse le son du casque pour viser le niveau choisi.
+- **Repères d'écoute.** Vert jusqu'à 80 dB, orange de 81 à 90, rouge au-delà : ces couleurs sont un
+  choix d'Auricula, pas une règle officielle. Les réglages donnent la durée d'écoute par semaine
+  selon [l'OMS (6 mars 2026)](https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening).
+  La limite proposée pour un casque passe à 80 dB ; une limite déjà enregistrée ne change pas.
 - Le limiteur ne s'applique toujours qu'aux sorties cochées comme casques : ni les
   haut-parleurs, ni les écrans.
 
@@ -51,6 +55,10 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
   block that microphone.
 - **dB levels.** They are estimates, not measurements: they do not guarantee your hearing is
   protected. The limiter turns the headphone down to aim for the chosen level.
+- **Listening marks.** Green up to 80 dB, orange from 81 to 90, red above: these colors are
+  Auricula's choice, not an official rule. Settings give the weekly listening time according to
+  [the WHO (6 March 2026)](https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening).
+  The limit proposed for a headphone is now 80 dB; a limit already stored does not change.
 - The limiter still applies only to outputs ticked as headphones: neither speakers nor
   screens.
 

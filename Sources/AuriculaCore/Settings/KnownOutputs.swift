@@ -10,7 +10,7 @@ public struct AudioSettings: Codable, Equatable, Sendable {
     /// Use the volume cap ("Simple") instead of the signal limiter ("Precise").
     public var useVolumeCap: Bool = false
     /// Limit proposed to an output when the user marks it as a headphone.
-    public var defaultTargetDB: Double = 85
+    public var defaultTargetDB: Double = 80
     /// Input the user picked themselves in the Auricula interface: the headset-microphone
     /// blocker leaves it alone and reports the contradiction instead of undoing the choice.
     public var explicitInputUID: String?
@@ -36,7 +36,7 @@ public struct AudioSettings: Codable, Equatable, Sendable {
         blockHeadsetMic = try c.decodeIfPresent(Bool.self, forKey: .blockHeadsetMic) ?? true
         calibratedMaxDB = try c.decodeIfPresent(Double.self, forKey: .calibratedMaxDB) ?? 100
         useVolumeCap = try c.decodeIfPresent(Bool.self, forKey: .useVolumeCap) ?? false
-        defaultTargetDB = try c.decodeIfPresent(Double.self, forKey: .defaultTargetDB) ?? 85
+        defaultTargetDB = try c.decodeIfPresent(Double.self, forKey: .defaultTargetDB) ?? 80
         explicitInputUID = try c.decodeIfPresent(String.self, forKey: .explicitInputUID)
         keyboardControlForDisplays = try c.decodeIfPresent(Bool.self, forKey: .keyboardControlForDisplays) ?? false
         appleSoundHintShown = try c.decodeIfPresent(Bool.self, forKey: .appleSoundHintShown) ?? false
@@ -57,7 +57,7 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var id: DeviceKey { key }
 
     public init(key: DeviceKey, name: String, kind: OutputTransport, isHeadphone: Bool = false,
-                limiterEnabled: Bool = false, targetDB: Double = 85, lastSeen: Date = Date()) {
+                limiterEnabled: Bool = false, targetDB: Double = 80, lastSeen: Date = Date()) {
         self.key = key
         self.name = name
         self.kind = kind

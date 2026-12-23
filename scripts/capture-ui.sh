@@ -211,8 +211,56 @@ settings_shots() { # language suffix headphones-title earbuds-title limiter-titl
     warn "earbud settings not reached ($1)"
   fi
 }
+# The bottom of a long pane, and the Microphone pane.
+scroll_bottom() { # window-title
+  ui "set found to entire contents of window \"$1\"
+repeat with i from 1 to count of found
+  try
+    set e to item i of found
+    if (role of e) as text is \"AXScrollBar\" then set value of e to 1.0
+  end try
+end repeat" >/dev/null
+  sleep 0.8
+}
+
+has_role() { # role: whether window 1 holds such an element
+  [ "$(ui "set found to entire contents of window 1
+repeat with i from 1 to count of found
+  try
+    if (role of (item i of found)) as text is \"$1\" then return true
+  end try
+end repeat
+return false")" = true ]
+}
+
+open_settings() { # language pane window-title
+  start earbuds "$1" -settings.pane "$2"
+  open_panel
+  click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$3\""
+}
+
+# Clicking "Rename…" must reveal the name field: this one fails the run, it is a test.
+more_shots() { # language suffix headphones-title earbuds-title microphone-title
+  open_settings "$1" micro "$5"
+  capture_window "reglages-micro$2-$mode" "$5"
+  open_settings "$1" casques "$3"
+  scroll_bottom "$3"
+  capture_window "reglages-casques-bas$2-$mode" "$3"
+  open_settings "$1" ecouteurs "$4"
+  scroll_bottom "$4"
+  capture_window "reglages-ecouteurs-bas$2-$mode" "$4"
+  if has_role AXTextField; then echo "::error::$mode: name field shown before the click ($1)"; exit 1; fi
+  click_id "auricula.earbuds.rename" AXButton
+  sleep 0.8
+  has_role AXTextField || { echo "::error::$mode: no name field after the click on Rename ($1)"; exit 1; }
+  scroll_bottom "$4"
+  capture_window "reglages-ecouteurs-renommer$2-$mode" "$4"
+}
+
 settings_shots fr "" "Casques" "Écouteurs" "Limiteur"
 settings_shots en "-en" "Headphones" "Earbuds" "Limiter"
+more_shots fr "" "Casques" "Écouteurs" "Micro"
+more_shots en "-en" "Headphones" "Earbuds" "Microphone"
 
 # The About panel, still French.
 start speakers fr

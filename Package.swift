@@ -27,5 +27,6 @@ let package = Package(
         ),
         .executableTarget(name: "Auricula", dependencies: ["AuriculaApp"]),
         .testTarget(name: "AuriculaCoreTests", dependencies: ["AuriculaCore"]),
+        .testTarget(name: "AuriculaAppTests", dependencies: ["AuriculaApp", "AuriculaCore"]),
     ]
 )

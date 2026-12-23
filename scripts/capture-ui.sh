@@ -275,6 +275,11 @@ more_shots() { # language suffix headphones-title earbuds-title microphone-title
 key code 53' >/dev/null
   sleep 0.8
   if has_role AXTextField; then echo "::error::$mode: Escape did not close the name field ($1)"; exit 1; fi
+  # So does "Cancel".
+  click_rename "$1"
+  click_id "auricula.earbuds.cancel" AXButton
+  sleep 0.8
+  if has_role AXTextField; then echo "::error::$mode: Cancel did not close the name field ($1)"; exit 1; fi
   click_rename "$1"
   capture_window "reglages-ecouteurs-renommer$2-$mode" "$4"
 }

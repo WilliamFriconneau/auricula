@@ -115,6 +115,7 @@ struct EarbudsPage: View {
                             .onExitCommand { renaming = false }
                         Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
                             .keyboardShortcut(.cancelAction)
+                            .accessibilityIdentifier("auricula.earbuds.cancel")
                         Button(Loc.t("Rename")) { rename() }
                             .disabled(!canRename)
                     }
@@ -127,6 +128,11 @@ struct EarbudsPage: View {
                         }
                             .accessibilityIdentifier("auricula.earbuds.rename")
                     }
+                }
+                if let error = controller.renameError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("auricula.earbuds.renameError")
                 }
             }
         } else {

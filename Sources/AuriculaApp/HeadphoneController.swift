@@ -14,6 +14,8 @@ final class HeadphoneController: ObservableObject {
     @Published var busy = false
     @Published var status = Loc.t("Not connected.")
     @Published var deviceName: String?
+    /// Why the last rename failed. Kept apart from `status`, which the battery line replaces on screen.
+    @Published var renameError: String?
     @Published var race: RaceDeviceState?
     @Published var raceReadOnly = true
     @Published var nothing: NothingDeviceState?
@@ -124,17 +126,22 @@ final class HeadphoneController: ObservableObject {
         }
     }
 
-    func renameRace(_ name: String) {
-        guard let dev = raceDevice, !busy else { return }
+    @discardableResult
+    func renameRace(_ name: String) -> Task<Void, Never>? {
+        guard let dev = raceDevice, !busy else { return nil }
         busy = true
-        Task {
+        renameError = nil
+        return Task {
             defer { busy = false }
             do { try await dev.rename(to: name); status = Loc.t("Name changed on both earbuds.") } catch {
-                status = Loc.t("Name not changed: %@", Loc.describe(error))
+                renameError = Loc.t("Name not changed: %@", Loc.describe(error))
             }
             race = dev.state
         }
     }
+
+    /// Takes an already built device, for tests: the real ones come from a Bluetooth connection.
+    func use(_ dev: RaceDevice) { raceDevice = dev }
 
     func readNothing() {
         disconnect()
@@ -192,6 +199,7 @@ final class HeadphoneController: ObservableObject {
         race = nil
         nothing = nil
         deviceName = nil
+        renameError = nil
         kind = .none
     }
 }

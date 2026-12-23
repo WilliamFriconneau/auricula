@@ -25,6 +25,8 @@ public struct AudioSettings: Codable, Equatable, Sendable {
 
     public static let targetRange: ClosedRange<Double> = 60...110
     public static let calibrationRange: ClosedRange<Double> = 70...130
+    /// Estimate for a headphone nobody has adjusted.
+    public static let defaultCalibration = 100.0
 
     private enum CodingKeys: String, CodingKey {
         case blockHeadsetMic, calibratedMaxDB, useVolumeCap, defaultTargetDB
@@ -59,6 +61,8 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     /// Volume maximum for a speaker. Optional so that data written before these fields still decodes.
     public var speakerLimitOn: Bool?
     public var speakerMaxPercent: Int?
+    /// Level this headphone reaches at full volume, nil while nobody has adjusted it.
+    public var calibratedMaxDB: Double?
 
     public var id: DeviceKey { key }
 
@@ -123,6 +127,8 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public static let currentSchema = 2
 
     public var schema: Int = SettingsStore.currentSchema
+    /// Set once the former global calibration has been copied to the outputs known then.
+    public var calibrationSplit: Bool? = true
     public var global = AudioSettings()
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
@@ -147,6 +153,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
                   OutputDevicePolicy.shouldAct(name: name, transport: kind) {
             outputs.append(KnownOutput(key: key, name: name, kind: kind, isHeadphone: true,
                                        limiterEnabled: adopt.limiterEnabled, targetDB: adopt.targetDB, lastSeen: now))
+            outputs[outputs.count - 1].calibratedMaxDB = formerCalibration
             legacyHeadphone = nil
         } else {
             outputs.append(KnownOutput(key: key, name: name, kind: kind, isHeadphone: false,
@@ -196,6 +203,26 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         outputs[i].speakerMaxPercent = min(max(value, range.lowerBound), range.upperBound)
     }
 
+    public mutating func setCalibration(_ key: DeviceKey, _ value: Double) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        let range = AudioSettings.calibrationRange
+        outputs[i].calibratedMaxDB = min(max(value, range.lowerBound), range.upperBound)
+    }
+
+    /// The global value of earlier versions, nil when it was never changed.
+    private var formerCalibration: Double? {
+        global.calibratedMaxDB == AudioSettings.defaultCalibration ? nil : global.calibratedMaxDB
+    }
+
+    /// Each known output takes the former global value, so no limit moves with the update.
+    private mutating func splitCalibration() {
+        guard calibrationSplit != true else { return }
+        for i in outputs.indices where outputs[i].calibratedMaxDB == nil {
+            outputs[i].calibratedMaxDB = formerCalibration
+        }
+        calibrationSplit = true
+    }
+
     public mutating func decline(_ key: DeviceKey) {
         if !declined.contains(key) { declined.append(key) }
     }
@@ -235,19 +262,30 @@ public struct SettingsStore: Codable, Equatable, Sendable {
                                speakerScalar: Float(o.speakerPercent) / 100)
         }
         guard o.isLimited else { return nil }
-        return LimiterPlan(targetDB: o.targetDB, calibratedMaxDB: global.calibratedMaxDB, useVolumeCap: global.useVolumeCap)
+        return LimiterPlan(targetDB: o.targetDB, calibratedMaxDB: o.calibratedMaxDB ?? AudioSettings.defaultCalibration,
+                           useVolumeCap: global.useVolumeCap)
     }
 
     public func encoded() throws -> Data {
         let e = JSONEncoder()
         e.outputFormatting = [.sortedKeys]
-        return try e.encode(self)
+        // Earlier versions only read the global value: give them the most protective one (the
+        // highest), so going back never raises a limit.
+        var copy = self
+        if let highest = outputs.filter(\.isHeadphone)
+            .map({ $0.calibratedMaxDB ?? AudioSettings.defaultCalibration }).max() {
+            copy.global.calibratedMaxDB = highest
+        }
+        return try e.encode(copy)
     }
 
     /// Decodes stored data: the current format, or the format of versions before 0.1.2 (migrated).
     public static func decoded(from data: Data, now: Date = Date()) -> SettingsStore {
         let decoder = JSONDecoder()
-        if let s = try? decoder.decode(SettingsStore.self, from: data), s.schema == currentSchema { return s }
+        if var s = try? decoder.decode(SettingsStore.self, from: data), s.schema == currentSchema {
+            s.splitCalibration()
+            return s
+        }
         if let old = try? decoder.decode(LegacySettingsStore.self, from: data) { return old.migrated(now: now) }
         return SettingsStore()
     }
@@ -294,6 +332,10 @@ public struct LegacySettingsStore: Codable, Equatable, Sendable {
             s.outputs.append(KnownOutput(key: key, name: names[key] ?? "", kind: kind, isHeadphone: true,
                                          limiterEnabled: o.limiterEnabled ?? global.limiterEnabled,
                                          targetDB: o.targetDB ?? global.targetDB, lastSeen: now))
+            let calibration = o.calibratedMaxDB ?? global.calibratedMaxDB
+            if calibration != AudioSettings.defaultCalibration {
+                s.outputs[s.outputs.count - 1].calibratedMaxDB = calibration
+            }
         }
         if overrides.isEmpty {
             s.legacyHeadphone = LegacyHeadphoneAdoption(limiterEnabled: global.limiterEnabled,

@@ -243,3 +243,6 @@
 "5 taps" = "5 appuis";
 "Wind noise" = "Bruit du vent";
 "Spatial audio" = "Audio spatial";
+"Estimate, not adjusted yet." = "Estimation non réglée.";
+"The level this headphone reaches at full volume." = "Le niveau que ce casque atteint à plein volume.";
+"Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Les casques branchés sur la prise jack peuvent partager cette valeur : macOS ne les distingue pas toujours.";

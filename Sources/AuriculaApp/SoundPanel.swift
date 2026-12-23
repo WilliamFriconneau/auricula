@@ -53,20 +53,37 @@ public struct SoundPanel: View {
             Text(Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role."))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+            // Side by side when both labels fit, stacked otherwise: never a cut label.
+            ViewThatFits(in: .horizontal) {
                 HStack {
-                Button(Loc.t("Open System Settings")) {
-                    dismiss()
-                    model.openControlCenterSettings()
+                    hintOpenButton
+                    Spacer()
+                    hintDoneButton
                 }
-                    .accessibilityIdentifier("auricula.hint.open")
-                Spacer()
-                Button(Loc.t("Got it")) { model.dismissAppleSoundHint() }
-                    .accessibilityIdentifier("auricula.hint.ok")
+                VStack(alignment: .leading, spacing: 6) {
+                    hintOpenButton
+                    hintDoneButton
+                }
             }
         }
         .padding(10)
         .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityIdentifier("auricula.hint")
+    }
+
+    private var hintOpenButton: some View {
+        Button(Loc.t("Open System Settings")) {
+            dismiss()
+            model.openControlCenterSettings()
+        }
+        .fixedSize()
+        .accessibilityIdentifier("auricula.hint.open")
+    }
+
+    private var hintDoneButton: some View {
+        Button(Loc.t("Got it")) { model.dismissAppleSoundHint() }
+            .fixedSize()
+            .accessibilityIdentifier("auricula.hint.ok")
     }
 
     // MARK: Volume

@@ -131,11 +131,13 @@ screencapture -x -R"$((X + W - 260)),0,260,24" "$OUT/icone-$mode.png"
 # The panel for every scenario, French.
 capture_panel "panneau-speakers-$mode"
 check_text "panneau-speakers-$mode.txt" "Sortie"
+start speakers fr
 capture_panel "panneau-entrees-$mode" "auricula.more"
 check_text "panneau-entrees-$mode.txt" "Entrée"
 start display-ddc fr
 capture_panel "panneau-ecran-reglable-$mode"
 check_text "panneau-ecran-reglable-$mode.txt" "Sortie"
+start display-ddc fr
 capture_panel "sousmenu-ecran-$mode" "auricula.device.disclosure"
 check_text "sousmenu-ecran-$mode.txt" "Touches de volume du clavier"
 start earbuds fr
@@ -156,6 +158,7 @@ capture_panel "panneau-speakers-en-$mode"
 check_text "panneau-speakers-en-$mode.txt" "Output"
 
 # The About panel, still French.
+start speakers fr
 open_panel
 if click_id "auricula.more" && sleep 0.6 && click_id "auricula.about"; then
   wait_for 'exists window 1 of it'

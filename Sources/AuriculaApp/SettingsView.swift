@@ -160,7 +160,8 @@ private struct HeadphonesPage: View {
             if out.isHeadphone {
                 Toggle(isOn: Binding(get: { out.limiterEnabled }, set: { model.setLimiter(out.key, $0) })) {
                     Text(Loc.t("Limiter"))
-                    Text(Loc.t("Turns the headphone down to aim for the chosen level."))
+                    Text(model.limiterWarning(for: out.key)
+                         ?? Loc.t("Turns the headphone down to aim for the chosen level."))
                 }
                 LevelRow(title: Loc.t("Maximum level"),
                          value: Binding(get: { out.targetDB }, set: { model.setTarget(out.key, $0) }))

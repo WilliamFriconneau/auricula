@@ -363,6 +363,15 @@ public final class AppModel: ObservableObject {
         updateKeyboard()
     }
 
+    /// Said under the limiter switch of the current output when the limit is not what it seems.
+    func limiterWarning(for key: DeviceKey) -> String? {
+        guard key == outputKey else { return nil }
+        switch limiterMode {
+        case .failed, .unprotected: return limiterMode.label
+        case .off, .signalLimiter, .volumeCap: return nil
+        }
+    }
+
     func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }
     func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
     func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }

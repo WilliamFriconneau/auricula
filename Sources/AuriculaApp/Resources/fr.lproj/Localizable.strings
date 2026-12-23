@@ -239,3 +239,6 @@
 "%@%%" = "%@ %%";
 "Turns the headphone down to aim for the chosen level." = "Baisse le son du casque pour viser le niveau choisi.";
 "Estimate, not a measurement: it does not guarantee your hearing is protected." = "Estimation, non mesurée : ne garantit pas la protection de votre audition.";
+"No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le mode précis est indisponible (%@) et le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
+"No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Choisissez « Précis » dans Réglages → Limiteur, ou baissez le son sur l’appareil lui-même.";
+"No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";

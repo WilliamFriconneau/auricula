@@ -204,7 +204,11 @@ public struct SoundPanel: View {
                 Toggle(Loc.t("Limiter"), isOn: Binding(
                     get: { limited.limiterEnabled },
                     set: { model.setLimiter(limited.key, $0) }))
-                caption(Loc.t("Turns the headphone down to aim for the chosen level."))
+                if let warning = model.limiterWarning(for: limited.key) {
+                    caption(warning)
+                } else {
+                    caption(Loc.t("Turns the headphone down to aim for the chosen level."))
+                }
                 if limited.limiterEnabled {
                     levelMenu(for: limited)
                     caption(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))

@@ -348,14 +348,14 @@ public struct SoundPanel: View {
     /// the name says a headphone is plugged in).
     static func symbol(for device: AudioDevice, store: SettingsStore) -> String {
         let kind = OutputTransport(rawValue: device.transport)
-        var s: String
+        if let own = BarIconPolicy.deviceSymbol(name: device.name, transport: kind,
+                                                isHeadphone: store.output(device.key)?.isHeadphone ?? false) {
+            return own
+        }
+        let s: String
         switch kind {
-        case .bluetooth, .bluetoothLE:
-            let known = store.output(device.key)
-            s = (known?.isHeadphone ?? false) ? "headphones" : "hifispeaker.2.fill"
         case .usb: s = "cable.connector"
-        case .builtIn:
-            s = OutputDevicePolicy.shouldAct(name: device.name, transport: kind) ? "headphones" : "laptopcomputer"
+        case .builtIn: s = "laptopcomputer"
         case .display: s = "display"
         case .virtual, .aggregate, .autoAggregate: s = "waveform"
         default: s = "hifispeaker.2.fill"
@@ -421,7 +421,7 @@ struct PanelBackground: NSViewRepresentable {
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
-/// The menu bar icon follows the volume and the mute, like the system Sound icon.
+/// The menu bar icon follows the output, the volume and the mute.
 public struct BarIcon: View {
     @ObservedObject var model: AppModel
 

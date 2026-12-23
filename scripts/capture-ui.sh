@@ -129,11 +129,19 @@ check_text() { # file-name text
 osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $mode = dark ] && echo true || echo false)" >/dev/null
 sleep 2
 
-# The menu bar icon with the panel closed, cropped around Auricula's own item.
+# The menu bar icon with the panel closed, cropped around Auricula's own item: speakers,
+# Bluetooth speaker and headphones.
+bar_icon() { # scenario name
+  start "$1" fr
+  sleep 0.6
+  ITEM="$(ui 'get {position, size} of menu bar item 1 of menu bar (count of menu bars) of it' | tr -d ' ')"
+  IFS=, read -r IX IY IW IH <<<"$ITEM"
+  screencapture -x -R"$((IX - 40)),$IY,$((IW + 80)),$IH" "$OUT/$2.png"
+}
+bar_icon speakers "icone-$mode"
+bar_icon newoutput "icone-enceinte-bluetooth-$mode"
+bar_icon earbuds "icone-casque-$mode"
 start speakers fr
-ITEM="$(ui 'get {position, size} of menu bar item 1 of menu bar (count of menu bars) of it' | tr -d ' ')"
-IFS=, read -r IX IY IW IH <<<"$ITEM"
-screencapture -x -R"$((IX - 40)),$IY,$((IW + 80)),$IH" "$OUT/icone-$mode.png"
 
 # The panel for every scenario, French.
 capture_panel "panneau-speakers-$mode"

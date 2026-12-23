@@ -314,17 +314,15 @@ extension AppModel {
 
     // MARK: Bar icon
 
-    /// The icons, from muted (or silent) to full volume, like the system Sound icon.
-    static let barSymbols = ["speaker.slash.fill", "speaker.wave.1.fill",
-                             "speaker.wave.2.fill", "speaker.wave.3.fill"]
-
-    /// The menu bar icon follows the volume and the mute.
+    /// The menu bar icon follows the active output, the volume and the mute.
     var barSymbol: String {
-        let v = panelVolume ?? 0
-        if panelMuted || panelVolume == nil || v < 0.005 { return AppModel.barSymbols[0] }
-        if v < 0.33 { return AppModel.barSymbols[1] }
-        if v < 0.66 { return AppModel.barSymbols[2] }
-        return AppModel.barSymbols[3]
+        guard let device = output else {
+            return BarIconPolicy.symbol(name: "", transport: .unknown, isHeadphone: false,
+                                        volume: panelVolume, muted: panelMuted)
+        }
+        return BarIconPolicy.symbol(name: device.name, transport: OutputTransport(rawValue: device.transport),
+                                    isHeadphone: store.output(device.key)?.isHeadphone ?? false,
+                                    volume: panelVolume, muted: panelMuted)
     }
 
     // MARK: What a screen answered

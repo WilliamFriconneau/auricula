@@ -68,6 +68,16 @@ public struct NothingBatteryEntry: Equatable, Sendable {
 }
 
 public enum NothingDecode {
+    /// True unless a setting answer cannot be decoded.
+    public static func isReadable(_ command: UInt16, _ p: [UInt8]) -> Bool {
+        switch command {
+        case NothingCommand.readANC: return anc(p, previous: nil) != nil
+        case NothingCommand.readEQ, NothingCommand.readListeningMode, NothingCommand.readLowLatency: return !p.isEmpty
+        case NothingCommand.readInEar: return inEar(p) != nil
+        default: return true
+        }
+    }
+
     /// P[0] = n, then n x [id, level]; level & 0x7F = %, bit 0x80 = charging.
     public static func battery(_ p: [UInt8]) -> [NothingBatteryEntry]? {
         guard let n = p.first, p.count >= 1 + Int(n) * 2 else { return nil }

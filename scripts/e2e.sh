@@ -42,7 +42,7 @@ file "$BIN" | grep -q "Mach-O" || { echo "binary is not Mach-O" >&2; exit 1; }
 file "$BIN"
 
 echo ""
-echo "== 5. Render the Settings panes and the sound panel (30 images), check they are valid PNGs =="
+echo "== 5. Render the Settings panes and the sound panel (64 images), check they are valid PNGs =="
 check_png() {
   path="$1"
   [ -s "$path" ] || { echo "render missing or empty: $path" >&2; exit 1; }
@@ -51,8 +51,10 @@ check_png() {
   [ "$sig" = "89504e470d0a1a0a" ] || { echo "not a PNG: $path" >&2; exit 1; }
   echo "  OK $path ($(wc -c < "$path" | tr -d ' ') bytes)"
 }
-sh scripts/render-ui.sh "$TMP/ui" "$BIN"
-for path in "$TMP"/ui/*.png; do check_png "$path"; done
+# RENDER_DIR keeps the images (CI uploads them); by default they go away with the temporary folder.
+UI="${RENDER_DIR:-$TMP/ui}"
+sh scripts/render-ui.sh "$UI" "$BIN"
+for path in "$UI"/*/*.png; do check_png "$path"; done
 
 echo ""
 echo "== 6. Localisation probe (fr + en) =="

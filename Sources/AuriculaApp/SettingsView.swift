@@ -52,14 +52,16 @@ public struct SettingsView: View {
 struct SettingsPane: View {
     let tab: SettingsTab
     let model: AppModel
+    /// Height of the two scrolling panes; the renders pass a taller one to show them whole.
+    var height: CGFloat = 480
 
     private static let width: CGFloat = 540
 
     var body: some View {
         switch tab {
         // These two grow with the outputs and the earbuds: fixed height, the form scrolls.
-        case .casques: HeadphonesPage(model: model).formStyle(.grouped).frame(width: Self.width, height: 480)
-        case .ecouteurs: EarbudsPage(controller: model.headphones).formStyle(.grouped).frame(width: Self.width, height: 480)
+        case .casques: HeadphonesPage(model: model).formStyle(.grouped).frame(width: Self.width, height: height)
+        case .ecouteurs: EarbudsPage(controller: model.headphones).formStyle(.grouped).frame(width: Self.width, height: height)
         case .limiteur: LimiterPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         case .micro: MicPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         }

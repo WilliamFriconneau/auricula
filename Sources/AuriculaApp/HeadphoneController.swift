@@ -16,6 +16,8 @@ final class HeadphoneController: ObservableObject {
     @Published var deviceName: String?
     /// Why the last rename failed. Kept apart from `status`, which the battery line replaces on screen.
     @Published var renameError: String?
+    /// Demonstration only: the Earbuds pane opens its name field with this text, for the renders.
+    var demoDraft: String?
     @Published var race: RaceDeviceState?
     @Published var raceReadOnly = true
     @Published var nothing: NothingDeviceState?

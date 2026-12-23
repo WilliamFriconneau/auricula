@@ -272,9 +272,17 @@ public final class AppModel: ObservableObject {
         return m
     }
 
-    /// Demo model for a scenario (earbuds, speakers, newoutput, display, conflict).
+    /// Demo model for a scenario (earbuds, renaming, renamefailed, speakers, newoutput, display, conflict).
     public static func demo(scenario: String) -> AppModel {
         switch scenario {
+        case "renaming":
+            let m = demoEarbuds()
+            m.headphones.demoDraft = m.headphones.race?.name
+            return m
+        case "renamefailed":
+            let m = demoEarbuds()
+            m.headphones.renameError = Loc.t("Name not changed: %@", Loc.t("The device rejected the new name."))
+            return m
         case "speakers": return demoSpeakers()
         case "newoutput": return demoNewOutput()
         case "display-ddc": return demoDisplay(ddcResponds: true)

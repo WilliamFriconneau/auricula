@@ -24,7 +24,15 @@ jobs:
       - name: Unit tests
         run: swift test
       - name: App bundle + E2E smoke test
+        env:
+          RENDER_DIR: renders
         run: ./scripts/e2e.sh
+      # The panel and the panes drawn by the app itself: not screen captures.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: renders
+          path: renders
 
   # Real screen captures of the panel, as artifacts. On GitHub's Mac: on our own virtual machine
   # the session is locked and the runner may not drive System Events. One Mac does both appearances.

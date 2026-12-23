@@ -14,7 +14,9 @@ public enum BarIconPolicy {
         static let airpods = "airpods"
         static let airpodsPro = "airpodspro"
         static let airpodsMax = "airpodsmax"
-    }    public static func symbol(name: String, transport: OutputTransport, isHeadphone: Bool,
+    }
+
+    public static func symbol(name: String, transport: OutputTransport, isHeadphone: Bool,
                               volume: Double?, muted: Bool) -> String {
         // An unreadable volume is not a silent one: it must never look muted.
         if muted || (volume.map { $0 < 0.005 } ?? false) { return Symbol.slashed }

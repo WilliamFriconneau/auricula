@@ -52,23 +52,7 @@ struct AuriculaEntry {
                 exit(1)
             }
         }
-        // `--demo … --open-panel` opens the panel by itself, for screen captures on a machine
-        // where nothing may click it. Demonstration data only.
-        if arguments.contains("--demo"), arguments.contains("--open-panel") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openPanel() }
-        }
         AuriculaApplication.main()
-    }
-
-    /// Clicks the app's own menu bar button.
-    @MainActor
-    private static func openPanel() {
-        func button(in view: NSView?) -> NSStatusBarButton? {
-            guard let view else { return nil }
-            if let button = view as? NSStatusBarButton { return button }
-            return view.subviews.lazy.compactMap { button(in: $0) }.first
-        }
-        NSApp.windows.lazy.compactMap { button(in: $0.contentView) }.first?.performClick(nil)
     }
 }
 

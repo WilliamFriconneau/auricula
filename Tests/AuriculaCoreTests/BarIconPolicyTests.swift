@@ -28,7 +28,11 @@ final class BarIconPolicyTests: XCTestCase {
     }
 
     func testBluetoothSpeaker() {
-        XCTAssertEqual(icon("Living Room", .bluetooth), "hifispeaker.fill")
+        XCTAssertEqual(icon("Living Room", .bluetooth), "hifispeaker.2.fill")
+        XCTAssertEqual(icon("Living Room", .bluetooth, volume: nil), "hifispeaker.2.fill")
+        // The list of outputs uses the same rule.
+        XCTAssertEqual(BarIconPolicy.deviceSymbol(name: "Living Room", transport: .bluetooth, isHeadphone: false),
+                       "hifispeaker.2.fill")
     }
 
     func testScreenWithUnreadableVolumeIsNotShownAsMuted() {

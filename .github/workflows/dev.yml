@@ -34,24 +34,24 @@ jobs:
     needs: build
     # GitHub-hosted: our own runner is not allowed to drive System Events.
     runs-on: macos-26
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        appearance: [light, dark]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build
         run: BUILD_FLAGS="-c debug" ./scripts/build-app.sh
-      - name: Capture
-        run: |
-          set -o pipefail
-          ./scripts/capture-ui.sh ${{ matrix.appearance }} captures 2>&1 | tee /tmp/capture.log || {
-            printf '::error::%s\n' "$( (ls captures | tr '\n' ' '; echo; tail -15 /tmp/capture.log) | head -c 3000 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
-            exit 1
-          }
+      # One Mac for both appearances: hosted ones are hard to get.
+      - name: Capture light
+        run: ./scripts/capture-ui.sh light captures-light
+      - name: Capture dark
+        if: always()
+        run: ./scripts/capture-ui.sh dark captures-dark
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures-${{ matrix.appearance }}
-          path: captures
+          name: captures-light
+          path: captures-light
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-dark
+          path: captures-dark

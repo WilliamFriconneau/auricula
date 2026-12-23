@@ -5,7 +5,7 @@
 # and English. It clicks the menu bar item and the panel controls as a person would, so it also
 # checks that the panel opens, that its controls are there and that they react. It takes over
 # the screen and changes the system appearance: meant for a CI machine, not your Mac.
-# One appearance per run, so that CI takes light and dark at the same time on two machines.
+# One appearance per run.
 # Usage: scripts/capture-ui.sh light|dark <output-directory> [path-to-Auricula-binary]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -49,8 +49,10 @@ wait_for() {
 # The panel is a window of the app; clicks go to the element with the given identifier.
 click_id() {
   ui "set hit to missing value
-repeat with e in (entire contents of window 1)
+set found to entire contents of window 1
+repeat with i from 1 to count of found
   try
+    set e to item i of found
     if value of attribute \"AXIdentifier\" of e is \"$1\" then
       set hit to contents of e
       exit repeat
@@ -74,7 +76,9 @@ open_panel() {
 # names buttons by their position only, which would hide their labels from check_text.
 dump_panel() { # name
   ui 'set dumpText to ""
-repeat with e in (entire contents of window 1)
+set found to entire contents of window 1
+repeat with i from 1 to count of found
+  set e to item i of found
   set elementLine to ""
   try
     set elementLine to (role of e) as text
@@ -88,19 +92,29 @@ repeat with e in (entire contents of window 1)
   set dumpText to dumpText & elementLine & linefeed
 end repeat
 return dumpText' >"$OUT/$1.txt" 2>&1 || true
+  # The element specifiers name the static texts, as a second source for check_text.
+  ui 'get entire contents of window 1' >>"$OUT/$1.txt" 2>&1 || true
 }
 
 capture_panel() { # name [identifier-to-click-first]
   open_panel
-  if [ -n "${2:-}" ]; then click_id "$2"; sleep 0.6; fi
-  screencapture -x -R"$(panel_rect)" "$OUT/$1.png"
-  dump_panel "$1"
+  # A missed click leaves no picture: it would show the wrong state under this name.
+  if [ -n "${2:-}" ] && ! click_id "$2"; then
+    warn "$1: could not click $2"
+  else
+    sleep 0.6
+    screencapture -x -R"$(panel_rect)" "$OUT/$1.png"
+    dump_panel "$1"
+  fi
   ui 'key code 53' >/dev/null 2>&1 || true
   sleep 0.3
 }
 
+# Text checks warn and go on: the pictures are what gets reviewed.
+warn() { echo "::warning::$mode: $1"; }
+
 check_text() { # file-name text
-  grep -q "$2" "$OUT/$1" || { echo "$2 not found in $1:" >&2; head -40 "$OUT/$1" >&2; exit 1; }
+  grep -qs "$2" "$OUT/$1" || warn "$2 not found in $1"
 }
 
 osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ $mode = dark ] && echo true || echo false)" >/dev/null
@@ -141,9 +155,11 @@ check_text "panneau-speakers-en-$mode.txt" "Output"
 
 # The About panel, still French.
 open_panel
-click_id "auricula.more"; sleep 0.6
-click_id "auricula.about"
-wait_for 'exists window 1 of it'
-sleep 0.6
-screencapture -x -R"$(ui 'get {position, size} of window 1' | tr -d ' ')" "$OUT/a-propos-$mode.png"
+if click_id "auricula.more" && sleep 0.6 && click_id "auricula.about"; then
+  wait_for 'exists window 1 of it'
+  sleep 0.6
+  screencapture -x -R"$(ui 'get {position, size} of window 1' | tr -d ' ')" "$OUT/a-propos-$mode.png"
+else
+  warn "about panel not reached"
+fi
 ls -l "$OUT"

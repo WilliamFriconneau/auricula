@@ -1,27 +1,32 @@
 #!/bin/sh
-# Renders the four Settings panes with demonstration data, in French, light and dark, for the
-# earbuds and speakers scenarios (16 files), the Headphones pane of the "new output" scenario
-# (2 files), an English Earbuds pane (1 file) and the sound panel for five scenarios
-# (11 files): 30 PNG files. No audio or Bluetooth access.
-# These are renders; scripts/capture-ui.sh takes real screen captures, panel included.
+# Renders the Settings panes and the sound panel with demonstration data, in French and English,
+# light and dark, into <output-directory>/fr and /en: the four panes for the earbuds and speakers
+# scenarios, the Headphones pane for a new output, the Earbuds pane while renaming and after a
+# failed rename, and the panel for five scenarios. 32 PNG files per language. No audio or
+# Bluetooth access, no open session and no permission needed.
+# These are renders, not screen captures: they show neither the menu bar nor a real window
+# (title bar, translucency, focus). scripts/capture-ui.sh takes those.
 # Usage: scripts/render-ui.sh <output-directory> [path-to-Auricula-binary]
 set -eu
 cd "$(dirname "$0")/.."
 OUT="${1:?usage: scripts/render-ui.sh <output-directory> [binary]}"
 BIN="${2:-dist/Auricula.app/Contents/MacOS/Auricula}"
 [ -x "$BIN" ] || { echo "binary not found: $BIN (run scripts/build-app.sh first)" >&2; exit 1; }
-mkdir -p "$OUT"
-for scenario in earbuds speakers; do
-  for tab in casques limiteur micro ecouteurs; do
-    "$BIN" --render-tab "$tab" "$OUT/$tab-$scenario.png" --scenario "$scenario" -AppleLanguages '(fr)'
+for lang in fr en; do
+  mkdir -p "$OUT/$lang"
+  for scenario in earbuds speakers; do
+    for tab in casques limiteur micro ecouteurs; do
+      "$BIN" --render-tab "$tab" "$OUT/$lang/$tab-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
+    done
   done
+  "$BIN" --render-tab casques "$OUT/$lang/casques-newoutput.png" --scenario newoutput -AppleLanguages "($lang)"
+  for scenario in renaming renamefailed; do
+    "$BIN" --render-tab ecouteurs "$OUT/$lang/ecouteurs-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
+  done
+  for scenario in speakers display-ddc display-plain micconflict firstlaunch; do
+    "$BIN" --render-panel "$OUT/$lang/panneau-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
+  done
+  COUNT="$(ls "$OUT/$lang"/*.png | wc -l | tr -d ' ')"
+  [ "$COUNT" = "32" ] || { echo "expected 32 images in $lang, found $COUNT" >&2; exit 1; }
 done
-"$BIN" --render-tab casques "$OUT/casques-newoutput.png" --scenario newoutput -AppleLanguages '(fr)'
-"$BIN" --render-tab ecouteurs "$OUT/ecouteurs-earbuds.en.png" --scenario earbuds --light-only -AppleLanguages '(en)'
-for scenario in speakers display-ddc display-plain micconflict firstlaunch; do
-  "$BIN" --render-panel "$OUT/panneau-$scenario.png" --scenario "$scenario" -AppleLanguages '(fr)'
-done
-"$BIN" --render-panel "$OUT/panneau-speakers.en.png" --scenario speakers --light-only -AppleLanguages '(en)'
-COUNT="$(ls "$OUT"/*.png | wc -l | tr -d ' ')"
-[ "$COUNT" = "30" ] || { echo "expected 30 images, found $COUNT" >&2; exit 1; }
-echo "rendered 30 images in $OUT"
+echo "rendered 64 images in $OUT"

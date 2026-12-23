@@ -19,6 +19,11 @@ struct EarbudsPage: View {
             if let race = controller.race { raceSections(race) }
             if let nothing = controller.nothing { nothingSections(nothing) }
         }
+        .onAppear {
+            guard let draft = controller.demoDraft else { return }
+            newName = draft
+            renaming = true
+        }
     }
 
     // MARK: Renaming

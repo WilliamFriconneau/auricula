@@ -73,21 +73,21 @@ open_panel() {
 # One line per element: role, identifier, title, description, value. "entire contents" alone
 # names buttons by their position only, which would hide their labels from check_text.
 dump_panel() { # name
-  ui 'set out to ""
+  ui 'set dumpText to ""
 repeat with e in (entire contents of window 1)
-  set row to ""
+  set elementLine to ""
   try
-    set row to (role of e) as text
+    set elementLine to (role of e) as text
   end try
   repeat with a in {"AXIdentifier", "AXTitle", "AXDescription", "AXValue"}
     try
       set v to value of attribute (contents of a) of e
-      if v is not missing value then set row to row & " | " & (v as text)
+      if v is not missing value then set elementLine to elementLine & " | " & (v as text)
     end try
   end repeat
-  set out to out & row & linefeed
+  set dumpText to dumpText & elementLine & linefeed
 end repeat
-return out' >"$OUT/$1.txt" 2>&1 || true
+return dumpText' >"$OUT/$1.txt" 2>&1 || true
 }
 
 capture_panel() { # name [identifier-to-click-first]

@@ -26,23 +26,28 @@ jobs:
       - name: App bundle + E2E smoke test
         run: ./scripts/e2e.sh
 
-  # Real screen captures of the menu and the Settings window, as artifacts.
+  # Real screen captures of the panel, as artifacts. On GitHub's Mac: a self-hosted runner
+  # cannot drive System Events (AppleEvent timeout). One Mac does both appearances.
   captures:
     if: github.event_name == 'pull_request'
-    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"macos-latest"' || vars.MAC_RUNNER || '["self-hosted","macOS","xcode-27","auricula"]') }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        appearance: [light, dark]
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build
         run: BUILD_FLAGS="-c debug" ./scripts/build-app.sh
-      - name: Capture
-        run: ./scripts/capture-ui.sh ${{ matrix.appearance }} captures
+      - name: Capture light
+        run: ./scripts/capture-ui.sh light captures-light
+      - name: Capture dark
+        if: always()
+        run: ./scripts/capture-ui.sh dark captures-dark
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures-${{ matrix.appearance }}
-          path: captures
+          name: captures-light
+          path: captures-light
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-dark
+          path: captures-dark

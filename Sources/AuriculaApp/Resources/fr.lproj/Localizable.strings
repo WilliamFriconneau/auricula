@@ -180,7 +180,6 @@
 "The device does not report wind noise reduction." = "L’appareil n’indique pas la réduction du bruit du vent.";
 "The device has not been identified yet: changes are blocked." = "L’appareil n’est pas encore identifié : les modifications sont bloquées.";
 "The device rejected the new name." = "L’appareil a refusé le nouveau nom.";
-"The level your headphones reach at full volume. Leave 100 dB if you do not know." = "Le niveau atteint par votre casque au volume maximal. Laissez 100 dB si vous ne savez pas.";
 "The new name was not confirmed on both earbuds." = "Le nouveau nom n’a pas été confirmé sur les deux écouteurs.";
 "The new value was not confirmed when read back." = "La nouvelle valeur n’a pas été confirmée à la relecture.";
 "The second earbud refused the change." = "Le second écouteur a refusé la modification.";
@@ -242,3 +241,6 @@
 "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le mode précis est indisponible (%@) et le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
 "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Choisissez « Précis » dans Réglages → Limiteur, ou baissez le son sur l’appareil lui-même.";
 "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
+"Estimate, not adjusted yet." = "Estimation non réglée.";
+"The level this headphone reaches at full volume." = "Le niveau que ce casque atteint à plein volume.";
+"Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Les casques branchés sur la prise jack peuvent partager cette valeur : macOS ne les distingue pas toujours.";

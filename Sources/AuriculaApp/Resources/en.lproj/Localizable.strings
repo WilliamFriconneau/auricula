@@ -180,7 +180,6 @@
 "The device does not report wind noise reduction." = "The device does not report wind noise reduction.";
 "The device has not been identified yet: changes are blocked." = "The device has not been identified yet: changes are blocked.";
 "The device rejected the new name." = "The device rejected the new name.";
-"The level your headphones reach at full volume. Leave 100 dB if you do not know." = "The level your headphones reach at full volume. Leave 100 dB if you do not know.";
 "The new name was not confirmed on both earbuds." = "The new name was not confirmed on both earbuds.";
 "The new value was not confirmed when read back." = "The new value was not confirmed when read back.";
 "The second earbud refused the change." = "The second earbud refused the change.";
@@ -242,3 +241,6 @@
 "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.";
 "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.";
 "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.";
+"Estimate, not adjusted yet." = "Estimate, not adjusted yet.";
+"The level this headphone reaches at full volume." = "The level this headphone reaches at full volume.";
+"Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Headphones plugged into the jack may share this value: macOS does not always tell them apart.";

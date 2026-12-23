@@ -375,6 +375,7 @@ public final class AppModel: ObservableObject {
     func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }
     func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
     func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }
+    func setCalibration(_ key: DeviceKey, _ value: Double) { store.setCalibration(key, value) }
     func forget(_ key: DeviceKey) { store.forget(key) }
     func answer(_ key: DeviceKey, isHeadphone: Bool) { store.answer(key, isHeadphone: isHeadphone) }
 

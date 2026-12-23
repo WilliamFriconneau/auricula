@@ -152,6 +152,28 @@ private struct HeadphonesPage: View {
         }
     }
 
+    private func calibrationRow(_ out: KnownOutput) -> some View {
+        let value = out.calibratedMaxDB ?? AudioSettings.defaultCalibration
+        return LabeledContent {
+            HStack {
+                Text(Loc.decibels(value)).monospacedDigit()
+                Stepper(Loc.t("Real volume at 100%"),
+                        value: Binding(get: { value }, set: { model.setCalibration(out.key, $0) }),
+                        in: AudioSettings.calibrationRange, step: 1)
+                    .labelsHidden()
+                    .accessibilityValue(Loc.decibels(value))
+            }
+        } label: {
+            Text(Loc.t("Real volume at 100%"))
+            Text(out.calibratedMaxDB == nil
+                 ? Loc.t("Estimate, not adjusted yet.")
+                 : Loc.t("The level this headphone reaches at full volume."))
+            if out.kind == .builtIn {
+                Text(Loc.t("Headphones plugged into the jack may share this value: macOS does not always tell them apart."))
+            }
+        }
+    }
+
     @ViewBuilder private func rows(_ out: KnownOutput) -> some View {
         LabeledContent(Loc.t("Type"), value: out.typeName)
         if out.canBeHeadphone {
@@ -166,6 +188,7 @@ private struct HeadphonesPage: View {
                 LevelRow(title: Loc.t("Maximum level"),
                          value: Binding(get: { out.targetDB }, set: { model.setTarget(out.key, $0) }))
                     .disabled(!out.limiterEnabled)
+                calibrationRow(out)
             }
         } else {
             LabeledContent(Loc.t("Limiter"), value: Loc.t("Never limited"))
@@ -198,19 +221,6 @@ private struct LimiterPage: View {
                 }
             } footer: {
                 Text(Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access."))
-            }
-            Section {
-                LabeledContent(Loc.t("Real volume at 100%")) {
-                    HStack {
-                        Text(Loc.decibels(model.store.global.calibratedMaxDB)).monospacedDigit()
-                        Stepper(Loc.t("Real volume at 100%"), value: model.binding(\.calibratedMaxDB),
-                                in: AudioSettings.calibrationRange, step: 1)
-                            .labelsHidden()
-                            .accessibilityValue(Loc.decibels(model.store.global.calibratedMaxDB))
-                    }
-                }
-            } footer: {
-                Text(Loc.t("The level your headphones reach at full volume. Leave 100 dB if you do not know."))
             }
             Section {
                 LevelRow(title: Loc.t("Limit for a new headphone"), value: model.binding(\.defaultTargetDB))

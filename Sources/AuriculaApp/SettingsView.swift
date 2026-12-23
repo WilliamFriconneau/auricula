@@ -141,6 +141,9 @@ private struct HeadphonesPage: View {
                     }
                 }
             }
+            Section {
+                Toggle(Loc.t("Scroll on the menu bar icon to change the volume"), isOn: model.binding(\.scrollOnIcon))
+            }
         }
         .alert(Loc.t("Forget this output?"), isPresented: Binding(get: { forgetting != nil },
                                                                    set: { if !$0 { forgetting = nil } }),

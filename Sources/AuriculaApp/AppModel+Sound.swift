@@ -289,11 +289,13 @@ extension AppModel {
         }
     }
 
-    func applyMediaKey(_ action: MediaKeyAction) {
+    /// Only keys taken from macOS come here, so the volume sound is not played twice.
+    func applyMediaKey(_ action: MediaKeyAction, shift: Bool = false) {
         switch action {
         case .step(let delta):
             // One sixteenth per press, like macOS. No read back: it would make the slider bounce.
             if let v = panelVolume { setPanelVolume(min(1, max(0, v + (delta > 0 ? 1.0 : -1.0) / 16))) }
+            playVolumeFeedback(shift: shift)
         case .toggleMute: toggleMute()
         }
     }

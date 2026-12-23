@@ -6,6 +6,9 @@
 # Bluetooth access, no open session and no permission needed.
 # These are renders, not screen captures: they show neither the menu bar nor a real window
 # (title bar, translucency, focus). scripts/capture-ui.sh takes those.
+# Known differences from the real window: in the Settings renders, the footer notes are aligned to
+# the right, and the long WHO sentence of the Limiter pane is cut after "9…". Do not judge text
+# alignment or truncation on these images; use the screen captures.
 # Usage: scripts/render-ui.sh <output-directory> [path-to-Auricula-binary]
 set -eu
 cd "$(dirname "$0")/.."

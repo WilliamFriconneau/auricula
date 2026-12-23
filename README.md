@@ -174,4 +174,4 @@ with a toolbar of panes and grouped forms, and only system controls, fonts, colo
 - `scripts/capture-ui.sh <folder>` takes real screen captures of the menu, the Settings panes and
   the About panel, light and dark. It drives the screen and changes the system appearance: CI runs
   it on every pull request and keeps the images as the `captures` artifact.
-- `scripts/render-ui.sh <folder>` renders the Settings panes and the sound panel off screen, French and English, light and dark (64 PNG files). No session or permission needed; it shows neither the menu bar nor a real window.
+- `scripts/render-ui.sh <folder>` renders the Settings panes and the sound panel off screen, French and English, light and dark (64 PNG files). No session or permission needed; it shows neither the menu bar nor a real window. In these renders the footer notes are right-aligned and the long WHO sentence of the Limiter pane is cut: judge alignment and truncation on the screen captures.

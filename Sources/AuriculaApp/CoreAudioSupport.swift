@@ -153,8 +153,13 @@ enum CA {
     /// Device volume relative to its maximum, in dB (<= 0). Uses the device's own dB scale when it
     /// publishes one; otherwise an estimated taper (see LevelMath).
     static func volumeDB(_ id: AudioObjectID) -> Double? {
-        guard let scalar = volumeScalar(id) else { return nil }
-        let el = volumeElements(id).first ?? kAudioObjectPropertyElementMain
+        // With a balance set, channels differ: the limit must hold for the loudest one.
+        LevelMath.loudestVolumeDB(volumeElements(id).map { volumeDB(id, element: $0) })
+    }
+
+    private static func volumeDB(_ id: AudioObjectID, element el: AudioObjectPropertyElement) -> Double? {
+        guard let scalar = get(id, address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, el),
+                               Float32(0)) else { return nil }
         if let db = get(id, address(kAudioDevicePropertyVolumeDecibels, kAudioObjectPropertyScopeOutput, el), Float32(0)),
            let range = get(id, address(kAudioDevicePropertyVolumeRangeDecibels, kAudioObjectPropertyScopeOutput, el),
                            AudioValueRange(mMinimum: 0, mMaximum: 0)),

@@ -84,6 +84,7 @@ final class LimiterController {
     private var tap: AnyObject?
     private var timer: Timer?
     private var volumeListeners: [CA.Listener] = []
+    private var ceilingListeners: [CA.Listener] = []
     private var capDeviceID: AudioObjectID?
     private let capEngine = VolumeCapEngine()
     private let readQueue = DispatchQueue(label: "auricula.limiter.read", qos: .utility)
@@ -111,6 +112,11 @@ final class LimiterController {
             if #available(macOS 14.2, *) {
                 let t = (tap as? TapLimiter) ?? TapLimiter()
                 tap = t
+                // The volume is not read yet: assume it is at its maximum, so nothing is
+                // louder than the limit before the first measurement (start, output change).
+                if deviceChanged || !t.isRunning || t.outputUID != device.uid {
+                    t.shared.ceilingDBFS = LimiterController.ceilingDBFS(for: settings, volumeDB: nil)
+                }
                 if deviceChanged || !t.isRunning || t.outputUID != device.uid {
                     do { try t.start(outputUID: device.uid); mode = .signalLimiter; silentTicks = 0 } catch {
                         t.stop(); mode = .failed((error as? UserFacingError)?.message ?? UserMessage("%@", Loc.describe(error)))
@@ -122,8 +128,33 @@ final class LimiterController {
             stopTap()
             startVolumeCap(device)
         }
+        watchCeiling(device)
         startTimer()
         tick()
+    }
+
+    /// Ceiling for a device volume; nil (unknown) counts as full volume.
+    nonisolated static func ceilingDBFS(for plan: LimiterPlan, volumeDB: Double?) -> Float {
+        Float(LevelMath.limiterCeilingDBFS(targetDB: plan.targetDB, calibratedMaxDB: plan.calibratedMaxDB,
+                                           volumeDB: volumeDB ?? 0))
+    }
+
+    /// Reads the volume and sets the tap ceiling. Only ever runs on `readQueue`, so an older
+    /// reading cannot overwrite a newer one.
+    private func ceilingRefresh(_ id: AudioObjectID) -> (() -> Void)? {
+        guard #available(macOS 14.2, *), let t = tap as? TapLimiter, let plan else { return nil }
+        let shared = t.shared
+        return { shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: CA.volumeDB(id)) }
+    }
+
+    /// The ceiling follows the volume at once, not only at the next timer tick.
+    private func watchCeiling(_ device: AudioDevice) {
+        ceilingListeners.removeAll()
+        guard case .signalLimiter = mode, let refresh = ceilingRefresh(device.id) else { return }
+        ceilingListeners = ([kAudioObjectPropertyElementMain, 1, 2] as [AudioObjectPropertyElement]).compactMap {
+            CA.Listener(device.id, CA.address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, $0),
+                        queue: readQueue, refresh)
+        }
     }
 
     private func startVolumeCap(_ device: AudioDevice) {
@@ -159,19 +190,16 @@ final class LimiterController {
     /// The volume is read on a background queue; the main thread only updates the display.
     private func tick() {
         guard let device, plan != nil else { report(); return }
-        let id = device.id
+        let refresh = ceilingRefresh(device.id)
         readQueue.async { [weak self] in
-            let volumeDB = CA.volumeDB(id) ?? 0
-            DispatchQueue.main.async { self?.finishTick(device: device, volumeDB: volumeDB) }
+            refresh?()
+            DispatchQueue.main.async { self?.finishTick(device: device) }
         }
     }
 
-    private func finishTick(device current: AudioDevice, volumeDB: Double) {
-        guard let device, device.id == current.id, let settings = plan else { return }
+    private func finishTick(device current: AudioDevice) {
+        guard let device, device.id == current.id, plan != nil else { return }
         if #available(macOS 14.2, *), let t = tap as? TapLimiter, t.isRunning {
-            t.shared.ceilingDBFS = Float(LevelMath.limiterCeilingDBFS(targetDB: settings.targetDB,
-                                                                      calibratedMaxDB: settings.calibratedMaxDB,
-                                                                      volumeDB: volumeDB))
             // Safety: if other apps play but the tap only delivers digital silence, the capture
             // permission was probably refused. Fall back so the user is not left muted.
             if otherProcessIsPlaying() && t.shared.inputPeak == 0 { silentTicks += 1 } else { silentTicks = 0 }
@@ -204,6 +232,7 @@ final class LimiterController {
     func stopAll() {
         stopTap()
         stopVolumeCap()
+        ceilingListeners.removeAll()
         timer?.invalidate()
         timer = nil
         mode = .off

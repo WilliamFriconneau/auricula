@@ -76,6 +76,12 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
 
 /// What the limiter must do for the active output.
 public struct LimiterPlan: Equatable, Sendable {
+    public init(targetDB: Double, calibratedMaxDB: Double, useVolumeCap: Bool) {
+        self.targetDB = targetDB
+        self.calibratedMaxDB = calibratedMaxDB
+        self.useVolumeCap = useVolumeCap
+    }
+
     public var targetDB: Double
     public var calibratedMaxDB: Double
     public var useVolumeCap: Bool

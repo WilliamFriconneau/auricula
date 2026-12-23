@@ -95,7 +95,7 @@
 "Malformed frame." = "Trame mal formée.";
 "Mark as Headphone" = "Désigner comme casque";
 "Maximum level" = "Niveau maximal";
-"Maximum Level: %@" = "Niveau maximal : %@";
+"Maximum Level: about %@" = "Niveau maximal : environ %@";
 "Meditation" = "Méditation";
 "Memory key %@ cannot be written." = "La clé mémoire %@ ne peut pas être écrite.";
 "Microphone" = "Micro";
@@ -234,3 +234,6 @@
 "Right %@" = "Droit %@";
 "Case %@" = "Boîtier %@";
 "Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar." = "Auricula ne liste pas les destinations AirPlay comme une Apple TV : une fois le bouton d’Apple masqué, vous ne pouvez plus les choisir depuis la barre des menus.";
+"%@%%" = "%@ %%";
+"Turns the headphone down to aim for the chosen level." = "Baisse le son du casque pour viser le niveau choisi.";
+"Estimate, not a measurement: it does not guarantee your hearing is protected." = "Estimation, non mesurée : ne garantit pas la protection de votre audition.";

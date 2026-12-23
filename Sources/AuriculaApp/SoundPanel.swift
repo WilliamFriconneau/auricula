@@ -58,17 +58,10 @@ public struct SoundPanel: View {
             Text(Loc.t("Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar."))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-            // Side by side when both labels fit, stacked otherwise: never a cut label.
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    hintOpenButton
-                    Spacer()
-                    hintDoneButton
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    hintOpenButton
-                    hintDoneButton
-                }
+            // Stacked in every language: the French labels do not fit side by side.
+            VStack(alignment: .leading, spacing: 6) {
+                hintOpenButton
+                hintDoneButton
             }
         }
         .padding(10)
@@ -120,7 +113,7 @@ public struct SoundPanel: View {
                                           set: { model.setPanelVolume($0) }))
                         .disabled(model.panelVolume == nil)
                         .accessibilityLabel(Loc.t("Volume"))
-                        .accessibilityValue("\(Int((model.panelVolume ?? 0) * 100)) %")
+                        .accessibilityValue(Loc.percent(Int((model.panelVolume ?? 0) * 100)))
                         .accessibilityIdentifier("auricula.volume.slider")
                     Image(systemName: "speaker.wave.3.fill")
                         .foregroundStyle(.secondary)
@@ -208,7 +201,11 @@ public struct SoundPanel: View {
                 Toggle(Loc.t("Limiter"), isOn: Binding(
                     get: { limited.limiterEnabled },
                     set: { model.setLimiter(limited.key, $0) }))
-                if limited.limiterEnabled { levelMenu(for: limited) }
+                caption(Loc.t("Turns the headphone down to aim for the chosen level."))
+                if limited.limiterEnabled {
+                    levelMenu(for: limited)
+                    caption(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
+                }
                 if model.headsetMicPresent {
                     Toggle(Loc.t("Block Headset Microphone"), isOn: model.binding(\.blockHeadsetMic))
                 }
@@ -229,12 +226,12 @@ public struct SoundPanel: View {
     private var batteryText: String? {
         var parts: [String] = []
         if let battery = model.headphones.race?.battery {
-            if let l = battery.left { parts.append(Loc.t("Left %@", "\(l.percent) %")) }
-            if let r = battery.right { parts.append(Loc.t("Right %@", "\(r.percent) %")) }
-            if let c = battery.caseLevel { parts.append(Loc.t("Case %@", "\(c.percent) %")) }
+            if let l = battery.left { parts.append(Loc.t("Left %@", Loc.percent(Int(l.percent)))) }
+            if let r = battery.right { parts.append(Loc.t("Right %@", Loc.percent(Int(r.percent)))) }
+            if let c = battery.caseLevel { parts.append(Loc.t("Case %@", Loc.percent(Int(c.percent)))) }
         } else {
             for entry in model.headphones.nothing?.battery ?? [] {
-                let value = "\(entry.percent) %"
+                let value = Loc.percent(Int(entry.percent))
                 switch entry.part {
                 case .left?: parts.append(Loc.t("Left %@", value))
                 case .right?: parts.append(Loc.t("Right %@", value))
@@ -325,7 +322,7 @@ public struct SoundPanel: View {
     /// The maximum-level menu, as in the previous versions.
     private func levelMenu(for limited: KnownOutput) -> some View {
         let target = limited.targetDB
-        let title = Loc.t("Maximum Level: %@", Loc.decibels(target))
+        let title = Loc.t("Maximum Level: about %@", Loc.decibels(target))
         return Menu(title) {
             ForEach(LevelMenu.groups(current: target), id: \.category) { group in
                 Section(group.category.title) {

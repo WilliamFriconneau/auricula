@@ -95,7 +95,7 @@
 "Malformed frame." = "Malformed frame.";
 "Mark as Headphone" = "Mark as Headphone";
 "Maximum level" = "Maximum level";
-"Maximum Level: %@" = "Maximum Level: %@";
+"Maximum Level: about %@" = "Maximum Level: about %@";
 "Meditation" = "Meditation";
 "Memory key %@ cannot be written." = "Memory key %@ cannot be written.";
 "Microphone" = "Microphone";
@@ -234,3 +234,6 @@
 "Right %@" = "Right %@";
 "Case %@" = "Case %@";
 "Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar." = "Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar.";
+"%@%%" = "%@%%";
+"Turns the headphone down to aim for the chosen level." = "Turns the headphone down to aim for the chosen level.";
+"Estimate, not a measurement: it does not guarantee your hearing is protected." = "Estimate, not a measurement: it does not guarantee your hearing is protected.";

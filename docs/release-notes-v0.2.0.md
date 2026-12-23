@@ -19,6 +19,8 @@
 - **Micro : votre choix gagne.** Une entrée choisie dans le panneau n'est plus jamais annulée
   en silence par le bloqueur de micro du casque ; si les deux se contredisent, le panneau le
   dit et propose de bloquer ce micro.
+- **Niveaux en dB.** Ce sont des estimations, non mesurées : ils ne garantissent pas la protection de
+  votre audition. Le limiteur baisse le son du casque pour viser le niveau choisi.
 - Le limiteur ne s'applique toujours qu'aux sorties cochées comme casques : ni les
   haut-parleurs, ni les écrans.
 
@@ -47,6 +49,8 @@ Pour revenir en arrière : la 0.1.5 reste téléchargeable.
 - **Microphone: your choice wins.** An input picked in the panel is never silently undone by
   the headset-microphone blocker; when the two contradict, the panel says so and offers to
   block that microphone.
+- **dB levels.** They are estimates, not measurements: they do not guarantee your hearing is
+  protected. The limiter turns the headphone down to aim for the chosen level.
 - The limiter still applies only to outputs ticked as headphones: neither speakers nor
   screens.
 

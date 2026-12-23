@@ -19,9 +19,9 @@ PID=""
 stop() { [ -z "$PID" ] || kill "$PID" 2>/dev/null || true; [ -z "$PID" ] || wait "$PID" 2>/dev/null || true; PID=""; }
 trap stop EXIT
 
-start() { # scenario language
+start() { # scenario language [extra arguments]
   stop
-  "$BIN" --demo "$1" -AppleLanguages "($2)" & disown
+  "$BIN" --demo "$1" -AppleLanguages "($2)" ${3+"${@:3}"} & disown
   PID=$!
   wait_for 'exists menu bar item 1 of menu bar (count of menu bars) of it'
 }
@@ -167,6 +167,42 @@ check_text "panneau-conflit-en-$mode.txt" "Block this microphone"
 start firstlaunch en
 capture_panel "panneau-aide-en-$mode"
 check_text "panneau-aide-en-$mode.txt" "Replace the system Sound button"
+
+# The Settings window: the two entries of the panel, then the Limiter pane.
+capture_window() { # name window-title
+  if wait_for "exists window \"$2\""; then
+    sleep 0.8
+    screencapture -x -R"$(ui "get {position, size} of window \"$2\"" | tr -d ' ')" "$OUT/$1.png"
+  else
+    warn "$1: settings window $2 not reached"
+  fi
+}
+
+settings_shots() { # language suffix headphones-title earbuds-title limiter-title
+  start earbuds "$1" -settings.pane casques
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+    capture_window "reglages-auricula$2-$mode" "$3"
+  else
+    warn "settings not reached ($1)"
+  fi
+  start earbuds "$1" -settings.pane limiteur
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+    capture_window "reglages-limiteur$2-$mode" "$5"
+  else
+    warn "limiter settings not reached ($1)"
+  fi
+  start earbuds "$1"
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.device.earbuds"; then
+    capture_window "reglages-ecouteurs$2-$mode" "$4"
+  else
+    warn "earbud settings not reached ($1)"
+  fi
+}
+settings_shots fr "" "Casques" "Écouteurs" "Limiteur"
+settings_shots en "-en" "Headphones" "Earbuds" "Limiter"
 
 # The About panel, still French.
 start speakers fr

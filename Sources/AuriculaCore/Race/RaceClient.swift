@@ -95,6 +95,8 @@ public final class RaceClient: @unchecked Sendable {
             nextId += 1
             let id = nextId
             waiter = (id, matcher, cont)
+            // Left-overs of an earlier, truncated answer must not be glued to this one.
+            parser = RaceStreamParser()
             lock.unlock()
             do {
                 try transport.send(frame.encoded())

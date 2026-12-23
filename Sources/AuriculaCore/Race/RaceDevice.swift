@@ -94,7 +94,18 @@ public final class RaceDevice: @unchecked Sendable {
 
     /// Writes one setting, then re-reads and checks the new value.
     public func write(_ setting: YFYSetting, value: UInt16) async throws {
-        let mode = try guardState.authorize(setting, value: value)
+        var mode = try guardState.authorize(setting, value: value)
+        if mode == .legacy {
+            // The legacy write sends the whole array back and RACE has no checksum:
+            // only write an array that two reads in a row agree on.
+            let first = guardState.snapshot
+            try await readSettings()
+            guard state.settings == first else {
+                guardState.invalidateAfterWrite()
+                throw TransportError.unexpectedAnswer
+            }
+            mode = try guardState.authorize(setting, value: value)
+        }
         writeArmed = true
         defer { writeArmed = false }
         let wireValue = setting == .eqPreset ? (value & 0x0F) : value

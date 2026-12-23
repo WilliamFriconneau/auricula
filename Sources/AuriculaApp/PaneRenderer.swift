@@ -10,7 +10,7 @@ public enum PaneRenderer {
     /// Renders one Settings pane (light to `url`, dark to the same name with `.dark.png`).
     public static func render(_ tab: SettingsTab, to url: URL, scenario: String, lightOnly: Bool = false) throws {
         try renderBoth(to: url, lightOnly: lightOnly) {
-            SettingsPane(tab: tab, model: AppModel.demo(scenario: scenario), height: tab == .ecouteurs ? 1400 : 700)
+            SettingsPane(tab: tab, model: AppModel.demo(scenario: scenario), height: tab == .casques ? 1400 : 700)
         }
     }
 

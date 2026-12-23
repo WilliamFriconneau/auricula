@@ -237,7 +237,7 @@ public struct SoundPanel: View {
             if isEarbuds {
                 if let battery = batteryText { caption(battery) }
                 SettingsButton(before: {
-                    UserDefaults.standard.set(SettingsTab.ecouteurs.rawValue, forKey: "settings.pane")
+                    UserDefaults.standard.set(SettingsTab.casques.rawValue, forKey: "settings.pane")
                 }) { Text(Loc.t("Earbud Settings…")) }
                 .accessibilityIdentifier("auricula.device.earbuds")
             }

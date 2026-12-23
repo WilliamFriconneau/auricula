@@ -18,13 +18,13 @@ BIN="${2:-dist/Auricula.app/Contents/MacOS/Auricula}"
 for lang in fr en; do
   mkdir -p "$OUT/$lang"
   for scenario in earbuds speakers; do
-    for tab in casques limiteur micro ecouteurs; do
+    for tab in casques limiteur micro; do
       "$BIN" --render-tab "$tab" "$OUT/$lang/$tab-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
     done
   done
   "$BIN" --render-tab casques "$OUT/$lang/casques-newoutput.png" --scenario newoutput -AppleLanguages "($lang)"
   for scenario in renaming renamefailed; do
-    "$BIN" --render-tab ecouteurs "$OUT/$lang/ecouteurs-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
+    "$BIN" --render-tab casques "$OUT/$lang/ecouteurs-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
   done
   for scenario in speakers display-ddc display-plain micconflict firstlaunch; do
     "$BIN" --render-panel "$OUT/$lang/panneau-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"

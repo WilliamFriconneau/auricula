@@ -3,9 +3,9 @@ import SwiftUI
 import AppKit
 import AuriculaCore
 
-/// "Earbuds" tab: automatic detection, detected model and the earbuds' own settings
+/// Earbuds sections of an output's inspector: automatic detection, detected model and the earbuds' own settings
 /// (AirReps 0xAF project, Nothing / CMF). Write guards are in the controller and the core.
-struct EarbudsPage: View {
+struct EarbudsSections: View {
     @ObservedObject var controller: HeadphoneController
     @State private var newName = ""
     /// The name field stays hidden until asked for: a visible text field takes the focus
@@ -14,7 +14,7 @@ struct EarbudsPage: View {
     @FocusState private var nameFocused: Bool
 
     var body: some View {
-        Form {
+        Group {
             detectionSection
             if let race = controller.race { raceSections(race) }
             if let nothing = controller.nothing { nothingSections(nothing) }

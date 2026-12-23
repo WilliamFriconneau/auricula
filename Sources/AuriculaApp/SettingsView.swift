@@ -5,7 +5,7 @@ import AuriculaCore
 
 /// The panes of the Settings window, in toolbar order.
 public enum SettingsTab: String, CaseIterable, Identifiable {
-    case casques, limiteur, micro, ecouteurs
+    case casques, limiteur, micro
     public var id: String { rawValue }
 
     var title: String {
@@ -13,7 +13,6 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
         case .casques: return Loc.t("Outputs")
         case .limiteur: return Loc.t("Limiter")
         case .micro: return Loc.t("Microphone")
-        case .ecouteurs: return Loc.t("Earbuds")
         }
     }
 
@@ -23,7 +22,6 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
         case .casques: s = "hifispeaker"
         case .limiteur: s = "ear"
         case .micro: s = "mic"
-        case .ecouteurs: s = "airpods"
         }
         return s
     }
@@ -52,16 +50,15 @@ public struct SettingsView: View {
 struct SettingsPane: View {
     let tab: SettingsTab
     let model: AppModel
-    /// Height of the two scrolling panes; the renders pass a taller one to show them whole.
-    var height: CGFloat = 480
+    /// Height of the scrolling pane; the renders pass a taller one to show them whole.
+    var height: CGFloat = 520
 
     private static let width: CGFloat = 540
 
     var body: some View {
         switch tab {
-        // These two grow with the outputs and the earbuds: fixed height, the form scrolls.
-        case .casques: HeadphonesPage(model: model).formStyle(.grouped).frame(width: Self.width, height: height)
-        case .ecouteurs: EarbudsPage(controller: model.headphones).formStyle(.grouped).frame(width: Self.width, height: height)
+        // Grows with the outputs and the earbuds: fixed height, the tiles and the inspector scroll.
+        case .casques: OutputsPage(model: model).formStyle(.grouped).frame(width: OutputsPage.width, height: height)
         case .limiteur: LimiterPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         case .micro: MicPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         }
@@ -94,113 +91,12 @@ private struct LevelRow: View {
     }
 }
 
-private struct RiskLabel: View {
+struct RiskLabel: View {
     let risk: RiskCategory
     let text: String
 
     var body: some View {
         Label { Text(text) } icon: { Image(systemName: risk.symbol).foregroundStyle(risk.color) }
-    }
-}
-
-// MARK: - Outputs
-
-private struct HeadphonesPage: View {
-    @ObservedObject var model: AppModel
-    @State private var forgetting: KnownOutput?
-
-    private var sorted: [KnownOutput] {
-        model.store.outputs.sorted {
-            let a = $0.key == model.outputKey, b = $1.key == model.outputKey
-            if a != b { return a }
-            return $0.lastSeen > $1.lastSeen
-        }
-    }
-
-    var body: some View {
-        let outputs = sorted
-        Form {
-            if outputs.isEmpty {
-                Text(Loc.t("No output seen yet")).foregroundStyle(.secondary)
-            }
-            ForEach(outputs) { out in
-                Section {
-                    rows(out)
-                } header: {
-                    HStack {
-                        Label(out.displayName, systemImage: out.symbol)
-                        Spacer()
-                        if out.key == model.outputKey {
-                            Text(Loc.t("Current output")).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                } footer: {
-                    if out.key == outputs.last?.key {
-                        Text(Loc.t("The headphone limiter only acts on outputs you mark as headphones.") + " "
-                            + Loc.t("Speakers can have a volume maximum, off by default."))
-                    }
-                }
-            }
-            Section {
-                Toggle(Loc.t("Scroll on the menu bar icon to change the volume"), isOn: model.binding(\.scrollOnIcon))
-            }
-        }
-        .alert(Loc.t("Forget this output?"), isPresented: Binding(get: { forgetting != nil },
-                                                                   set: { if !$0 { forgetting = nil } }),
-               presenting: forgetting) { out in
-            Button(Loc.t("Forget"), role: .destructive) { model.forget(out.key) }
-            Button(Loc.t("Cancel"), role: .cancel) {}
-        } message: { _ in
-            Text(Loc.t("It will come back as a new output the next time it is connected."))
-        }
-    }
-
-    @ViewBuilder private func speakerRows(_ out: KnownOutput) -> some View {
-        if model.volumeIsSettable(out.key) {
-            Toggle(isOn: Binding(get: { out.speakerLimitOn == true },
-                                 set: { model.setSpeakerLimit(out.key, $0) })) {
-                Text(Loc.t("Limit volume"))
-                Text(model.limiterWarning(for: out.key)
-                     ?? Loc.t("Keeps the volume at or below this level while Auricula is running."))
-            }
-            if out.speakerLimitOn == true {
-                Stepper(Loc.t("Maximum volume: %@", Loc.percent(out.speakerPercent)),
-                        value: Binding(get: { out.speakerPercent }, set: { model.setSpeakerPercent(out.key, $0) }),
-                        in: KnownOutput.speakerPercentRange, step: 5)
-            }
-        } else {
-            LabeledContent(Loc.t("Limiter"), value: Loc.t("Volume not adjustable"))
-        }
-    }
-
-    @ViewBuilder private func rows(_ out: KnownOutput) -> some View {
-        LabeledContent(Loc.t("Type"), value: out.typeName)
-        if out.canBeHeadphone {
-            Toggle(Loc.t("This is a headphone"),
-                   isOn: Binding(get: { out.isHeadphone }, set: { model.setHeadphone(out.key, $0) }))
-            if out.isHeadphone {
-                Toggle(isOn: Binding(get: { out.limiterEnabled }, set: { model.setLimiter(out.key, $0) })) {
-                    Text(Loc.t("Limiter"))
-                    Text(model.limiterWarning(for: out.key)
-                         ?? Loc.t("Turns the headphone down to aim for the chosen level."))
-                }
-                LevelRow(title: Loc.t("Maximum level"),
-                         value: Binding(get: { out.targetDB }, set: { model.setTarget(out.key, $0) }))
-                    .disabled(!out.limiterEnabled)
-            }
-        }
-        if out.kind == .display {
-            LabeledContent(Loc.t("Limiter"), value: Loc.t("Not available for a screen"))
-        } else if out.canTakeSpeakerLimit {
-            speakerRows(out)
-        }
-        // Not for the current output, nor for the ones that are always there.
-        if model.canForget(out.key) {
-            HStack {
-                Spacer()
-                Button(Loc.t("Forget This Output…")) { forgetting = out }
-            }
-        }
     }
 }
 

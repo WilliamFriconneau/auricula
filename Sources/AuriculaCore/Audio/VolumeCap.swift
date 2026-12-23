@@ -29,8 +29,9 @@ public struct VolumeCapGovernor: Sendable {
     public mutating func decide(current: Float, cap: Float, now: TimeInterval) -> Float? {
         guard current > cap + Self.tolerance else { lastCurrent = nil; return nil }
         if now < pausedUntil { return nil }
-        // Same reading as after our last write: the device holds this value, do not insist.
-        if let last = lastCurrent, abs(last - current) < 0.0001 { return nil }
+        // Same reading as before our last write: the device may hold this value, or the volume was
+        // raised again before we looked. Do not insist at once, but try again a second later.
+        if let last = lastCurrent, abs(last - current) < 0.0001, now - (stamps.last ?? -.infinity) < 1 { return nil }
         stamps.removeAll { now - $0 > 1 }
         if stamps.count >= Self.maxWritesPerSecond {
             pausedUntil = now + Self.pauseSeconds

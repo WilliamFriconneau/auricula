@@ -191,6 +191,9 @@ final class LimiterController {
     private func tick() {
         guard let device, plan != nil else { report(); return }
         let refresh = ceilingRefresh(device.id)
+        // No notification may come if the volume was raised again before we looked.
+        let engine = capEngine
+        engine.queue.async { engine.evaluate() }
         readQueue.async { [weak self] in
             refresh?()
             DispatchQueue.main.async { self?.finishTick(device: device) }

@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.3"
+    public static let version = "0.2.4"
 }
 
 @MainActor
@@ -369,6 +369,10 @@ public final class AppModel: ObservableObject {
     /// Said under the limiter switch of the current output when the limit is not what it seems.
     func limiterWarning(for key: DeviceKey) -> String? {
         guard key == outputKey else { return nil }
+        // A speaker maximum has no "precise" mode to suggest.
+        if store.output(key)?.isSpeakerLimited == true, case .unprotected = limiterMode {
+            return Loc.t("No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.")
+        }
         switch limiterMode {
         case .failed, .unprotected: return limiterMode.label
         case .off, .signalLimiter, .volumeCap: return nil
@@ -378,6 +382,13 @@ public final class AppModel: ObservableObject {
     func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }
     func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
     func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }
+    func setSpeakerLimit(_ key: DeviceKey, _ value: Bool) { store.setSpeakerLimit(key, value) }
+    func setSpeakerPercent(_ key: DeviceKey, _ value: Int) { store.setSpeakerPercent(key, value) }
+    /// False only for a connected output whose volume the Mac cannot set: no switch is shown for it.
+    func volumeIsSettable(_ key: DeviceKey) -> Bool {
+        guard live, let device = outputs.first(where: { $0.key == key }) else { return true }
+        return CA.canSetVolume(device.id)
+    }
     func forget(_ key: DeviceKey) { store.forget(key) }
     func answer(_ key: DeviceKey, isHeadphone: Bool) { store.answer(key, isHeadphone: isHeadphone) }
 

@@ -1,3 +1,28 @@
+# Rollback from 0.2.4 to 0.2.3
+
+0.2.3 ignores the speaker maximum added by 0.2.4 and drops it at its next save. Keep a copy before installing:
+
+```sh
+mkdir -p ~/Backups/auricula-0.2.3 && cd ~/Backups/auricula-0.2.3
+defaults export dev.loculus.auricula preferences-0.2.3.plist
+ditto -c -k --keepParent /Applications/Auricula.app Auricula-0.2.3.zip
+```
+
+To go back. The archive is checked aside first, and the replaced app is kept:
+
+```sh
+cd ~/Backups/auricula-0.2.3 &&
+old=$(mktemp -d ./check.XXXXXX) && ditto -x -k Auricula-0.2.3.zip "$old" &&
+codesign --verify --deep --strict "$old/Auricula.app" &&
+test "$(plutil -extract CFBundleShortVersionString raw "$old/Auricula.app/Contents/Info.plist")" = 0.2.3 &&
+{ pkill -x Auricula || true; } && sleep 1 &&
+mv /Applications/Auricula.app "$old/replaced.app" &&
+ditto "$old/Auricula.app" /Applications/Auricula.app &&
+open /Applications/Auricula.app
+```
+
+---
+
 # Rollback from 0.2.3 to 0.2.2
 
 Settings need no conversion: 0.2.3 only adds one switch, which 0.2.2 ignores. Keep a copy before installing:
@@ -12,7 +37,7 @@ To go back. The archive is checked aside first, and the replaced app is kept:
 
 ```sh
 cd ~/Backups/auricula-0.2.2 &&
-old=$(mktemp -d ./check.0.2.30.2.30.2.30.2.30.2.30.2.3) && ditto -x -k Auricula-0.2.2.zip "$old" &&
+old=$(mktemp -d ./check.XXXXXX) && ditto -x -k Auricula-0.2.2.zip "$old" &&
 codesign --verify --deep --strict "$old/Auricula.app" &&
 test "$(plutil -extract CFBundleShortVersionString raw "$old/Auricula.app/Contents/Info.plist")" = 0.2.2 &&
 { pkill -x Auricula || true; } && sleep 1 &&

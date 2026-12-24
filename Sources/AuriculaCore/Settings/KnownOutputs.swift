@@ -56,6 +56,9 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var limiterEnabled: Bool
     public var targetDB: Double
     public var lastSeen: Date
+    /// Volume maximum for a speaker. Optional so that data written before these fields still decodes.
+    public var speakerLimitOn: Bool?
+    public var speakerMaxPercent: Int?
 
     public var id: DeviceKey { key }
 
@@ -75,11 +78,24 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
 
     /// The one rule that decides whether the limiter acts.
     public var isLimited: Bool { isHeadphone && limiterEnabled && canBeHeadphone }
+
+    public static let speakerPercentRange: ClosedRange<Int> = 10...100
+    public static let defaultSpeakerPercent = 60
+
+    /// Every output that is not marked as a headphone can take a volume maximum, except a screen,
+    /// whose volume belongs to the screen itself. Whether the Mac can set the volume is only known
+    /// for a connected device.
+    public var canTakeSpeakerLimit: Bool { !isHeadphone && kind != .display }
+
+    public var isSpeakerLimited: Bool { canTakeSpeakerLimit && speakerLimitOn == true }
+
+    public var speakerPercent: Int { speakerMaxPercent ?? KnownOutput.defaultSpeakerPercent }
 }
 
 /// What the limiter must do for the active output.
 public struct LimiterPlan: Equatable, Sendable {
-    public init(targetDB: Double, calibratedMaxDB: Double, useVolumeCap: Bool) {
+    public init(targetDB: Double, calibratedMaxDB: Double, useVolumeCap: Bool, speakerScalar: Float? = nil) {
+        self.speakerScalar = speakerScalar
         self.targetDB = targetDB
         self.calibratedMaxDB = calibratedMaxDB
         self.useVolumeCap = useVolumeCap
@@ -88,6 +104,8 @@ public struct LimiterPlan: Equatable, Sendable {
     public var targetDB: Double
     public var calibratedMaxDB: Double
     public var useVolumeCap: Bool
+    /// Set for a speaker: the highest volume slider position. No dB estimate is involved.
+    public var speakerScalar: Float?
 }
 
 /// What the menu shows for the current output.
@@ -166,6 +184,18 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         outputs[i].targetDB = min(max(value, AudioSettings.targetRange.lowerBound), AudioSettings.targetRange.upperBound)
     }
 
+    public mutating func setSpeakerLimit(_ key: DeviceKey, _ value: Bool) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        if value && !outputs[i].canTakeSpeakerLimit { return }
+        outputs[i].speakerLimitOn = value
+    }
+
+    public mutating func setSpeakerPercent(_ key: DeviceKey, _ value: Int) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        let range = KnownOutput.speakerPercentRange
+        outputs[i].speakerMaxPercent = min(max(value, range.lowerBound), range.upperBound)
+    }
+
     public mutating func decline(_ key: DeviceKey) {
         if !declined.contains(key) { declined.append(key) }
     }
@@ -199,7 +229,12 @@ public struct SettingsStore: Codable, Equatable, Sendable {
 
     /// The limiter plan for an output, or nil when the limiter must do nothing.
     public func plan(for key: DeviceKey?) -> LimiterPlan? {
-        guard let key, let o = output(key), o.isLimited else { return nil }
+        guard let key, let o = output(key) else { return nil }
+        if o.isSpeakerLimited {
+            return LimiterPlan(targetDB: o.targetDB, calibratedMaxDB: global.calibratedMaxDB, useVolumeCap: true,
+                               speakerScalar: Float(o.speakerPercent) / 100)
+        }
+        guard o.isLimited else { return nil }
         return LimiterPlan(targetDB: o.targetDB, calibratedMaxDB: global.calibratedMaxDB, useVolumeCap: global.useVolumeCap)
     }
 

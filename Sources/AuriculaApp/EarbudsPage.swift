@@ -3,18 +3,20 @@ import SwiftUI
 import AppKit
 import AuriculaCore
 
-/// "Earbuds" tab: automatic detection, detected model and the earbuds' own settings
+/// Earbuds sections of an output's inspector: automatic detection, detected model and the earbuds' own settings
 /// (AirReps 0xAF project, Nothing / CMF). Write guards are in the controller and the core.
-struct EarbudsPage: View {
+struct EarbudsSections: View {
     @ObservedObject var controller: HeadphoneController
     @State private var newName = ""
     /// The name field stays hidden until asked for: a visible text field takes the focus
     /// when the window opens, which scrolls the form to the bottom.
     @State private var renaming = false
     @FocusState private var nameFocused: Bool
+    /// Which earbud the tap controls are shown for.
+    @State private var rightSide = false
 
     var body: some View {
-        Form {
+        Group {
             detectionSection
             if let race = controller.race { raceSections(race) }
             if let nothing = controller.nothing { nothingSections(nothing) }
@@ -75,8 +77,9 @@ struct EarbudsPage: View {
     // MARK: AirReps / Airoha (RACE)
 
     private static let soundSettings: [YFYSetting] = [.ancMode, .ancScene, .eqPreset, .gameMode, .windNoise, .headTracking]
-    private static let controlSettings: [YFYSetting] = [.doubleTapLeft, .doubleTapRight, .longPressLeft, .longPressRight,
-                                                        .tripleTapLeft, .tripleTapRight, .fiveTapLeft, .fiveTapRight]
+    private static let leftControls: [YFYSetting] = [.doubleTapLeft, .tripleTapLeft, .fiveTapLeft, .longPressLeft]
+    private static let rightControls: [YFYSetting] = [.doubleTapRight, .tripleTapRight, .fiveTapRight, .longPressRight]
+    private static let stackedSettings: Set<YFYSetting> = [.longPressLeft, .longPressRight, .tripleTapLeft, .tripleTapRight]
     private static let connectionSettings: [YFYSetting] = [.multipoint, .popup, .earDetection]
 
     @ViewBuilder private func raceSections(_ s: RaceDeviceState) -> some View {
@@ -89,15 +92,21 @@ struct EarbudsPage: View {
                 }
             }
             let sound = present(Self.soundSettings)
-            let controls = present(Self.controlSettings)
+            let controls = present(rightSide ? Self.rightControls : Self.leftControls)
             let connection = present(Self.connectionSettings)
             if !sound.isEmpty {
                 Section(Loc.t("Sound")) {
                     ForEach(sound, id: \.rawValue) { setting in settingRow(setting, settings: settings, projectId: s.checkDevice?.projectId) }
                 }
             }
-            if !controls.isEmpty {
+            if !present(Self.leftControls + Self.rightControls).isEmpty {
                 Section(Loc.t("Controls")) {
+                    Picker(Loc.t("Controls"), selection: $rightSide) {
+                        Text(Loc.t("Left")).tag(false)
+                        Text(Loc.t("Right")).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                     ForEach(controls, id: \.rawValue) { setting in settingRow(setting, settings: settings, projectId: s.checkDevice?.projectId) }
                 }
             }
@@ -173,6 +182,16 @@ struct EarbudsPage: View {
             Toggle(Loc.t(setting.label),
                    isOn: Binding(get: { value == sw.on }, set: { controller.writeRace(setting, $0 ? sw.on : sw.off) }))
                 .disabled(locked)
+        } else if Self.stackedSettings.contains(setting) {
+            // These values are too long to share a row with their label: they get a line of their own.
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Loc.t(setting.label))
+                picker(Loc.t(setting.label), options(for: setting, raw: raw, value: value, projectId: projectId),
+                       Binding(get: { value }, set: { controller.writeRace(setting, $0) }))
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .disabled(locked)
         } else {
             picker(Loc.t(setting.label), options(for: setting, raw: raw, value: value, projectId: projectId),
                    Binding(get: { value }, set: { controller.writeRace(setting, $0) }))
@@ -193,10 +212,10 @@ struct EarbudsPage: View {
             options = RaceModelCatalog.sceneLabels(projectId: p).enumerated().map { (UInt16($0.offset + 1), $0.element) }
         }
         if setting == .eqPreset {
-            options = (0..<YFYEqPreset(byte: raw).count).map { (UInt16($0), Loc.t("Preset %@", String($0 + 1))) }
+            options = (0..<YFYEqPreset(byte: raw).count).map { (UInt16($0), String($0 + 1)) }
         }
         if !options.contains(where: { $0.0 == value }) { options.append((value, Loc.t("Value %@", String(value)))) }
-        return options.map { ($0.0, Loc.t($0.1)) }
+        return setting == .eqPreset ? options : options.map { ($0.0, Loc.t($0.1)) }
     }
 
     // MARK: Nothing / CMF

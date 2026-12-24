@@ -72,8 +72,6 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var calibratedMaxDB: Double?
     /// True when this output keeps a limit of its own instead of following the shared one.
     public var ownTargetDB: Bool?
-    /// Quietest gain heard per test frequency, nil until a threshold run is recorded.
-    public var thresholdGains: [Int: Double]?
     /// Every threshold run of this headphone, oldest first. Nil until one is recorded.
     public var audiograms: [Audiogram]?
     /// Last change of a setting of this output (not of `lastSeen`), see `SettingsStore.stamp`.

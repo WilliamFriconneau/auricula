@@ -34,6 +34,6 @@ extension SettingsStore {
             removedOutputs = (removedOutputs ?? [:]).merging([gone.key: now]) { _, new in new }
         }
         if old.calibrationReference != calibrationReference { calibrationReferenceModifiedAt = now }
-        if old.global != global { globalModifiedAt = now }
+        if SharedSettings(old.global) != SharedSettings(global) { globalModifiedAt = now }
     }
 }

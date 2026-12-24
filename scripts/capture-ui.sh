@@ -167,6 +167,19 @@ start firstlaunch fr
 capture_panel "panneau-aide-$mode"
 check_text "panneau-aide-$mode.txt" "Remplacer le bouton Son"
 
+# The panel once the first-launch help is dismissed: the window must shrink with it. The whole
+# window is pictured, so a height left over shows as blank bands.
+start firstlaunch fr
+open_panel
+if click_id "auricula.hint.ok"; then
+  sleep 1
+  screencapture -x -R"$(panel_rect)" "$OUT/panneau-apres-compris-$mode.png"
+  dump_panel "panneau-apres-compris-$mode"
+else
+  warn "after Got It: button not reached"
+fi
+ui 'key code 53' >/dev/null 2>&1 || true
+
 # English panel.
 start speakers en
 capture_panel "panneau-speakers-en-$mode"

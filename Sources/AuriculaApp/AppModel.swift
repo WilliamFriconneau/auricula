@@ -43,6 +43,8 @@ public final class AppModel: ObservableObject {
     let headphones = HeadphoneController()
     /// Hardware keys for display volume (started only with the user's permission).
     let keyboard = KeyboardVolumeController()
+
+    func liveLevelDB() -> Double? { limiter.liveLevelDB() }
     var feedback = VolumeFeedback()
     var pendingFeedback: DispatchWorkItem?
     /// DDC/CI controllers by output device UID (demo screens included).
@@ -106,6 +108,15 @@ public final class AppModel: ObservableObject {
         applySettings()
         // Automatically detect connected earbuds (read-only).
         headphones.autoDetect()
+        syncKeyboardPermission()
+        if !store.global.permissionsIntroShown {
+            // After launch: the window needs a running application.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.store.global.permissionsIntroShown = true
+                PermissionsWindow.show(model: self)
+            }
+        }
     }
 
     /// Fixed demonstration data, used to render the views. No system access.

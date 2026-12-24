@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 import AppKit
-import ApplicationServices
-import CoreBluetooth
 import AuriculaCore
 
 /// The panes of the Settings window, in toolbar order.
 public enum SettingsTab: String, CaseIterable, Identifiable {
-    case casques, limiteur, general
+    case casques, limiteur, general, permissions
     public var id: String { rawValue }
 
     var title: String {
@@ -15,6 +13,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
         case .casques: return Loc.t("Outputs")
         case .limiteur: return Loc.t("Limiter")
         case .general: return Loc.t("General")
+        case .permissions: return Loc.t("Permissions")
         }
     }
 
@@ -24,6 +23,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
         case .casques: s = "hifispeaker"
         case .limiteur: s = "ear"
         case .general: s = "gearshape"
+        case .permissions: s = "hand.raised"
         }
         return s
     }
@@ -63,6 +63,7 @@ struct SettingsPane: View {
         case .casques: OutputsPage(model: model).formStyle(.grouped).frame(width: OutputsPage.width, height: height)
         case .limiteur: LimiterPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         case .general: GeneralPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
+        case .permissions: PermissionsPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -149,6 +150,15 @@ private struct LimiterPage: View {
                         .labelsHidden()
                         .accessibilityValue("\(Loc.decibels(value)), \(risk.title)")
                     RiskLabel(risk: risk, text: risk.title)
+                    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                        LabeledContent(Loc.t("Level now (estimate)"),
+                                       value: model.liveLevelDB().map { Loc.decibels($0.rounded()) } ?? "–")
+                            .monospacedDigit()
+                    }
+                    if model.liveLevelDB() == nil {
+                        Text(Loc.t("Shown while the Precise limiter is working and sound is playing."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     Text(Loc.t("Used by every headphone that has no limit of its own."))
                     Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
                         .font(.footnote).foregroundStyle(.secondary)
@@ -198,10 +208,6 @@ private struct LimiterPage: View {
 
 private struct GeneralPage: View {
     @ObservedObject var model: AppModel
-    /// Read again each time the window comes back from System Settings. Neither call asks for anything.
-    @State private var accessibility = false
-    @State private var bluetooth = false
-
     var body: some View {
         Form {
             Section(Loc.t("Microphone")) {
@@ -223,29 +229,21 @@ private struct GeneralPage: View {
                     Text(Loc.t("For adjustable displays"))
                 }
             }
-            Section(Loc.t("Permissions")) {
-                permission(Loc.t("Accessibility"), allowed: accessibility, pane: "Privacy_Accessibility")
-                permission(Loc.t("Bluetooth"), allowed: bluetooth, pane: "Privacy_Bluetooth")
-            }
-        }
-        .onAppear { read() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in read() }
-    }
-
-    private func read() {
-        accessibility = AXIsProcessTrusted()
-        bluetooth = CBManager.authorization == .allowedAlways
-    }
-
-    private func permission(_ title: String, allowed: Bool, pane: String) -> some View {
-        LabeledContent(title) {
-            Label(allowed ? Loc.t("Allowed") : Loc.t("Not allowed"),
-                  systemImage: allowed ? "checkmark.circle" : "xmark.circle")
-            Button(Loc.t("Open Settings…")) {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
-                    NSWorkspace.shared.open(url)
-                }
+            Section(Loc.t("System audio")) {
+                LabeledContent(Loc.t("Precise limiter"), value: systemAudioState)
+                Text(Loc.t("macOS does not let Auricula read this permission: this shows what the limiter is doing."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
+
+    private var systemAudioState: String {
+        switch model.limiterMode {
+        case .signalLimiter: return Loc.t("Receiving system audio")
+        case .failed, .unprotected: return model.limiterMode.label
+        default: return Loc.t("Not in use")
+        }
+    }
+
 }

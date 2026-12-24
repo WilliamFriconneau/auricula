@@ -143,6 +143,14 @@ final class LimiterController {
         tick()
     }
 
+    /// Estimated level sent to the headphone right now; nil unless the signal limiter runs.
+    func liveLevelDB() -> Double? {
+        guard #available(macOS 14.2, *), case .signalLimiter = mode, let t = tap as? TapLimiter, t.isRunning,
+              let plan else { return nil }
+        return LimiterDisplay.liveLevelDB(outputPeak: t.shared.outputPeak, volumeDB: Double(t.shared.volumeDB),
+                                          calibratedMaxDB: plan.calibratedMaxDB)
+    }
+
     /// Ceiling for a device volume; nil (unknown) counts as full volume.
     nonisolated static func ceilingDBFS(for plan: LimiterPlan, volumeDB: Double?) -> Float {
         Float(LevelMath.limiterCeilingDBFS(targetDB: plan.targetDB, calibratedMaxDB: plan.calibratedMaxDB,
@@ -154,7 +162,11 @@ final class LimiterController {
     private func ceilingRefresh(_ id: AudioObjectID) -> (() -> Void)? {
         guard #available(macOS 14.2, *), let t = tap as? TapLimiter, let plan else { return nil }
         let shared = t.shared
-        return { shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: CA.volumeDB(id)) }
+        return {
+            let volume = CA.volumeDB(id)
+            shared.volumeDB = Float(volume ?? 0)
+            shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: volume)
+        }
     }
 
     /// The ceiling follows the volume at once, not only at the next timer tick.

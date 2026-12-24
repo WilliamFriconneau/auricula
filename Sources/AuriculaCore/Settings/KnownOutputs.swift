@@ -18,6 +18,10 @@ public struct AudioSettings: Codable, Equatable, Sendable {
     public var keyboardControlForDisplays: Bool = false
     /// The first-launch help about replacing the system Sound button has been shown.
     public var appleSoundHintShown: Bool = false
+    /// The user switched the keyboard keys off: a permission must not switch them back on.
+    public var keyboardOptedOut: Bool = false
+    /// The first-launch permissions window has been shown.
+    public var permissionsIntroShown: Bool = false
     /// Scrolling over the menu bar icon changes the volume.
     public var scrollOnIcon: Bool = true
 
@@ -31,6 +35,7 @@ public struct AudioSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case blockHeadsetMic, calibratedMaxDB, useVolumeCap, defaultTargetDB
         case explicitInputUID, keyboardControlForDisplays, appleSoundHintShown, scrollOnIcon
+        case keyboardOptedOut, permissionsIntroShown
     }
 
     /// Reads fields one by one, so data written by a version that did not know the newest
@@ -44,6 +49,8 @@ public struct AudioSettings: Codable, Equatable, Sendable {
         explicitInputUID = try c.decodeIfPresent(String.self, forKey: .explicitInputUID)
         keyboardControlForDisplays = try c.decodeIfPresent(Bool.self, forKey: .keyboardControlForDisplays) ?? false
         appleSoundHintShown = try c.decodeIfPresent(Bool.self, forKey: .appleSoundHintShown) ?? false
+        keyboardOptedOut = try c.decodeIfPresent(Bool.self, forKey: .keyboardOptedOut) ?? false
+        permissionsIntroShown = try c.decodeIfPresent(Bool.self, forKey: .permissionsIntroShown) ?? false
         scrollOnIcon = try c.decodeIfPresent(Bool.self, forKey: .scrollOnIcon) ?? true
     }
 }

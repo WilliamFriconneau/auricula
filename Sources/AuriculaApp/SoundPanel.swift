@@ -272,6 +272,7 @@ public struct SoundPanel: View {
                     set: { model.toggleKeyboard($0) }))
                 if model.keyboardDenied {
                     caption(Loc.t("Allow Auricula in System Settings, in Privacy & Security → Accessibility, then try again."))
+                    Button(Loc.t("Open Settings…")) { Permissions.allow(.accessibility) }
                 }
             }
             if let limited {

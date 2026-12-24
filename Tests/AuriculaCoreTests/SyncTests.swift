@@ -173,10 +173,12 @@ final class SyncTests: XCTestCase {
     }
 
     func testSwitchedOffTheRestIsSyncedWithoutTheLevelTests() throws {
-        _ = try cloud.sync(tested(), choice: SyncChoice(answered: true, levelTests: false))
+        let off = SyncChoice(answered: true, levelTests: false)
+        var a = tested()
+        change(&a, at: 5) { $0.setTarget(key, 70) }
+        _ = try cloud.sync(a, choice: off)
         XCTAssertNil(try sent())
-        XCTAssertEqual(try cloud.sync(mac(limit: 90), choice: SyncChoice(answered: true, levelTests: false))?
-            .store.output(key)?.targetDB, 80)
+        XCTAssertEqual(try cloud.sync(mac(), choice: off)?.store.output(key)?.targetDB, 70)
     }
 
     func testAMacSwitchedOffLeavesTheOthersLevelTests() throws {

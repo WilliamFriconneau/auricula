@@ -388,6 +388,9 @@ for lang in fr en; do
     warn "restore confirmation not reached ($lang)"
   fi
 
+  start screen-headphone $lang
+  capture_panel "sousmenu-ecran-casque$suffix-$mode" "auricula.device.disclosure"
+
   permissions="Autorisations"; [ $lang = fr ] || permissions="Permissions"
   start welcome $lang
   capture_window "accueil$suffix-$mode" "$permissions"

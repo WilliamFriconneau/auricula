@@ -182,6 +182,8 @@ final class LimiterController {
     private func startVolumeCap(_ device: AudioDevice) {
         if case .failed = mode {} else { mode = .volumeCap }
         guard let plan else { return }
+        // Never the Mac's volume on a screen: said as not protected.
+        if plan.screen { stopVolumeCap(); capHolds = false; return }
         let id = device.id
         // Known at once: an output without a settable volume is never shown as capped.
         capHolds = CA.canSetVolume(id)

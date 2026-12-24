@@ -335,6 +335,13 @@ public final class AppModel: ObservableObject {
             m.store.global.keyboardControlForDisplays = false
             m.keyboardDenied = true
             return m
+        case "screen-headphone":
+            let m = demoDisplay(ddcResponds: true)
+            let screen = DeviceKey(rawValue: "demo:screen")
+            m.store.noteSeen(key: screen, name: Loc.t("Demo HDMI screen"), kind: .display)
+            m.store.setHeadphone(screen, true)
+            m.limiterMode = .signalLimiter
+            return m
         case "welcome", "welcome-update":
             let m = demoSpeakers()
             // After launch: the window needs a running application.

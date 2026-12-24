@@ -222,6 +222,8 @@
 "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le mode précis est indisponible (%@) et le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
 "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Choisissez « Précis » dans Réglages → Limiteur, ou baissez le son sur l’appareil lui-même.";
 "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
+"Auricula stopped" = "Auricula s’est arrêtée";
+"Auricula froze several times in ten minutes, so it was not started again. Open it again from Applications." = "Auricula s’est bloquée plusieurs fois en dix minutes : elle n’a pas été relancée. Ouvrez-la de nouveau depuis Applications.";
 "Limit volume" = "Limiter le volume";
 "Maximum volume: %@" = "Volume maximal : %@";
 "The Mac cannot set this output's volume: no limit is possible." = "Le Mac ne peut pas régler le volume de cette sortie : aucune limite possible.";
@@ -327,4 +329,7 @@
 "Is this the same headphone as “%@”?" = "C’est le même casque que « %@ » ?";
 "Yes, Use Its Settings" = "Oui, reprendre ses réglages";
 "No, Another One" = "Non, un autre";
-"Settings are copied to your iCloud Drive to follow you on your Macs; level tests only if you turn them on in General." = "Les réglages sont copiés dans votre iCloud Drive pour vous suivre sur vos Mac ; les tests de niveau seulement si vous les activez dans Général.";
+"Nothing is sent until you press Continue." = "Rien n’est envoyé avant que vous appuyiez sur Continuer.";
+"Show…" = "Afficher…";
+"Your settings and level test results go to your iCloud Drive, to follow you on your Macs." = "Vos réglages et vos tests de niveau vont dans votre iCloud Drive, pour vous suivre sur vos Mac.";
+"Health data: switch off to keep them on this Mac." = "Données de santé : éteignez pour les garder sur ce Mac.";

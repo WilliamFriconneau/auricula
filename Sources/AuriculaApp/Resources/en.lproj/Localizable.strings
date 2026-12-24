@@ -222,6 +222,8 @@
 "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.";
 "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.";
 "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.";
+"Auricula stopped" = "Auricula stopped";
+"Auricula froze several times in ten minutes, so it was not started again. Open it again from Applications." = "Auricula froze several times in ten minutes, so it was not started again. Open it again from Applications.";
 "Limit volume" = "Limit volume";
 "Maximum volume: %@" = "Maximum volume: %@";
 "The Mac cannot set this output's volume: no limit is possible." = "The Mac cannot set this output's volume: no limit is possible.";
@@ -327,4 +329,7 @@
 "Is this the same headphone as “%@”?" = "Is this the same headphone as “%@”?";
 "Yes, Use Its Settings" = "Yes, Use Its Settings";
 "No, Another One" = "No, Another One";
-"Settings are copied to your iCloud Drive to follow you on your Macs; level tests only if you turn them on in General." = "Settings are copied to your iCloud Drive to follow you on your Macs; level tests only if you turn them on in General.";
+"Nothing is sent until you press Continue." = "Nothing is sent until you press Continue.";
+"Show…" = "Show…";
+"Your settings and level test results go to your iCloud Drive, to follow you on your Macs." = "Your settings and level test results go to your iCloud Drive, to follow you on your Macs.";
+"Health data: switch off to keep them on this Mac." = "Health data: switch off to keep them on this Mac.";

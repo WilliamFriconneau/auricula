@@ -4,12 +4,13 @@ import AuriculaCore
 
 /// What the settings say about the iCloud Drive file.
 enum SyncStatus: Equatable {
-    case off, waiting, noICloud, refused, newerVersion, failed
+    case off, unanswered, waiting, noICloud, refused, newerVersion, failed
     case synced(Date)
 
     var text: String {
         switch self {
         case .off: return Loc.t("Off: settings stay on this Mac.")
+        case .unanswered: return Loc.t("Nothing is sent until you press Continue.")
         case .waiting: return Loc.t("Waiting for iCloud…")
         case .noICloud: return Loc.t("iCloud Drive is not available: settings stay on this Mac.")
         case .refused: return Loc.t("macOS refused access to iCloud Drive: settings stay on this Mac.")
@@ -25,6 +26,7 @@ extension AppModel {
     private static let syncOffKey = "sync.off"
     private static let syncTestsKey = "sync.levelTests"
     private static let syncPendingKey = "sync.pending"
+    private static let syncAnsweredKey = "sync.answered"
 
     var syncEnabled: Bool {
         get { !defaults.bool(forKey: Self.syncOffKey) }
@@ -34,14 +36,26 @@ extension AppModel {
             if newValue { syncNow() } else { syncStatus = .off }
         }
     }
-    /// Level test results are health data: their own switch, off until the user turns it on.
+    /// Level test results are health data: their own switch, sent only once the user has been told.
     var syncLevelTests: Bool {
-        get { defaults.bool(forKey: Self.syncTestsKey) }
+        get { syncChoice.levelTests }
         set {
             objectWillChange.send()
             defaults.set(newValue, forKey: Self.syncTestsKey)
             syncNow()
         }
+    }
+
+    var syncChoice: SyncChoice {
+        SyncChoice(answered: defaults.bool(forKey: Self.syncAnsweredKey),
+                   levelTests: defaults.object(forKey: Self.syncTestsKey) as? Bool)
+    }
+
+    /// "Continue" in the welcome window.
+    func answerSync(levelTests: Bool) {
+        objectWillChange.send()
+        defaults.set(true, forKey: Self.syncAnsweredKey)
+        syncLevelTests = levelTests
     }
 
     func startSync() {
@@ -65,14 +79,15 @@ extension AppModel {
     func syncNow() {
         guard live else { return }
         guard syncEnabled else { syncStatus = .off; return }
+        let choice = syncChoice
+        guard choice.answered else { syncStatus = .unanswered; return }
         let snapshot = store
-        let audiograms = syncLevelTests
         syncQueue.async { [weak self] in
             let outcome: Result<SyncResult?, Error> = Result {
                 guard let folder = SyncFolder.iCloudDrive(home: FileManager.default.homeDirectoryForCurrentUser)
                 else { return nil }
                 do {
-                    return try folder.sync(snapshot, includeAudiograms: audiograms)
+                    return try folder.sync(snapshot, choice: choice)
                 } catch SyncFolder.Failure.notDownloaded {
                     try? FileManager.default.startDownloadingUbiquitousItem(at: folder.file)
                     throw SyncFolder.Failure.notDownloaded
@@ -85,8 +100,8 @@ extension AppModel {
     private func finishSync(_ outcome: Result<SyncResult?, Error>, from snapshot: SettingsStore) {
         guard syncEnabled else { return }
         switch outcome {
-        case .success(nil): syncStatus = .noICloud
-        case .success(let result?):
+        case .success(.none): syncStatus = .noICloud
+        case .success(.some(let result)):
             // Changed while iCloud was answering: start again from the new settings.
             guard store == snapshot else { syncSoon(); return }
             addPending(result.pending)
@@ -97,11 +112,13 @@ extension AppModel {
             }
             syncStatus = .synced(Date())
         case .failure(let error):
-            switch error {
-            case SyncFolder.Failure.newerVersion: syncStatus = .newerVersion
-            case SyncFolder.Failure.notDownloaded: syncStatus = .waiting
-            case CocoaError.fileReadNoPermission, CocoaError.fileWriteNoPermission: syncStatus = .refused
-            default: syncStatus = .failed
+            if let failure = error as? SyncFolder.Failure {
+                syncStatus = failure == .newerVersion ? .newerVersion : .waiting
+            } else if let code = (error as? CocoaError)?.code,
+                      code == .fileReadNoPermission || code == .fileWriteNoPermission {
+                syncStatus = .refused
+            } else {
+                syncStatus = .failed
             }
         }
     }

@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.6"
+    public static let version = "0.2.7"
 }
 
 @MainActor
@@ -75,6 +75,9 @@ public final class AppModel: ObservableObject {
     var displayCache: [String: DisplayProbe] = [:]
     var lastDDCWriteAt = Date.distantPast
     var pendingDDCWrites: [String: UInt16] = [:]
+    /// Volume keys pressed while the screen is being asked for its volume.
+    var keyStepsWaiting: (uid: String, steps: [(step: Double, shift: Bool)])?
+    var lastKeyStepAt = Date.distantPast
     var boundVolumeDeviceID: AudioObjectID?
 
     let live: Bool
@@ -128,12 +131,14 @@ public final class AppModel: ObservableObject {
         headphones.autoDetect()
         syncKeyboardPermission()
         startSync()
-        if !store.global.permissionsIntroShown {
+        // At first launch, and once after the update that brought the sync.
+        if !store.global.permissionsIntroShown || !syncChoice.answered {
+            let welcome = !store.global.permissionsIntroShown
             // After launch: the window needs a running application.
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.store.global.permissionsIntroShown = true
-                PermissionsWindow.show(model: self)
+                PermissionsWindow.show(model: self, permissions: welcome)
             }
         }
     }

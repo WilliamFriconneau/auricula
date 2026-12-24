@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.6"
+    public static let version = "0.2.7"
 }
 
 @MainActor

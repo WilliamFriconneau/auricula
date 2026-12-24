@@ -52,6 +52,15 @@ struct AuriculaEntry {
                 exit(1)
             }
         }
+        // Test hook: freezes the main thread after a few seconds, to exercise the watchdog.
+        if let seconds = argument(after: "--simulate-hang").flatMap(Double.init) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { while true { sleep(60) } }
+        }
+        if arguments.contains("--hang-stopped") {
+            _ = NSApplication.shared
+            showHangStoppedMessage()
+            exit(0)
+        }
         AuriculaApplication.main()
     }
 }

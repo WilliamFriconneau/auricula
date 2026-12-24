@@ -119,7 +119,6 @@ public final class AppModel: ObservableObject {
         let buds = DeviceKey(rawValue: "demo:earbuds")
         st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now)
         st.setHeadphone(buds, true)
-        st.setTarget(buds, 80)
         let speakers = DeviceKey(rawValue: "demo:speakers")
         st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now.addingTimeInterval(-day))
         let wireless = DeviceKey(rawValue: "demo:bluetooth")
@@ -188,7 +187,6 @@ public final class AppModel: ObservableObject {
         let buds = DeviceKey(rawValue: "demo:earbuds")
         st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now.addingTimeInterval(-2 * day))
         st.setHeadphone(buds, true)
-        st.setTarget(buds, 80)
         let speakers = DeviceKey(rawValue: "demo:speakers")
         st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now.addingTimeInterval(-day))
         let wireless = DeviceKey(rawValue: "demo:bluetooth")
@@ -382,6 +380,11 @@ public final class AppModel: ObservableObject {
     func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }
     func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
     func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }
+    func useSharedTarget(_ key: DeviceKey) { store.useSharedTarget(key) }
+    var sharedTarget: Binding<Double> {
+        Binding(get: { [unowned self] in store.global.defaultTargetDB },
+                set: { [unowned self] in store.setSharedTarget($0) })
+    }
     func setSpeakerLimit(_ key: DeviceKey, _ value: Bool) { store.setSpeakerLimit(key, value) }
     func setSpeakerPercent(_ key: DeviceKey, _ value: Int) { store.setSpeakerPercent(key, value) }
     /// False only for a connected output whose volume the Mac cannot set: no switch is shown for it.

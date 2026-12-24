@@ -63,6 +63,8 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var speakerMaxPercent: Int?
     /// Level this headphone reaches at full volume, nil while nobody has adjusted it.
     public var calibratedMaxDB: Double?
+    /// True when this output keeps a limit of its own instead of following the shared one.
+    public var ownTargetDB: Bool?
 
     public var id: DeviceKey { key }
 
@@ -129,6 +131,8 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var schema: Int = SettingsStore.currentSchema
     /// Set once the former global calibration has been copied to the outputs known then.
     public var calibrationSplit: Bool? = true
+    /// Set once the limits that differed from the shared one have been marked as exceptions.
+    public var sharedLimitSplit: Bool? = true
     public var global = AudioSettings()
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
@@ -167,7 +171,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
         if value {
             guard outputs[i].canBeHeadphone else { return }
-            if !outputs[i].limiterEnabled { outputs[i].targetDB = global.defaultTargetDB }
+            if outputs[i].ownTargetDB != true { outputs[i].targetDB = global.defaultTargetDB }
             outputs[i].limiterEnabled = true
         }
         outputs[i].isHeadphone = value
@@ -188,7 +192,38 @@ public struct SettingsStore: Codable, Equatable, Sendable {
 
     public mutating func setTarget(_ key: DeviceKey, _ value: Double) {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
-        outputs[i].targetDB = min(max(value, AudioSettings.targetRange.lowerBound), AudioSettings.targetRange.upperBound)
+        outputs[i].targetDB = SettingsStore.clampedTarget(value)
+        outputs[i].ownTargetDB = true
+    }
+
+    /// Changes the shared limit: every output without a limit of its own follows it.
+    public mutating func setSharedTarget(_ value: Double) {
+        global.defaultTargetDB = SettingsStore.clampedTarget(value)
+        for i in outputs.indices where outputs[i].ownTargetDB != true {
+            outputs[i].targetDB = global.defaultTargetDB
+        }
+    }
+
+    /// Drops the limit of its own: the output follows the shared one again.
+    public mutating func useSharedTarget(_ key: DeviceKey) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].ownTargetDB = nil
+        outputs[i].targetDB = global.defaultTargetDB
+    }
+
+    private static func clampedTarget(_ value: Double) -> Double {
+        min(max(value, AudioSettings.targetRange.lowerBound), AudioSettings.targetRange.upperBound)
+    }
+
+    /// A headphone whose limit differs from the shared one keeps it as its own, so no limit moves
+    /// with the update.
+    private mutating func splitSharedLimit() {
+        guard sharedLimitSplit != true else { return }
+        for i in outputs.indices where (outputs[i].isHeadphone || outputs[i].limiterEnabled)
+            && outputs[i].targetDB != global.defaultTargetDB {
+            outputs[i].ownTargetDB = true
+        }
+        sharedLimitSplit = true
     }
 
     public mutating func setSpeakerLimit(_ key: DeviceKey, _ value: Bool) {
@@ -284,6 +319,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         let decoder = JSONDecoder()
         if var s = try? decoder.decode(SettingsStore.self, from: data), s.schema == currentSchema {
             s.splitCalibration()
+            s.splitSharedLimit()
             return s
         }
         if let old = try? decoder.decode(LegacySettingsStore.self, from: data) { return old.migrated(now: now) }
@@ -336,6 +372,9 @@ public struct LegacySettingsStore: Codable, Equatable, Sendable {
             if calibration != AudioSettings.defaultCalibration {
                 s.outputs[s.outputs.count - 1].calibratedMaxDB = calibration
             }
+        }
+        for i in s.outputs.indices where s.outputs[i].targetDB != s.global.defaultTargetDB {
+            s.outputs[i].ownTargetDB = true
         }
         if overrides.isEmpty {
             s.legacyHeadphone = LegacyHeadphoneAdoption(limiterEnabled: global.limiterEnabled,

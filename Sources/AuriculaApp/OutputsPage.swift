@@ -204,6 +204,11 @@ private struct OutputInspector: View {
                     .labelsHidden()
                     .accessibilityValue("\(Loc.decibels(output.targetDB)), \(risk.title)")
                 RiskLabel(risk: risk, text: risk.title)
+                if output.ownTargetDB == true {
+                    Button(Loc.t("Use the shared limit (%@)", Loc.decibels(model.store.global.defaultTargetDB))) {
+                        model.useSharedTarget(output.key)
+                    }
+                }
                 Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

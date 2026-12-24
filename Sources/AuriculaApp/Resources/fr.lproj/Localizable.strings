@@ -76,7 +76,8 @@
 "Left" = "Gauche";
 "Levels" = "Seuils";
 "Licence: %@" = "Licence : %@";
-"Limit for a new headphone" = "Limite d’un nouveau casque";
+"Shared limit" = "Limite commune";
+"Use the shared limit (%@)" = "Utiliser la limite commune (%@)";
 "Limiter mode" = "Mode du limiteur";
 "Limiter off" = "Limiteur désactivé";
 "Limiter" = "Limiteur";
@@ -127,7 +128,7 @@
 "Precise mode needs macOS 14.2 or later." = "Le mode Précis demande macOS 14.2 ou plus récent.";
 "Precise" = "Précis";
 "Previous Track" = "Morceau précédent";
-"Proposed when you mark an output as a headphone. Each headphone then keeps its own limit." = "Proposée quand vous désignez une sortie comme casque. Chaque casque garde ensuite sa propre limite.";
+"Used by every headphone that has no limit of its own." = "Appliquée à tous les casques qui n’ont pas leur propre limite.";
 "Quit Auricula" = "Quitter Auricula";
 "Raw answers copied (no address included)." = "Réponses brutes copiées (sans aucune adresse).";
 "Re-detect" = "Redétecter";

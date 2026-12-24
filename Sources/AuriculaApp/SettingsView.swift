@@ -110,7 +110,7 @@ private struct ModeCard: View {
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.title).foregroundStyle(selected ? Color.accentColor : Color.secondary)
                 Text(title).font(.headline)
-                Text(detail).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(detail).font(.callout).foregroundStyle(Color.primary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -152,17 +152,16 @@ private struct LimiterPage: View {
                         .accessibilityValue("\(Loc.decibels(value)), \(risk.title)")
                     RiskLabel(risk: risk, text: risk.title)
                     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                        LabeledContent(Loc.t("Level now (estimate)"),
-                                       value: model.liveLevelDB().map { Loc.decibels($0.rounded()) } ?? "–")
+                        LabeledContent(Loc.t("Level now (estimate)")) { Text(model.liveLevelDB().map { Loc.decibels($0.rounded()) } ?? "–").foregroundStyle(Color.primary) }
                             .monospacedDigit()
                     }
                     if model.liveLevelDB() == nil {
                         Text(Loc.t("Shown while the Precise limiter is working and sound is playing."))
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(Color.primary)
                     }
                     Text(Loc.t("Used by every headphone that has no limit of its own."))
                     Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -184,7 +183,7 @@ private struct LimiterPage: View {
             } header: {
                 Text(Loc.t("Limiter mode"))
             } footer: {
-                Text(Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access."))
+                Text(Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access.")).foregroundStyle(Color.primary)
             }
         }
     }
@@ -194,7 +193,7 @@ private struct LimiterPage: View {
             RiskLabel(risk: .safe, text: Loc.t("Moderate ≤ 80 dB"))
             RiskLabel(risk: .loud, text: Loc.t("High 81–90 dB"))
             RiskLabel(risk: .risky, text: Loc.t("Dangerous > 90 dB"))
-            Text(Loc.t("WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15; 100 dB, 20 min. The colors are Auricula's choice, not a WHO rule. The dB shown are estimated from the calibration."))
+            Text(Loc.t("WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15; 100 dB, 20 min. The colors are Auricula's choice, not a WHO rule. The dB shown are estimated from the calibration.")).foregroundStyle(Color.primary)
                 .font(.footnote)
                 .fixedSize(horizontal: false, vertical: true)
             Link(Loc.t("Source: World Health Organization, 6 March 2026"),
@@ -214,27 +213,27 @@ private struct GeneralPage: View {
             Section(Loc.t("Microphone")) {
                 Toggle(isOn: model.binding(\.blockHeadsetMic)) {
                     Text(Loc.t("Block headset microphone"))
-                    if !model.headsetMicPresent { Text(Loc.t("No headset connected")) }
+                    if !model.headsetMicPresent { Text(Loc.t("No headset connected")).foregroundStyle(Color.primary) }
                 }
                 .disabled(!model.headsetMicPresent)
-                LabeledContent(Loc.t("Current input"), value: model.input?.name ?? Loc.t("No input device"))
-                if let message = model.micMessage { Text(message).foregroundStyle(.secondary) }
-                Text(Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                LabeledContent(Loc.t("Current input")) { Text(model.input?.name ?? Loc.t("No input device")).foregroundStyle(Color.primary) }
+                if let message = model.micMessage { Text(message).foregroundStyle(Color.primary) }
+                Text(Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode.")).foregroundStyle(Color.primary)
+                    .font(.footnote).foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Section(Loc.t("Keyboard")) {
                 Toggle(isOn: Binding(get: { model.store.global.keyboardControlForDisplays },
                                      set: { model.toggleKeyboard($0) })) {
                     Text(Loc.t("Keyboard volume keys"))
-                    Text(Loc.t("For adjustable displays"))
+                    Text(Loc.t("For adjustable displays")).foregroundStyle(Color.primary)
                 }
             }
             SyncSection(model: model)
             Section(Loc.t("System audio")) {
-                LabeledContent(Loc.t("Precise limiter"), value: systemAudioState)
+                LabeledContent(Loc.t("Precise limiter")) { Text(systemAudioState).foregroundStyle(Color.primary) }
                 Text(Loc.t("macOS does not let Auricula read this permission: this shows what the limiter is doing."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

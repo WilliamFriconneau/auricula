@@ -75,6 +75,9 @@ public struct SoundPanel: View {
         .padding(10)
         .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityIdentifier("auricula.hint")
+        .padding(.bottom, 6)
+        .padding(.bottom, 6)
+        .padding(.bottom, 6)
     }
 
     /// macOS 26 moved these settings from Control Center to the Menu Bar pane.
@@ -108,7 +111,7 @@ public struct SoundPanel: View {
                 HStack(spacing: 6) {
                     Image(systemName: "speaker.slash")
                         .foregroundStyle(.secondary)
-                    Text(model.volumeNote ?? Loc.t("This screen does not accept volume control."))
+                    Text(model.volumeNote ?? Loc.t("This screen does not accept volume control. Use the screen's buttons."))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

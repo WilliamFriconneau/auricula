@@ -272,7 +272,7 @@ public final class AppModel: ObservableObject {
         } else {
             m.route = .notAdjustable
             m.panelVolume = nil
-            m.volumeNote = Loc.t("This screen does not accept volume control.")
+            m.volumeNote = Loc.t("This screen does not accept volume control. Use the screen's buttons.")
         }
         return m
     }

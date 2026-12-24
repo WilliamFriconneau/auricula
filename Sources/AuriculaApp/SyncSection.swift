@@ -11,14 +11,14 @@ struct SyncSection: View {
         Section("iCloud") {
             Toggle(Loc.t("Sync with iCloud Drive"),
                    isOn: Binding(get: { model.syncEnabled }, set: { model.syncEnabled = $0 }))
-            Text(model.syncStatus.text).foregroundStyle(.secondary)
+            Text(model.syncStatus.text).foregroundStyle(Color.primary)
                 .fixedSize(horizontal: false, vertical: true)
             if model.syncStatus == .unanswered {
                 Button(Loc.t("Show…")) { PermissionsWindow.show(model: model) }
             }
             Toggle(isOn: Binding(get: { model.syncLevelTests }, set: { model.syncLevelTests = $0 })) {
                 Text(Loc.t("Include level tests"))
-                Text(Loc.t("These results are health data: they are then copied to your iCloud Drive."))
+                Text(Loc.t("These results are health data: they are then copied to your iCloud Drive.")).foregroundStyle(Color.primary)
             }
             .disabled(!model.syncEnabled)
             ForEach(Array(model.syncPending.enumerated()), id: \.offset) { _, change in

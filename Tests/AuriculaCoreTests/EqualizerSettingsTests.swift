@@ -3,7 +3,7 @@ import XCTest
 @testable import AuriculaCore
 
 final class EqualizerSettingsTests: XCTestCase {
-    private let key = DeviceKey("headphone")
+    private let key = DeviceKey(rawValue: "headphone")
     private let boost = EqualizerCurve(bands: [EqualizerBand(kind: .lowShelf, frequency: 120, gainDB: 6),
                                                EqualizerBand(frequency: 3_000, gainDB: -4, q: 2)])
 
@@ -22,7 +22,7 @@ final class EqualizerSettingsTests: XCTestCase {
         XCTAssertNil(s.activeEqualizer(for: key))
         s.setEqualizerOn(key, true)
         XCTAssertEqual(s.activeEqualizer(for: key), boost)
-        XCTAssertNil(s.activeEqualizer(for: DeviceKey("unknown")))
+        XCTAssertNil(s.activeEqualizer(for: DeviceKey(rawValue: "unknown")))
         XCTAssertNil(s.activeEqualizer(for: nil))
     }
 

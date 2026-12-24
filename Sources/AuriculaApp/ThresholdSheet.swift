@@ -105,17 +105,26 @@ struct ThresholdSheet: View {
         case .found:
             // The gain really played: device volumes move in steps.
             gains[ThresholdCalibration.frequencies[index]] = played
-            index += 1
-            if index < ThresholdCalibration.frequencies.count {
-                search = ThresholdCalibration.Search()
-                playCurrent()
-            } else {
-                finishTone()
-                step = .done(model.recordThresholds(output.key, gains))
-            }
+            next()
         case .notHeard, .tooQuietToFind:
+            // The frequencies that only get kept may be missing; the others stop the test.
+            guard !ThresholdCalibration.comparisonFrequencies.contains(ThresholdCalibration.frequencies[index]) else {
+                finishTone()
+                step = .done(.unusable)
+                return
+            }
+            next()
+        }
+    }
+
+    private func next() {
+        index += 1
+        if index < ThresholdCalibration.frequencies.count {
+            search = ThresholdCalibration.Search()
+            playCurrent()
+        } else {
             finishTone()
-            step = .done(.unusable)
+            step = .done(model.recordThresholds(output.key, gains))
         }
     }
 

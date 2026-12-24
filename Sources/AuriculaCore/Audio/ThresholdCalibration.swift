@@ -8,7 +8,11 @@ import Foundation
 /// pressure to hear the same tone: a headphone that needs less gain than the reference is louder.
 /// This is a relative ESTIMATE, not a hearing test and not a measurement.
 public enum ThresholdCalibration {
-    public static let frequencies = [500, 1000, 2000]
+    /// In test order: 1000 Hz first, the easiest tone to recognise.
+    public static let frequencies = [1000, 250, 500, 2000, 4000, 8000]
+    /// The only ones that compare two headphones, and the only ones a run must have. Headphones
+    /// and their fit differ too much at the other frequencies, which are only kept.
+    public static let comparisonFrequencies = [500, 1000, 2000]
     /// Loudest estimated level a test tone may reach, assuming the most sensitive headphone.
     public static let toneCapDB = 80.0
     public static let maxGain = toneCapDB - AudioSettings.calibrationRange.upperBound
@@ -56,11 +60,11 @@ public enum ThresholdCalibration {
     /// on it and on the reference. Nil when the two runs do not give a usable answer.
     public static func calibratedMaxDB(reference: [Int: Double], referenceMaxDB: Double,
                                        new: [Int: Double]) -> Double? {
-        let offsets = frequencies.compactMap { f -> Double? in
+        let offsets = comparisonFrequencies.compactMap { f -> Double? in
             guard let r = reference[f], let n = new[f] else { return nil }
             return r - n
         }.sorted()
-        guard offsets.count == frequencies.count, offsets[offsets.count - 1] - offsets[0] <= maxSpreadDB
+        guard offsets.count == comparisonFrequencies.count, offsets[offsets.count - 1] - offsets[0] <= maxSpreadDB
         else { return nil }
         let value = referenceMaxDB + offsets[offsets.count / 2]
         // Above the range, cutting the value down would protect less than measured.
@@ -80,16 +84,18 @@ public enum CalibrationOutcome: Equatable, Sendable {
 }
 
 extension SettingsStore {
-    /// Records a complete threshold run for one headphone. The first one becomes the reference.
-    public mutating func recordThresholds(_ key: DeviceKey, _ gains: [Int: Double]) -> CalibrationOutcome {
+    /// Records a threshold run for one headphone, dated, next to the former ones. The first
+    /// headphone becomes the reference.
+    public mutating func recordThresholds(_ key: DeviceKey, _ gains: [Int: Double],
+                                          now: Date = Date()) -> CalibrationOutcome {
         guard let target = output(key), target.isHeadphone && target.canBeHeadphone,
-              ThresholdCalibration.frequencies.allSatisfy({ gains[$0] != nil })
+              ThresholdCalibration.comparisonFrequencies.allSatisfy({ gains[$0] != nil })
         else { return .unusable }
 
         let reference = calibrationReference.flatMap { output($0) }
-        guard let reference, reference.key != key, let referenceGains = reference.thresholdGains else {
+        addAudiogram(key, Audiogram(date: now, gains: gains))
+        guard let reference, reference.key != key, let referenceGains = reference.latestAudiogram?.gains else {
             calibrationReference = key
-            setThresholds(key, gains)
             return .reference
         }
         let current = target.calibratedMaxDB ?? AudioSettings.defaultCalibration
@@ -98,14 +104,13 @@ extension SettingsStore {
             referenceMaxDB: reference.calibratedMaxDB ?? AudioSettings.defaultCalibration,
             new: gains)
         else { return .unusable }
-        setThresholds(key, gains)
         if value < current { return .needsConfirmation(value) }
         setCalibration(key, value)
         return .applied(value)
     }
 
-    private mutating func setThresholds(_ key: DeviceKey, _ gains: [Int: Double]) {
+    private mutating func addAudiogram(_ key: DeviceKey, _ audiogram: Audiogram) {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
-        outputs[i].thresholdGains = gains
+        outputs[i].audiograms = (outputs[i].audiograms ?? []) + [audiogram]
     }
 }

@@ -221,6 +221,9 @@ private struct OutputInspector: View {
         } label: {
             Text(Loc.t("Quick level test"))
             Text(Loc.t("Compares this headphone with your reference headphone."))
+            if let last = output.latestAudiogram {
+                Text(Loc.t("Last test: %@", last.date.formatted(date: .abbreviated, time: .omitted)))
+            }
         }
         .sheet(isPresented: $testing) { ThresholdSheet(model: model, output: output) }
     }

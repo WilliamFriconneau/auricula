@@ -12,7 +12,14 @@ public enum AuriculaInfo {
 @MainActor
 public final class AppModel: ObservableObject {
     @Published var store: SettingsStore {
-        didSet { if live { persist(); applySettings() } }
+        didSet {
+            guard live else { return }
+            var dated = store
+            dated.stamp(since: oldValue)
+            if dated != store { store = dated }
+            persist()
+            applySettings()
+        }
     }
     @Published var output: AudioDevice?
     @Published var input: AudioDevice?

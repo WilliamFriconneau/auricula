@@ -63,11 +63,61 @@ final class ThresholdCalibrationTests: XCTestCase {
     func testUnusableRunsChangeNothing() {
         var s = store()
         _ = s.recordThresholds(a, flat(-90))
-        XCTAssertEqual(s.recordThresholds(b, [500: -90, 1000: -90, 2000: -60]), .unusable)
         XCTAssertEqual(s.recordThresholds(b, [1000: -90]), .unusable)
+        XCTAssertNil(s.output(b)?.calibratedMaxDB)
+        XCTAssertNil(s.output(b)?.audiograms, "incomplete runs are not kept")
         XCTAssertEqual(s.recordThresholds(b, flat(-130)), .unusable, "above the range")
         XCTAssertNil(s.output(b)?.calibratedMaxDB)
-        XCTAssertNil(s.output(b)?.thresholdGains)
+    }
+
+    func testRunsAreDatedAndTheFormerOnesKept() {
+        var s = store()
+        _ = s.recordThresholds(a, flat(-90), now: Date(timeIntervalSince1970: 1))
+        _ = s.recordThresholds(a, flat(-85), now: Date(timeIntervalSince1970: 2))
+        XCTAssertEqual(s.output(a)?.audiograms?.count, 2)
+        XCTAssertEqual(s.output(a)?.latestAudiogram?.gains, flat(-85))
+    }
+
+    func testOnlyTheMiddleFrequenciesCompare() {
+        XCTAssertEqual(ThresholdCalibration.frequencies.first, 1000)
+        XCTAssertEqual(Set(ThresholdCalibration.frequencies), [250, 500, 1000, 2000, 4000, 8000])
+        var s = store()
+        _ = s.recordThresholds(a, flat(-90))
+        var other = flat(-100)
+        other[250] = -60
+        other[8000] = nil
+        XCTAssertEqual(s.recordThresholds(b, other), .applied(110))
+    }
+
+    func testDisagreeingRunIsKeptButChangesNoLimit() {
+        var s = store()
+        _ = s.recordThresholds(a, flat(-90))
+        var other = flat(-90)
+        other[2000] = -60
+        XCTAssertEqual(s.recordThresholds(b, other), .unusable)
+        XCTAssertNil(s.output(b)?.calibratedMaxDB)
+        XCTAssertEqual(s.output(b)?.audiograms?.count, 1)
+    }
+
+    func testChangesAreDatedAndRemovalsRemembered() {
+        var s = store()
+        let before = s
+        let now = Date(timeIntervalSince1970: 10)
+        s.setTarget(a, 70)
+        s.stamp(since: before, now: now)
+        XCTAssertEqual(s.output(a)?.modifiedAt, now)
+        XCTAssertNil(s.output(b)?.modifiedAt)
+        XCTAssertNil(s.globalModifiedAt)
+
+        var seen = s
+        seen.noteSeen(key: a, name: a.rawValue, kind: .bluetooth, now: Date(timeIntervalSince1970: 20))
+        seen.stamp(since: s, now: Date(timeIntervalSince1970: 20))
+        XCTAssertEqual(seen.output(a)?.modifiedAt, now, "being seen is not a change")
+
+        let kept = s
+        s.forget(b)
+        s.stamp(since: kept, now: now)
+        XCTAssertEqual(s.removedOutputs, [b: now])
     }
 
     func testForgettingTheReferenceAndRoundTrip() throws {
@@ -75,7 +125,7 @@ final class ThresholdCalibrationTests: XCTestCase {
         _ = s.recordThresholds(a, flat(-90))
         let read = try JSONDecoder().decode(SettingsStore.self, from: try JSONEncoder().encode(s))
         XCTAssertEqual(read.calibrationReference, a)
-        XCTAssertEqual(read.output(a)?.thresholdGains, flat(-90))
+        XCTAssertEqual(read.output(a)?.latestAudiogram?.gains, flat(-90))
         s.forget(a)
         XCTAssertNil(s.calibrationReference)
         XCTAssertEqual(s.recordThresholds(b, flat(-90)), .reference)

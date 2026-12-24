@@ -266,3 +266,4 @@
 "Test…" = "Tester…";
 "Compares this headphone with your reference headphone." = "Compare ce casque à ton casque repère.";
 "I hear nothing" = "Je n'entends rien";
+"Last test: %@" = "Dernier test : %@";

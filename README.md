@@ -14,7 +14,7 @@ A small, free macOS menu bar app that replaces the system Sound button.
   control. The sound is never lowered on the Mac instead.
 - **Output limiter in dB.** Keeps the sound below a level you choose, per headphone.
   You tell Auricula which outputs are headphones; speakers, screens and virtual
-  outputs are never limited, and a new Bluetooth output is not limited until you say so.
+  outputs never get the headphone limiter (speakers can get an optional volume maximum), and a new Bluetooth output is not limited until you say so.
 - **Headset microphone blocker.** Never uses the Bluetooth headset microphone, so
   Bluetooth audio stays in high quality instead of dropping to call mode. An input you pick
   yourself always wins: the blocker leaves it alone and says so, it never undoes your choice

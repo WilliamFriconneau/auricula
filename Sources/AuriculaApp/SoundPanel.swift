@@ -43,6 +43,7 @@ public struct SoundPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(PanelWindowFit())
         .background(PanelBackground())
+        .tint(AuriculaAccent.color)
         .onAppear { model.panelOpened() }
     }
 
@@ -419,7 +420,7 @@ private struct DeviceRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 ZStack {
-                    Circle().fill(active ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
+                    Circle().fill(active ? AnyShapeStyle(AuriculaAccent.color) : AnyShapeStyle(.quaternary))
                     Image(systemName: symbol)
                         .font(.system(size: 12))
                         .foregroundStyle(active ? Color.white : Color.secondary)

@@ -43,6 +43,7 @@ public struct SettingsView: View {
                     .tag(tab)
             }
         }
+        .tint(AuriculaAccent.color)
     }
 }
 

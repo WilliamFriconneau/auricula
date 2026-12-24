@@ -100,7 +100,7 @@ private struct OutputTile: View {
                     HStack {
                         Image(systemName: output.symbol).font(.title2).frame(width: 28, height: 24, alignment: .leading)
                         Spacer()
-                        if isCurrent { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
+                        if isCurrent { Image(systemName: "checkmark.circle.fill").foregroundStyle(AuriculaAccent.color) }
                     }
                     .frame(height: 24)
                     Text(output.displayName).font(.headline).lineLimit(2, reservesSpace: true)
@@ -110,7 +110,7 @@ private struct OutputTile: View {
                 .padding(10)
                 .frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128, alignment: .topLeading)
                 .background(shape.fill(Color.primary.opacity(0.05)))
-                .overlay(shape.strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.15),
+                .overlay(shape.strokeBorder(selected ? AuriculaAccent.color : Color.primary.opacity(0.15),
                                             style: StrokeStyle(lineWidth: selected ? 2 : 1,
                                                                dash: connected ? [] : [4, 3])))
                 .contentShape(shape)

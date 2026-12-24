@@ -346,6 +346,64 @@ speaker_shots() { # language suffix outputs-title
 speaker_shots fr "" "Sorties"
 speaker_shots en "-en" "Outputs"
 
+# Opened menus and confirmations. The whole screen: a menu reaches outside its window.
+whole_screen() { screencapture -x "$OUT/$1.png"; ui 'key code 53' >/dev/null 2>&1 || true; sleep 0.3; }
+
+for lang in fr en; do
+  suffix=""; outputs="Sorties"; general="Général"
+  [ $lang = fr ] || { suffix="-en"; outputs="Outputs"; general="General"; }
+
+  start earbuds $lang
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.level.menu" && sleep 0.8; then
+    whole_screen "menu-niveau$suffix-$mode"
+  else
+    warn "level menu not reached ($lang)"
+  fi
+
+  start speakers $lang
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.speaker.limit" && sleep 0.6 &&
+    click_id "auricula.speaker.menu" && sleep 0.8; then
+    whole_screen "menu-volume$suffix-$mode"
+  else
+    warn "speaker maximum menu not reached ($lang)"
+  fi
+
+  start samephones $lang -settings.pane casques
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$outputs\"" &&
+    click_id "auricula.output.other" AXButton && sleep 0.6 && click_id "auricula.output.forget" AXButton && sleep 0.8; then
+    whole_screen "confirmation-oublier$suffix-$mode"
+  else
+    warn "forget confirmation not reached ($lang)"
+  fi
+
+  start sync $lang -settings.pane general
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$general\"" &&
+    click_id "auricula.sync.restore" AXButton && sleep 0.8; then
+    whole_screen "confirmation-restaurer$suffix-$mode"
+  else
+    warn "restore confirmation not reached ($lang)"
+  fi
+
+  start screen-headphone $lang
+  capture_panel "sousmenu-ecran-casque$suffix-$mode" "auricula.device.disclosure"
+
+  permissions="Autorisations"; [ $lang = fr ] || permissions="Permissions"
+  start welcome $lang
+  capture_window "accueil$suffix-$mode" "$permissions"
+  start welcome-update $lang
+  capture_window "accueil-mise-a-jour$suffix-$mode" "iCloud"
+
+  stop
+  "$BIN" --hang-stopped -AppleLanguages "($lang)" & disown
+  PID=$!
+  wait_for 'exists window 1 of it' && sleep 0.8 && whole_screen "arret$suffix-$mode" ||
+    warn "stopped window not reached ($lang)"
+done
+
 # The About panel, still French.
 start speakers fr
 open_panel

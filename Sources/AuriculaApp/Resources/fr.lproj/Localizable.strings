@@ -333,3 +333,5 @@
 "Show…" = "Afficher…";
 "Your settings and level test results go to your iCloud Drive, to follow you on your Macs." = "Vos réglages et vos tests de niveau vont dans votre iCloud Drive, pour vous suivre sur vos Mac.";
 "Health data: switch off to keep them on this Mac." = "Données de santé : éteignez pour les garder sur ce Mac.";
+"A headphone is plugged into this screen" = "Un casque est branché sur cet écran";
+"The limit then lowers the sound sent to the screen." = "La limite baisse alors le son envoyé à l’écran.";

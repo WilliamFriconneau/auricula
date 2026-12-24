@@ -81,6 +81,7 @@ extension KnownOutput {
         var o = other
         if isLimited {
             o.isHeadphone = true
+            if headphoneOnScreen == true { o.headphoneOnScreen = true }
             o.limiterEnabled = true
             o.targetDB = other.isLimited ? min(targetDB, other.targetDB) : targetDB
             let mine = calibratedMaxDB ?? AudioSettings.defaultCalibration

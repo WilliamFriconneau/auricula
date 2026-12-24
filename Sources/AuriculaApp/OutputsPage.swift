@@ -123,6 +123,7 @@ private struct OutputTile: View {
                                                                dash: connected ? [] : [4, 3])))
                 .contentShape(shape)
             }
+            .accessibilityIdentifier(isCurrent ? "auricula.output.current" : "auricula.output.other")
             .buttonStyle(.plain)
             .accessibilityLabel("\(output.displayName), \(output.typeName), \(status)")
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -167,7 +168,7 @@ private struct OutputInspector: View {
                 if let other = model.sameHeadphone(as: output.key) {
                     SameHeadphoneQuestion(model: model, key: output.key, other: other)
                 }
-                if output.canBeHeadphone {
+                if output.canBeHeadphone && output.kind != .display {
                     Toggle(Loc.t("This is a headphone"),
                            isOn: Binding(get: { output.isHeadphone },
                                          set: { model.setHeadphone(output.key, $0) }))
@@ -178,7 +179,15 @@ private struct OutputInspector: View {
             if output.isHeadphone && output.canBeHeadphone { headphoneLimit }
             if output.kind == .display {
                 Section {
-                    LabeledContent(Loc.t("Limiter"), value: Loc.t("Not available for a screen"))
+                    Toggle(isOn: Binding(get: { output.isHeadphone },
+                                         set: { model.setHeadphone(output.key, $0) })) {
+                        Text(Loc.t("A headphone is plugged into this screen"))
+                        Text(Loc.t("The limit then lowers the sound sent to the screen."))
+                    }
+                    .accessibilityIdentifier("auricula.output.screenheadphone")
+                    if !output.isHeadphone {
+                        LabeledContent(Loc.t("Limiter"), value: Loc.t("Not available for a screen"))
+                    }
                 }
             } else if output.canTakeSpeakerLimit {
                 speakerLimit
@@ -188,6 +197,7 @@ private struct OutputInspector: View {
             if model.canForget(output.key) {
                 Section {
                     Button(Loc.t("Forget This Output…")) { forgetting = true }
+                        .accessibilityIdentifier("auricula.output.forget")
                 }
             }
         }

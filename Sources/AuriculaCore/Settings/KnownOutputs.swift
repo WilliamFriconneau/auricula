@@ -74,6 +74,8 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var ownTargetDB: Bool?
     /// Every threshold run of this headphone, oldest first. Nil until one is recorded.
     public var audiograms: [Audiogram]?
+    /// The user said a headphone is plugged into this screen. Nil for every other output.
+    public var headphoneOnScreen: Bool?
     /// Last change of a setting of this output (not of `lastSeen`), see `SettingsStore.stamp`.
     public var modifiedAt: Date?
 
@@ -94,8 +96,11 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
         self.lastSeen = lastSeen
     }
 
-    /// Whether this output can be a headphone at all (never speakers, HDMI or virtual devices).
-    public var canBeHeadphone: Bool { OutputDevicePolicy.shouldAct(name: name, transport: kind) }
+    /// Whether this output can be a headphone at all: never speakers or virtual devices, and a
+    /// screen only once the user has said a headphone is plugged into it.
+    public var canBeHeadphone: Bool {
+        OutputDevicePolicy.shouldAct(name: name, transport: kind) || (kind == .display && headphoneOnScreen == true)
+    }
 
     /// The one rule that decides whether the limiter acts.
     public var isLimited: Bool { isHeadphone && limiterEnabled && canBeHeadphone }
@@ -115,7 +120,9 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
 
 /// What the limiter must do for the active output.
 public struct LimiterPlan: Equatable, Sendable {
-    public init(targetDB: Double, calibratedMaxDB: Double, useVolumeCap: Bool, speakerScalar: Float? = nil) {
+    public init(targetDB: Double, calibratedMaxDB: Double, useVolumeCap: Bool, speakerScalar: Float? = nil,
+                screen: Bool = false) {
+        self.screen = screen
         self.speakerScalar = speakerScalar
         self.targetDB = targetDB
         self.calibratedMaxDB = calibratedMaxDB
@@ -127,6 +134,9 @@ public struct LimiterPlan: Equatable, Sendable {
     public var useVolumeCap: Bool
     /// Set for a speaker: the highest volume slider position. No dB estimate is involved.
     public var speakerScalar: Float?
+    /// A headphone plugged into a screen: only the signal is limited, the screen's volume is
+    /// never written through the Mac.
+    public var screen: Bool
 }
 
 /// What the menu shows for the current output.
@@ -190,6 +200,8 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     /// with the default limit.
     public mutating func setHeadphone(_ key: DeviceKey, _ value: Bool) {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        let screen = outputs[i].kind == .display
+        if screen { outputs[i].headphoneOnScreen = value ? true : nil }
         if value {
             guard outputs[i].canBeHeadphone else { return }
             if outputs[i].ownTargetDB != true { outputs[i].targetDB = global.defaultTargetDB }
@@ -198,7 +210,8 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         outputs[i].isHeadphone = value
         // Unticking is an answer too: the first-connection question is not asked again.
         declined.removeAll { $0 == key }
-        if !value { declined.append(key) }
+        // A screen is never asked about, so there is no refusal to remember.
+        if !value && !screen { declined.append(key) }
     }
 
     /// Answer to the first-connection question: "yes" marks the output as a headphone, "no" remembers the refusal.
@@ -293,7 +306,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     /// always there (speakers, displays and other outputs that can never be a headphone).
     public func canForget(_ key: DeviceKey, current: DeviceKey?) -> Bool {
         guard let o = output(key), key != current else { return false }
-        return o.canBeHeadphone
+        return o.canBeHeadphone && o.kind != .display
     }
 
     /// What the menu shows for the current output.
@@ -320,7 +333,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         }
         guard o.isLimited else { return nil }
         return LimiterPlan(targetDB: o.targetDB, calibratedMaxDB: o.calibratedMaxDB ?? AudioSettings.defaultCalibration,
-                           useVolumeCap: global.useVolumeCap)
+                           useVolumeCap: o.kind != .display && global.useVolumeCap, screen: o.kind == .display)
     }
 
     public func encoded() throws -> Data {

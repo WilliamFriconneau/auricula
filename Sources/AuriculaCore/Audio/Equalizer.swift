@@ -125,7 +125,10 @@ public struct EqualizedLimiter: Sendable {
         }
         // The limiter reads a sample more than once: each frame is filtered once and held.
         var held = SIMD2<Float>(), current = -1
-        limiter.process(frames: frames, channels: used, input: { f, c in
+        // A local copy: the closure below changes the filters while the limiter runs.
+        var last = limiter
+        defer { limiter = last }
+        last.process(frames: frames, channels: used, input: { f, c in
             if f != current {
                 current = f
                 for ch in 0..<used { held[ch] = filtered(input(f, ch), channel: ch) }

@@ -52,7 +52,7 @@ struct EarbudsSections: View {
                 Button(Loc.t("Re-detect")) { controller.autoDetect() }.disabled(controller.busy)
             } label: {
                 Text(controller.deviceName ?? Loc.t("No earbuds detected"))
-                Text(statusLine)
+                Text(statusLine).foregroundStyle(Color.primary)
             }
             if readOnly { Label(Loc.t("Read-only"), systemImage: "lock") }
             if controller.race != nil, !controller.raceReadOnly, !renaming {
@@ -66,12 +66,12 @@ struct EarbudsSections: View {
                 }
             }
         } footer: {
-            Text(helpText)
+            Text(helpText).foregroundStyle(Color.primary)
         }
     }
 
     private var helpText: String {
-        var text = Loc.t("A read never changes the earbuds. Each change is read back to check it.")
+        var text = Loc.t("Looking changes nothing. After each change, Auricula checks that it was applied.")
         if let fw = controller.race?.firmwareVersion ?? controller.nothing?.firmware { text += "\n" + Loc.t("Firmware %@", fw) }
         return text
     }

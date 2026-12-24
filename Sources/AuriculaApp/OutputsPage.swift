@@ -34,7 +34,7 @@ struct OutputsPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if outputs.isEmpty {
-                        Text(Loc.t("No output seen yet")).foregroundStyle(.secondary)
+                        Text(Loc.t("No output seen yet")).foregroundStyle(Color.primary)
                     }
                     LazyVGrid(columns: Self.columns, spacing: 10) {
                         ForEach(outputs) { out in
@@ -44,7 +44,7 @@ struct OutputsPage: View {
                     }
                     Text(Loc.t("The headphone limiter only acts on outputs you mark as headphones.") + " "
                         + Loc.t("Speakers can have a volume maximum, off by default."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Toggle(Loc.t("Scroll on the menu bar icon to change the volume"), isOn: model.binding(\.scrollOnIcon))
                 }
@@ -104,7 +104,7 @@ private struct OutputTile: View {
                     }
                     .frame(height: 24)
                     Text(output.displayName).font(.headline).lineLimit(2, reservesSpace: true)
-                    Text(status).font(.caption).foregroundStyle(.secondary)
+                    Text(status).font(.caption).foregroundStyle(Color.primary)
                     Spacer(minLength: 0)
                 }
                 .padding(10)
@@ -126,7 +126,7 @@ private struct OutputTile: View {
                         .accessibilityLabel("\(Loc.t("Limiter")), \(output.displayName)")
                 } else {
                     Text(output.kind == .display ? Loc.t("Not available for a screen") : Loc.t("No limit"))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary)
                 }
             }
             .font(.caption)
@@ -154,7 +154,7 @@ private struct OutputInspector: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent(Loc.t("Type"), value: output.typeName)
+                LabeledContent(Loc.t("Type")) { Text(output.typeName).foregroundStyle(Color.primary) }
                 if output.canBeHeadphone {
                     Toggle(Loc.t("This is a headphone"),
                            isOn: Binding(get: { output.isHeadphone },
@@ -166,7 +166,7 @@ private struct OutputInspector: View {
             if output.isHeadphone && output.canBeHeadphone { headphoneLimit }
             if output.kind == .display {
                 Section {
-                    LabeledContent(Loc.t("Limiter"), value: Loc.t("Not available for a screen"))
+                    LabeledContent(Loc.t("Limiter")) { Text(Loc.t("Not available for a screen")).foregroundStyle(Color.primary) }
                 }
             } else if output.canTakeSpeakerLimit {
                 speakerLimit
@@ -193,7 +193,7 @@ private struct OutputInspector: View {
             Toggle(isOn: Binding(get: { output.limiterEnabled }, set: { model.setLimiter(output.key, $0) })) {
                 Text(Loc.t("Limiter"))
                 Text(model.limiterWarning(for: output.key)
-                     ?? Loc.t("Turns the headphone down to aim for the chosen level."))
+                     ?? Loc.t("Turns the headphone down to aim for the chosen level.")).foregroundStyle(Color.primary)
             }
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent(Loc.t("Maximum level")) {
@@ -205,7 +205,7 @@ private struct OutputInspector: View {
                     .accessibilityValue("\(Loc.decibels(output.targetDB)), \(risk.title)")
                 RiskLabel(risk: risk, text: risk.title)
                 Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .disabled(!output.limiterEnabled)
@@ -228,10 +228,10 @@ private struct OutputInspector: View {
         } label: {
             Text(Loc.t("Real volume at 100%"))
             Text(output.calibratedMaxDB == nil
-                 ? Loc.t("Estimate, not adjusted yet.")
-                 : Loc.t("The level this headphone reaches at full volume."))
+                 ? Loc.t("Default value, not yet adjusted for this headphone.")
+                 : Loc.t("The level this headphone reaches at full volume.")).foregroundStyle(Color.primary)
             if output.kind == .builtIn {
-                Text(Loc.t("Headphones plugged into the jack may share this value: macOS does not always tell them apart."))
+                Text(Loc.t("Headphones plugged into the jack may share this value: macOS does not always tell them apart.")).foregroundStyle(Color.primary)
             }
         }
     }
@@ -243,7 +243,9 @@ private struct OutputInspector: View {
                                      set: { model.setSpeakerLimit(output.key, $0) })) {
                     Text(Loc.t("Limit volume"))
                     Text(model.limiterWarning(for: output.key)
-                         ?? Loc.t("Keeps the volume at or below this level while Auricula is running."))
+                         ?? (output.speakerLimitOn == true
+                             ? Loc.t("Keeps the volume at or below this level while Auricula is running.")
+                             : Loc.t("Off: no maximum. Turn it on to choose one."))).foregroundStyle(Color.primary)
                 }
                 if output.speakerLimitOn == true {
                     Stepper(Loc.t("Maximum volume: %@", Loc.percent(output.speakerPercent)),
@@ -252,10 +254,18 @@ private struct OutputInspector: View {
                             in: KnownOutput.speakerPercentRange, step: 5)
                 }
             } else {
-                LabeledContent(Loc.t("Limiter"), value: Loc.t("Volume not adjustable"))
+                LabeledContent(Loc.t("Limiter")) { Text(Loc.t("Volume not adjustable")).foregroundStyle(Color.primary) }
             }
         } footer: {
-            Text(Loc.t("A percentage of the Mac's volume, not dB: what you hear depends on the distance. The speaker's own button stays free."))
+            if output.speakerLimitOn == true && model.volumeIsSettable(output.key) {
+                if output.speakerLimitOn == true && model.volumeIsSettable(output.key) {
+                Text(Loc.t("A percentage of the Mac's volume, not dB: what you hear depends on the distance.")
+                     + (output.kind == .builtIn ? "" : " " + Loc.t("The speaker's own button stays free.")))
+                    .font(.footnote).foregroundStyle(Color.primary)
+            }
+                     + (output.kind == .builtIn ? "" : " " + Loc.t("The speaker's own button stays free."))).foregroundStyle(Color.primary)
+                    .font(.footnote).foregroundStyle(Color.primary)
+            }
         }
     }
 }

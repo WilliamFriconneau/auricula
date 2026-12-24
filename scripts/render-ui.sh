@@ -19,6 +19,8 @@ for lang in fr en; do
   mkdir -p "$OUT/$lang"
   for scenario in earbuds speakers; do
     for tab in casques limiteur micro; do
+      # The limiter pane does not depend on the output: one image is enough.
+      [ "$tab" = limiteur ] && [ "$scenario" = earbuds ] && continue
       "$BIN" --render-tab "$tab" "$OUT/$lang/$tab-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
     done
   done

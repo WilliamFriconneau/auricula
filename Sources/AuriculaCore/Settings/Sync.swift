@@ -39,7 +39,8 @@ public struct SyncDocument: Codable, Equatable, Sendable {
             if !includeAudiograms { o.audiograms = nil }
             return o
         }
-        declined = store.declined.filter { key in outputs.contains { $0.key == key } }
+        let kept = outputs
+        declined = store.declined.filter { key in kept.contains { $0.key == key } }
         removed = store.removedOutputs ?? [:]
     }
 }

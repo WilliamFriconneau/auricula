@@ -259,3 +259,13 @@
 "Limited to %@" = "Limited to %@";
 "Limit not applied" = "Limit not applied";
 "FireWire" = "FireWire";
+"General" = "General";
+"Stops the volume slider" = "Stops the volume slider";
+"Lowers the sound itself" = "Lowers the sound itself";
+"Keyboard" = "Keyboard";
+"For adjustable displays" = "For adjustable displays";
+"Permissions" = "Permissions";
+"Accessibility" = "Accessibility";
+"Allowed" = "Allowed";
+"Not allowed" = "Not allowed";
+"Open Settings…" = "Open Settings…";

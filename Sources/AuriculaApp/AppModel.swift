@@ -106,6 +106,15 @@ public final class AppModel: ObservableObject {
         applySettings()
         // Automatically detect connected earbuds (read-only).
         headphones.autoDetect()
+        syncKeyboardPermission()
+        if !store.global.permissionsIntroShown {
+            // After launch: the window needs a running application.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.store.global.permissionsIntroShown = true
+                PermissionsWindow.show(model: self)
+            }
+        }
     }
 
     /// Fixed demonstration data, used to render the views. No system access.

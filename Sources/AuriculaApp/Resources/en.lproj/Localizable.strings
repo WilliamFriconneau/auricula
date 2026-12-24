@@ -243,3 +243,17 @@
 "5 taps" = "5 taps";
 "Wind noise" = "Wind noise";
 "Spatial audio" = "Spatial audio";
+"Permissions" = "Permissions";
+"Accessibility" = "Accessibility";
+"System audio recording" = "System audio recording";
+"Lets the keyboard volume keys control your screen." = "Lets the keyboard volume keys control your screen.";
+"Lets Auricula read and change the settings of your earbuds." = "Lets Auricula read and change the settings of your earbuds.";
+"Lets the Precise limiter lower sound that is too loud. Nothing is recorded." = "Lets the Precise limiter lower sound that is too loud. Nothing is recorded.";
+"Allowed" = "Allowed";
+"Not allowed" = "Not allowed";
+"Not asked yet" = "Not asked yet";
+"macOS does not let Auricula read this state." = "macOS does not let Auricula read this state.";
+"Allow…" = "Allow…";
+"Open Settings…" = "Open Settings…";
+"Continue" = "Continue";
+"Bluetooth is not allowed: the earbuds settings cannot be read." = "Bluetooth is not allowed: the earbuds settings cannot be read.";

@@ -5,7 +5,7 @@ import AuriculaCore
 
 /// The panes of the Settings window, in toolbar order.
 public enum SettingsTab: String, CaseIterable, Identifiable {
-    case casques, limiteur, micro
+    case casques, limiteur, micro, permissions
     public var id: String { rawValue }
 
     var title: String {
@@ -13,6 +13,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
         case .casques: return Loc.t("Outputs")
         case .limiteur: return Loc.t("Limiter")
         case .micro: return Loc.t("Microphone")
+        case .permissions: return Loc.t("Permissions")
         }
     }
 
@@ -22,6 +23,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
         case .casques: s = "hifispeaker"
         case .limiteur: s = "ear"
         case .micro: s = "mic"
+        case .permissions: s = "hand.raised"
         }
         return s
     }
@@ -61,6 +63,7 @@ struct SettingsPane: View {
         case .casques: OutputsPage(model: model).formStyle(.grouped).frame(width: OutputsPage.width, height: height)
         case .limiteur: LimiterPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         case .micro: MicPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
+        case .permissions: PermissionsPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -270,9 +270,11 @@ extension AppModel {
         guard on else {
             // Switched off by the user: a later permission must not switch it back on.
             keyboardDenied = false
+            store.global.keyboardOptedOut = true
             store.global.keyboardControlForDisplays = false
             return
         }
+        store.global.keyboardOptedOut = false
         if !KeyboardVolumeController.accessibilityTrusted(prompt: true) {
             keyboardDenied = true
             return
@@ -286,7 +288,8 @@ extension AppModel {
         guard live else { return }
         let trusted = KeyboardVolumeController.accessibilityTrusted(prompt: false)
         let next = KeyboardPermissionPolicy.resolve(trusted: trusted, refused: keyboardDenied,
-                                                    optionOn: store.global.keyboardControlForDisplays)
+                                                    optionOn: store.global.keyboardControlForDisplays,
+                                                    optedOut: store.global.keyboardOptedOut)
         if !trusted {
             keyboard.stop()
             keyboardActive = false

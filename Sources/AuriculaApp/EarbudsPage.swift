@@ -17,6 +17,15 @@ struct EarbudsSections: View {
 
     var body: some View {
         Group {
+            if controller.demoDraft == nil, Permissions.state(.bluetooth) == .denied {
+                Section {
+                    LabeledContent {
+                        Button(Loc.t("Open Settings…")) { Permissions.allow(.bluetooth) }
+                    } label: {
+                        Text(Loc.t("Bluetooth is not allowed: the earbuds settings cannot be read."))
+                    }
+                }
+            }
             detectionSection
             if let race = controller.race { raceSections(race) }
             if let nothing = controller.nothing { nothingSections(nothing) }

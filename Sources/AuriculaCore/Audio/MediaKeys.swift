@@ -56,12 +56,14 @@ public enum MediaKeyPolicy {
     }
 }
 
-/// What the keyboard option becomes once the Accessibility permission is read again.
+/// What the keyboard option becomes once the Accessibility permission is read again. The keys
+/// are on by default for adjustable screens, as soon as the permission is given.
 public enum KeyboardPermissionPolicy {
-    /// `refused`: the user switched the option on and the permission was missing.
-    public static func resolve(trusted: Bool, refused: Bool,
-                               optionOn: Bool) -> (optionOn: Bool, refused: Bool) {
-        if trusted { return (optionOn || refused, false) }
+    /// `refused`: the permission was missing when the option was wanted.
+    /// `optedOut`: the user switched the option off themselves.
+    public static func resolve(trusted: Bool, refused: Bool, optionOn: Bool,
+                               optedOut: Bool) -> (optionOn: Bool, refused: Bool) {
+        if trusted { return (!optedOut, false) }
         // Withdrawn while on: keep the choice, say what is missing.
         return (optionOn, refused || optionOn)
     }

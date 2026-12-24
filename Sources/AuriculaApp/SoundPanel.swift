@@ -60,7 +60,7 @@ public struct SoundPanel: View {
                 Text(Loc.t("Replace the system Sound button"))
                     .font(.headline)
             }
-            Text(Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role."))
+            Text(hintSteps)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             Text(Loc.t("Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar."))
@@ -75,6 +75,14 @@ public struct SoundPanel: View {
         .padding(10)
         .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityIdentifier("auricula.hint")
+    }
+
+    /// macOS 26 moved these settings from Control Center to the Menu Bar pane.
+    private var hintSteps: String {
+        if #available(macOS 26, *) {
+            return Loc.t("In System Settings, open Menu Bar and remove “Sound” from the menu bar. Auricula then plays that role.")
+        }
+        return Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role.")
     }
 
     private var hintOpenButton: some View {

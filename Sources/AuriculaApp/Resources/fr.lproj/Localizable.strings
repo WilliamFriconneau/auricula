@@ -72,7 +72,7 @@
 "Is this a headphone?" = "C’est un casque ?";
 "It will come back as a new output the next time it is connected." = "Elle reviendra comme une nouvelle sortie à sa prochaine connexion.";
 "Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode." = "Garde le son Bluetooth en haute qualité. Une app qui choisit elle-même le micro du casque peut quand même passer en mode appel.";
-"Left %@ · Right %@ · Case %@" = "Gauche %@ · Droite %@ · Boîtier %@";
+"Left %@ · Right %@ · Case %@" = "Gauche %@ · Droite %@ · Boîtier %@";
 "Left" = "Gauche";
 "Levels" = "Seuils";
 "Licence: %@" = "Licence : %@";
@@ -336,3 +336,4 @@
 "A headphone is plugged into this screen" = "Un casque est branché sur cet écran";
 "The limit then lowers the sound sent to the screen." = "La limite baisse alors le son envoyé à l’écran.";
 "Connect a headphone or a speaker: it will appear here." = "Branchez ou connectez un casque ou une enceinte : la sortie apparaîtra ici.";
+"In System Settings, open Menu Bar and remove “Sound” from the menu bar. Auricula then plays that role." = "Dans les Réglages Système, ouvrez « Barre des menus » et retirez « Son » de la barre des menus. Auricula joue alors ce rôle.";

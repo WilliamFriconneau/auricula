@@ -76,6 +76,11 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var audiograms: [Audiogram]?
     /// The user said a headphone is plugged into this screen. Nil for every other output.
     public var headphoneOnScreen: Bool?
+    /// Equalizer curve of this output. Nil while none was ever set: an earlier version writes nil,
+    /// so a flat curve, not nil, is what "reset" records.
+    public var equalizer: EqualizerCurve?
+    /// The equalizer is off unless the user switched it on.
+    public var equalizerOn: Bool?
     /// Last change of a setting of this output (not of `lastSeen`), see `SettingsStore.stamp`.
     public var modifiedAt: Date?
 
@@ -116,6 +121,15 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var isSpeakerLimited: Bool { canTakeSpeakerLimit && speakerLimitOn == true }
 
     public var speakerPercent: Int { speakerMaxPercent ?? KnownOutput.defaultSpeakerPercent }
+
+    /// An entry written without any equalizer does not erase the one already here.
+    func keepingEqualizer(of other: KnownOutput) -> KnownOutput {
+        guard equalizer == nil, equalizerOn == nil else { return self }
+        var o = self
+        o.equalizer = other.equalizer
+        o.equalizerOn = other.equalizerOn
+        return o
+    }
 }
 
 /// What the limiter must do for the active output.
@@ -281,6 +295,29 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
         let range = AudioSettings.calibrationRange
         outputs[i].calibratedMaxDB = min(max(value, range.lowerBound), range.upperBound)
+    }
+
+    /// Records a curve without switching the equalizer on. Values are brought inside their ranges.
+    public mutating func setEqualizer(_ key: DeviceKey, _ curve: EqualizerCurve) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].equalizer = curve.sanitized()
+    }
+
+    public mutating func setEqualizerOn(_ key: DeviceKey, _ value: Bool) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].equalizerOn = value
+    }
+
+    /// The curve to apply to this output, nil when the sound must stay as it is. Where the limit is
+    /// a volume position (Simple mode, speaker maximum), a boost would pass it: only cuts apply.
+    public func activeEqualizer(for key: DeviceKey?) -> EqualizerCurve? {
+        guard let key, let o = output(key), o.equalizerOn == true, var curve = o.equalizer?.sanitized() else {
+            return nil
+        }
+        if plan(for: key)?.useVolumeCap == true {
+            for i in curve.bands.indices { curve.bands[i].gainDB = min(0, curve.bands[i].gainDB) }
+        }
+        return curve.isFlat ? nil : curve
     }
 
     /// The global value of earlier versions, nil when it was never changed.

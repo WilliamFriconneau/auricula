@@ -62,7 +62,7 @@ public struct SyncResult: Equatable, Sendable {
 extension KnownOutput {
     /// Whether the user set anything for this output, as opposed to it having only been seen.
     func hasChoice(declined: Bool) -> Bool {
-        declined || isHeadphone || speakerLimitOn != nil || calibratedMaxDB != nil || audiograms != nil
+        declined || isHeadphone || speakerLimitOn != nil || calibratedMaxDB != nil || audiograms != nil || equalizer != nil || equalizerOn != nil
     }
 
     /// Whether `other`, used instead of this output, would protect less in any way.
@@ -116,7 +116,7 @@ extension SettingsStore {
             if let i = s.outputs.firstIndex(where: { $0.key == old.key }) {
                 old.audiograms = s.outputs[i].audiograms
                 old.lastSeen = s.outputs[i].lastSeen
-                s.outputs[i] = old
+                s.outputs[i] = old.keepingEqualizer(of: s.outputs[i])
             } else {
                 s.outputs.append(old)
             }
@@ -157,7 +157,7 @@ extension SettingsStore {
                 && theirs.hasChoice(declined: other.declined.contains(theirs.key))
             if theirDate > (mine.modifiedAt ?? .distantPast) || onlyTheyChose {
                 if mine.isLooser(theirs) { pending.append(.output(theirs)) }
-                winner = mine.keepingProtection(over: theirs)
+                winner = mine.keepingProtection(over: theirs).keepingEqualizer(of: mine)
                 s.declined.removeAll { $0 == mine.key }
                 if other.declined.contains(mine.key) { s.declined.append(mine.key) }
             }
@@ -197,7 +197,7 @@ extension SettingsStore {
         switch change {
         case .output(let theirs):
             guard let i = outputs.firstIndex(where: { $0.key == theirs.key }) else { return }
-            var o = theirs
+            var o = theirs.keepingEqualizer(of: outputs[i])
             o.audiograms = outputs[i].audiograms
             outputs[i] = o
         case .removal(let key, _): forget(key)

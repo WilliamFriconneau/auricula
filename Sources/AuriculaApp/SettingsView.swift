@@ -140,6 +140,7 @@ private struct LimiterPage: View {
                         Spacer()
                         Button { showsLevels = true } label: { Image(systemName: "questionmark.circle") }
                             .buttonStyle(.borderless)
+                            .help(Loc.t("Levels"))
                             .accessibilityLabel(Loc.t("Levels"))
                             .popover(isPresented: $showsLevels) { levels }
                     }

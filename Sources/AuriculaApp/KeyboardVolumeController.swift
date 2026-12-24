@@ -101,7 +101,8 @@ final class KeyboardVolumeController {
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let port { CGEvent.tapEnable(tap: port, enable: true) }
+            // A tap whose permission was withdrawn stays off: it must not fight macOS for the keys.
+            if let port, Self.accessibilityTrusted(prompt: false) { CGEvent.tapEnable(tap: port, enable: true) }
             return Unmanaged.passUnretained(event)
         }
         // NX_SYSDEFINED media keys: key code and press state travel in data1.

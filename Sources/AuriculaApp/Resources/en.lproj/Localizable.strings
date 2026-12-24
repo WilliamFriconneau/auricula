@@ -76,7 +76,8 @@
 "Left" = "Left";
 "Levels" = "Levels";
 "Licence: %@" = "Licence: %@";
-"Limit for a new headphone" = "Limit for a new headphone";
+"Shared limit" = "Shared limit";
+"Use the shared limit (%@)" = "Use the shared limit (%@)";
 "Limiter mode" = "Limiter mode";
 "Limiter off" = "Limiter off";
 "Limiter" = "Limiter";
@@ -127,7 +128,7 @@
 "Precise mode needs macOS 14.2 or later." = "Precise mode needs macOS 14.2 or later.";
 "Precise" = "Precise";
 "Previous Track" = "Previous Track";
-"Proposed when you mark an output as a headphone. Each headphone then keeps its own limit." = "Proposed when you mark an output as a headphone. Each headphone then keeps its own limit.";
+"Used by every headphone that has no limit of its own." = "Used by every headphone that has no limit of its own.";
 "Quit Auricula" = "Quit Auricula";
 "Raw answers copied (no address included)." = "Raw answers copied (no address included).";
 "Re-detect" = "Re-detect";

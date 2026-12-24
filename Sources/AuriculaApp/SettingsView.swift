@@ -120,9 +120,9 @@ private struct LimiterPage: View {
                 Text(Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access."))
             }
             Section {
-                LevelRow(title: Loc.t("Limit for a new headphone"), value: model.binding(\.defaultTargetDB))
+                LevelRow(title: Loc.t("Shared limit"), value: model.sharedTarget)
             } footer: {
-                Text(Loc.t("Proposed when you mark an output as a headphone. Each headphone then keeps its own limit."))
+                Text(Loc.t("Used by every headphone that has no limit of its own."))
             }
             Section {
                 RiskLabel(risk: .safe, text: Loc.t("Moderate ≤ 80 dB"))

@@ -85,8 +85,8 @@ extension AppModel {
     private func finishSync(_ outcome: Result<SyncResult?, Error>, from snapshot: SettingsStore) {
         guard syncEnabled else { return }
         switch outcome {
-        case .success(nil): syncStatus = .noICloud
-        case .success(let result?):
+        case .success(.none): syncStatus = .noICloud
+        case .success(.some(let result)):
             // Changed while iCloud was answering: start again from the new settings.
             guard store == snapshot else { syncSoon(); return }
             addPending(result.pending)
@@ -97,11 +97,13 @@ extension AppModel {
             }
             syncStatus = .synced(Date())
         case .failure(let error):
-            switch error {
-            case SyncFolder.Failure.newerVersion: syncStatus = .newerVersion
-            case SyncFolder.Failure.notDownloaded: syncStatus = .waiting
-            case CocoaError.fileReadNoPermission, CocoaError.fileWriteNoPermission: syncStatus = .refused
-            default: syncStatus = .failed
+            if let failure = error as? SyncFolder.Failure {
+                syncStatus = failure == .newerVersion ? .newerVersion : .waiting
+            } else if let code = (error as? CocoaError)?.code,
+                      code == .fileReadNoPermission || code == .fileWriteNoPermission {
+                syncStatus = .refused
+            } else {
+                syncStatus = .failed
             }
         }
     }

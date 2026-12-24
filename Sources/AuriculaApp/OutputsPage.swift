@@ -148,7 +148,7 @@ private struct OutputInspector: View {
     /// current Bluetooth output so that a failed detection can be run again.
     private var showsEarbuds: Bool {
         guard connected, output.kind == .bluetooth || output.kind == .bluetoothLE else { return false }
-        return controller.deviceName == output.name || output.key == model.outputKey
+        return controller.deviceName == output.name || (output.key == model.outputKey && output.isHeadphone)
     }
 
     var body: some View {

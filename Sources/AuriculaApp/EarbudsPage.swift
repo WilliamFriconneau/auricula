@@ -55,6 +55,16 @@ struct EarbudsSections: View {
                 Text(statusLine)
             }
             if readOnly { Label(Loc.t("Read-only"), systemImage: "lock") }
+            if controller.race != nil, !controller.raceReadOnly, !renaming {
+                HStack {
+                    Spacer()
+                    Button(Loc.t("Rename…")) {
+                        newName = currentName
+                        renaming = true
+                    }
+                    .accessibilityIdentifier("auricula.earbuds.rename")
+                }
+            }
         } footer: {
             Text(helpText)
         }
@@ -117,36 +127,34 @@ struct EarbudsSections: View {
             }
         }
         if !controller.raceReadOnly {
-            Section {
-                if renaming {
-                    HStack {
+            if renaming || controller.renameError != nil {
+                Section {
+                    if renaming {
                         TextField(Loc.t("New name"), text: $newName)
+                            .labelsHidden()
                             .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: .infinity)
                             .focused($nameFocused)
                             .accessibilityIdentifier("auricula.earbuds.name")
                             .onAppear { DispatchQueue.main.async { nameFocused = true } }
                             .onSubmit { rename() }
                             .onExitCommand { renaming = false }
-                        Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
-                            .keyboardShortcut(.cancelAction)
-                            .accessibilityIdentifier("auricula.earbuds.cancel")
-                        Button(Loc.t("Rename")) { rename() }
-                            .disabled(!canRename)
-                    }
-                } else {
-                    HStack {
-                        Spacer()
-                        Button(Loc.t("Rename…")) {
-                            newName = currentName
-                            renaming = true
+                        HStack {
+                            Spacer()
+                            Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
+                                .keyboardShortcut(.cancelAction)
+                                .accessibilityIdentifier("auricula.earbuds.cancel")
+                            Button(Loc.t("Rename")) { rename() }
+                                .disabled(!canRename)
                         }
-                            .accessibilityIdentifier("auricula.earbuds.rename")
                     }
-                }
-                if let error = controller.renameError {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
+                    if let error = controller.renameError {
+                        // The words keep the text colour: red text on a card is too faint to read.
+                        Label { Text(error) } icon: {
+                            Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
+                        }
                         .accessibilityIdentifier("auricula.earbuds.renameError")
+                    }
                 }
             }
         } else {

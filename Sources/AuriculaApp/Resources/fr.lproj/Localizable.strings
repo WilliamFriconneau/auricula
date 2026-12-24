@@ -72,7 +72,7 @@
 "Is this a headphone?" = "C’est un casque ?";
 "It will come back as a new output the next time it is connected." = "Elle reviendra comme une nouvelle sortie à sa prochaine connexion.";
 "Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode." = "Garde le son Bluetooth en haute qualité. Une app qui choisit elle-même le micro du casque peut quand même passer en mode appel.";
-"Left %@ · Right %@ · Case %@" = "Gauche %@ · Droite %@ · Boîtier %@";
+"Left %@ · Right %@ · Case %@" = "Gauche %@ · Droite %@ · Boîtier %@";
 "Left" = "Gauche";
 "Levels" = "Seuils";
 "Licence: %@" = "Licence : %@";
@@ -249,3 +249,4 @@
 "The level this headphone reaches at full volume." = "Le niveau que ce casque atteint à plein volume.";
 "Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Les casques branchés sur la prise jack peuvent partager cette valeur : macOS ne les distingue pas toujours.";
 "Real volume at 100%" = "Volume réel à 100 %";
+"In System Settings, open Menu Bar and remove “Sound” from the menu bar. Auricula then plays that role." = "Dans les Réglages Système, ouvrez « Barre des menus » et retirez « Son » de la barre des menus. Auricula joue alors ce rôle.";

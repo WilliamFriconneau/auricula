@@ -55,14 +55,40 @@ struct EarbudsSections: View {
                 Text(statusLine).foregroundStyle(Color.primary)
             }
             if readOnly { Label(Loc.t("Read-only"), systemImage: "lock") }
-            if controller.race != nil, !controller.raceReadOnly, !renaming {
+            if controller.race != nil, !controller.raceReadOnly {
+                if renaming {
+                    TextField(Loc.t("New name"), text: $newName)
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: .infinity)
+                        .focused($nameFocused)
+                        .accessibilityIdentifier("auricula.earbuds.name")
+                        .onAppear { DispatchQueue.main.async { nameFocused = true } }
+                        .onSubmit { rename() }
+                        .onExitCommand { renaming = false }
+                }
                 HStack {
                     Spacer()
-                    Button(Loc.t("Rename…")) {
-                        newName = currentName
-                        renaming = true
+                    if renaming {
+                        Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
+                            .keyboardShortcut(.cancelAction)
+                            .accessibilityIdentifier("auricula.earbuds.cancel")
+                        Button(Loc.t("Rename")) { rename() }
+                            .disabled(!canRename)
+                    } else {
+                        Button(Loc.t("Rename…")) {
+                            newName = currentName
+                            renaming = true
+                        }
+                        .accessibilityIdentifier("auricula.earbuds.rename")
                     }
-                    .accessibilityIdentifier("auricula.earbuds.rename")
+                }
+                if let error = controller.renameError {
+                    // The words keep the text colour: red text on a card is too faint to read.
+                    Label { Text(error) } icon: {
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
+                    }
+                    .accessibilityIdentifier("auricula.earbuds.renameError")
                 }
             }
         } footer: {
@@ -126,38 +152,7 @@ struct EarbudsSections: View {
                 }
             }
         }
-        if !controller.raceReadOnly {
-            if renaming || controller.renameError != nil {
-                Section {
-                    if renaming {
-                        TextField(Loc.t("New name"), text: $newName)
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: .infinity)
-                            .focused($nameFocused)
-                            .accessibilityIdentifier("auricula.earbuds.name")
-                            .onAppear { DispatchQueue.main.async { nameFocused = true } }
-                            .onSubmit { rename() }
-                            .onExitCommand { renaming = false }
-                        HStack {
-                            Spacer()
-                            Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
-                                .keyboardShortcut(.cancelAction)
-                                .accessibilityIdentifier("auricula.earbuds.cancel")
-                            Button(Loc.t("Rename")) { rename() }
-                                .disabled(!canRename)
-                        }
-                    }
-                    if let error = controller.renameError {
-                        // The words keep the text colour: red text on a card is too faint to read.
-                        Label { Text(error) } icon: {
-                            Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
-                        }
-                        .accessibilityIdentifier("auricula.earbuds.renameError")
-                    }
-                }
-            }
-        } else {
+        if controller.raceReadOnly {
             Section {
                 HStack {
                     Spacer()

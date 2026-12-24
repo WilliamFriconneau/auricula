@@ -82,12 +82,13 @@ private struct LevelRow: View {
                 .labelsHidden()
                 .frame(width: 200)
                 .accessibilityValue("\(Loc.decibels(value)), \(risk.title)")
-                Text(Loc.decibels(value)).monospacedDigit().frame(minWidth: 48, alignment: .trailing)
+                Text(Loc.decibels(value)).monospacedDigit().foregroundStyle(Color.primary).frame(minWidth: 48, alignment: .trailing)
             }
         } label: {
             Text(title)
             RiskLabel(risk: risk, text: risk.title)
             Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
+                .foregroundStyle(Color.primary)
         }
     }
 }

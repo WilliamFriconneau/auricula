@@ -197,7 +197,7 @@ private struct OutputInspector: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent(Loc.t("Maximum level")) {
-                    Text(Loc.decibels(output.targetDB)).monospacedDigit()
+                    Text(Loc.decibels(output.targetDB)).monospacedDigit().foregroundStyle(Color.primary)
                 }
                 Slider(value: Binding(get: { output.targetDB }, set: { model.setTarget(output.key, $0.rounded()) }),
                        in: AudioSettings.targetRange) { Text(Loc.t("Maximum level")) }
@@ -218,7 +218,7 @@ private struct OutputInspector: View {
         let value = output.calibratedMaxDB ?? AudioSettings.defaultCalibration
         return LabeledContent {
             HStack {
-                Text(Loc.decibels(value)).monospacedDigit()
+                Text(Loc.decibels(value)).monospacedDigit().foregroundStyle(Color.primary)
                 Stepper(Loc.t("Real volume at 100%"),
                         value: Binding(get: { value }, set: { model.setCalibration(output.key, $0) }),
                         in: AudioSettings.calibrationRange, step: 1)

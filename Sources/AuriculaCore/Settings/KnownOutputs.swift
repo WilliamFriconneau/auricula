@@ -63,6 +63,8 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var speakerMaxPercent: Int?
     /// Level this headphone reaches at full volume, nil while nobody has adjusted it.
     public var calibratedMaxDB: Double?
+    /// Quietest gain heard per test frequency, nil until a threshold run is recorded.
+    public var thresholdGains: [Int: Double]?
 
     public var id: DeviceKey { key }
 
@@ -129,6 +131,8 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var schema: Int = SettingsStore.currentSchema
     /// Set once the former global calibration has been copied to the outputs known then.
     public var calibrationSplit: Bool? = true
+    /// The headphone the others are compared with.
+    public var calibrationReference: DeviceKey?
     public var global = AudioSettings()
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
@@ -230,6 +234,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public mutating func forget(_ key: DeviceKey) {
         outputs.removeAll { $0.key == key }
         declined.removeAll { $0 == key }
+        if calibrationReference == key { calibrationReference = nil }
     }
 
     /// Whether the user can ask to forget this output: never the current output, nor one that is

@@ -209,6 +209,7 @@
 "You picked the headset microphone, so it stays in use despite blocking." = "Vous avez choisi le micro du casque : il reste utilisé malgré le blocage.";
 "Output" = "Sortie";
 "Show More" = "En afficher plus";
+"Show Less" = "En afficher moins";
 "Device settings" = "Réglages de l’appareil";
 "Earbud Settings…" = "Réglages des écouteurs…";
 "Left %@" = "Gauche %@";

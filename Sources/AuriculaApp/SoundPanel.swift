@@ -110,7 +110,7 @@ public struct SoundPanel: View {
                         .foregroundStyle(.secondary)
                     Text(model.volumeNote ?? Loc.t("This screen does not accept volume control. Use the screen's buttons."))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier("auricula.volume.notadjustable")
@@ -310,12 +310,14 @@ public struct SoundPanel: View {
                 withAnimation(.easeInOut(duration: 0.15)) { moreExpanded.toggle() }
             } label: {
                 HStack {
-                    Text(Loc.t("Show More"))
+                    // The label says what the click will do: "Show Less" once the inputs are out.
+                    Text(Loc.t(moreExpanded ? "Show Less" : "Show More"))
                     Spacer()
                     Image(systemName: moreExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -385,7 +387,7 @@ public struct SoundPanel: View {
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.primary)
     }
 
     /// The SF Symbol for an output, from its transport (a built-in port shows headphones when
@@ -457,7 +459,10 @@ private struct MenuRowLabel: View {
 struct PanelBackground: View {
     var body: some View {
         if #available(macOS 26, *) {
-            Color.clear
+            // macOS 26 draws menu bar extras almost transparent, so the desktop shows through and
+            // the labels lose their contrast. A nearly opaque surface, built from a system colour
+            // so it follows light and dark, keeps the text readable.
+            Color(nsColor: .windowBackgroundColor).opacity(0.97)
         } else {
             MenuMaterialBackground()
         }

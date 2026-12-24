@@ -4,6 +4,7 @@
 "%@ changed and confirmed." = "%@ : modifié et vérifié.";
 "%@ dB" = "%@ dB";
 "%@ failed (error %@)." = "Échec de %@ (erreur %@).";
+"Outputs" = "Sorties";
 "WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15; 100 dB, 20 min. The colors are Auricula's choice, not a WHO rule. The dB shown are estimated from the calibration." = "Durée d’écoute sûre par semaine selon l’OMS : 80 dB, 40 h ; 85 dB, 12 h 30 ; 90 dB, 4 h ; 95 dB, 1 h 15 ; 100 dB, 20 min. Les couleurs sont un choix d’Auricula, pas une règle de l’OMS. Les dB affichés sont estimés à partir de l’étalonnage.";
 "Source: World Health Organization, 6 March 2026" = "Source : Organisation mondiale de la santé, 6 mars 2026";
 "A name must be 1 to 32 bytes long." = "Un nom doit faire de 1 à 32 octets.";
@@ -67,7 +68,6 @@
 "Forget" = "Oublier";
 "Game Mode" = "Mode jeu";
 "Head Tracked" = "Tête suivie";
-"Headphones" = "Casques";
 "Hide popup" = "Masquer le popup";
 "High 81–90 dB" = "Élevé 81–90 dB";
 "High" = "Élevé";
@@ -244,3 +244,4 @@
 "No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself." = "Aucune limite n’est appliquée : le Mac ne peut pas régler le volume de cette sortie. Baissez le son sur l’appareil lui-même.";
 "Auricula stopped" = "Auricula s’est arrêtée";
 "Auricula froze several times in ten minutes, so it was not started again. Open it again from Applications." = "Auricula s’est bloquée plusieurs fois en dix minutes : elle n’a pas été relancée. Ouvrez-la de nouveau depuis Applications.";
+"Scroll on the menu bar icon to change the volume" = "Faire défiler sur l’icône de la barre des menus change le volume";

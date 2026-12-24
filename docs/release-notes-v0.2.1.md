@@ -9,7 +9,7 @@
   ou quand le contenu change.
 - **« Réglages Son Système… »** remplace « Réglages Son… » en bas du panneau.
 
-**Pas encore essayé sur du matériel réel.** Pour revenir en arrière : la 0.2.0 reste
+**Pas encore essayé sur du matériel réel.** Pour revenir en arrière : la 0.1.5 reste
 téléchargeable.
 
 ## English
@@ -20,4 +20,4 @@ téléchargeable.
   the content changes.
 - **"System Sound Settings…"** replaces the earlier label at the bottom of the panel.
 
-**Not yet tried on real hardware.** To roll back: 0.2.0 stays available.
+**Not yet tried on real hardware.** To roll back: 0.1.5 stays available.

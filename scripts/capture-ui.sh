@@ -292,10 +292,10 @@ key code 53' >/dev/null
   capture_window "reglages-ecouteurs-renommer$2-$mode" "$4"
 }
 
-settings_shots fr "" "Casques" "Écouteurs" "Limiteur"
-settings_shots en "-en" "Headphones" "Earbuds" "Limiter"
-more_shots fr "" "Casques" "Écouteurs" "Micro"
-more_shots en "-en" "Headphones" "Earbuds" "Microphone"
+settings_shots fr "" "Sorties" "Écouteurs" "Limiteur"
+settings_shots en "-en" "Outputs" "Earbuds" "Limiter"
+more_shots fr "" "Sorties" "Écouteurs" "Micro"
+more_shots en "-en" "Outputs" "Earbuds" "Microphone"
 
 # The About panel, still French.
 start speakers fr

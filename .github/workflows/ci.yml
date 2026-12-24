@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 
-# Mac jobs run on our own virtual machine. If it is off, they wait in the queue
-# ("Waiting for a runner"). To use GitHub's machines instead, then re-run:
-#   gh variable set MAC_RUNNER --body '"macos-latest"'    (delete it to come back)
-# Pull requests from forks always go to GitHub's machines.
+# Mac jobs only run on our own virtual machine. If it is off, they wait in the queue.
+# Pull requests from forks never run there: their Mac check is skipped.
+# There are no screen captures here: the app draws its own panel and panes (the "renders" artifact).
 jobs:
   build:
-    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '"macos-latest"' || vars.MAC_RUNNER || '["self-hosted","macOS","xcode-27","auricula"]') }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, xcode-27, auricula]
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -33,29 +33,9 @@ jobs:
         with:
           name: renders
           path: renders
-
-  # Real screen captures of the panel, as artifacts. On GitHub's Mac: on our own virtual machine
-  # the session is locked and the runner may not drive System Events. One Mac does both appearances.
-  captures:
-    if: github.event_name == 'pull_request'
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build
-        run: BUILD_FLAGS="-c debug" ./scripts/build-app.sh
-      - name: Capture light
-        run: ./scripts/capture-ui.sh light captures-light
-      - name: Capture dark
-        if: always()
-        run: ./scripts/capture-ui.sh dark captures-dark
+      # The built app, so it can be installed from a check of main.
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: captures-light
-          path: captures-light
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: captures-dark
-          path: captures-dark
+          name: app
+          path: dist/Auricula.zip
+          if-no-files-found: error

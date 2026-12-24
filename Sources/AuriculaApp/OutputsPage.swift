@@ -35,6 +35,8 @@ struct OutputsPage: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if outputs.isEmpty {
                         Text(Loc.t("No output seen yet")).foregroundStyle(.secondary)
+                        Text(Loc.t("Connect a headphone or a speaker: it will appear here."))
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     LazyVGrid(columns: Self.columns, spacing: 10) {
                         ForEach(outputs) { out in

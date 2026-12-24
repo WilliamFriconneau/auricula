@@ -9,6 +9,7 @@ import AuriculaCore
 public struct SoundPanel: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var moreExpanded = false
     @State private var deviceExpanded = false
 
@@ -30,6 +31,7 @@ public struct SoundPanel: View {
             Divider().padding(.horizontal, -8)
             SettingsButton { MenuRowLabel(Loc.t("Auricula Settings…")) }
                 .buttonStyle(.plain)
+                .keyboardShortcut(",", modifiers: .command)
                 .accessibilityIdentifier("auricula.settings")
             Button {
                 dismiss()
@@ -111,10 +113,13 @@ public struct SoundPanel: View {
                     } label: {
                         Image(systemName: model.panelMuted ? "speaker.slash.fill" : "speaker.fill")
                             .foregroundStyle(model.panelMuted ? Color.red : Color.secondary)
+                            // A larger target for the mouse, without moving anything.
+                            .padding(4).contentShape(Rectangle()).padding(-4)
                     }
                     .buttonStyle(.plain)
                     .disabled(model.route == .ddc && !model.ddcMuteSupported)
                     .accessibilityLabel(model.panelMuted ? Loc.t("Unmute") : Loc.t("Mute"))
+                    .help(model.panelMuted ? Loc.t("Unmute") : Loc.t("Mute"))
                     .accessibilityIdentifier("auricula.volume.mute")
                     Slider(value: Binding(get: { model.panelVolume ?? 0 },
                                           set: { model.setPanelVolume($0) }),
@@ -148,7 +153,7 @@ public struct SoundPanel: View {
                     .accessibilityIdentifier("auricula.output.\(index)")
                     if active && hasDeviceSettings {
                         Button {
-                            withAnimation(.easeInOut(duration: 0.15)) { deviceExpanded.toggle() }
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { deviceExpanded.toggle() }
                         } label: {
                             Image(systemName: deviceExpanded ? "chevron.down" : "chevron.right")
                                 .font(.caption.weight(.semibold))
@@ -157,6 +162,7 @@ public struct SoundPanel: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .help(Loc.t("Device settings"))
                         .accessibilityLabel(Loc.t("Device settings"))
                         .accessibilityIdentifier("auricula.device.disclosure")
                     }
@@ -362,7 +368,7 @@ public struct SoundPanel: View {
     private var moreSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Button {
-                withAnimation(.easeInOut(duration: 0.15)) { moreExpanded.toggle() }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { moreExpanded.toggle() }
             } label: {
                 HStack {
                     Text(Loc.t("Show More"))

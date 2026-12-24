@@ -42,7 +42,7 @@ struct ThresholdSheet: View {
             }
         case .failed(let message):
             text(message)
-            buttons { EmptyView() }
+            buttons { Button(Loc.t("Start")) { start() }.keyboardShortcut(.defaultAction) }
         case .done(.reference):
             text(Loc.t("Saved. This headphone is now the reference for the others."))
             buttons { EmptyView() }

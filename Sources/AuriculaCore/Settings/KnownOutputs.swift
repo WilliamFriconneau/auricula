@@ -72,6 +72,14 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var calibratedMaxDB: Double?
     /// True when this output keeps a limit of its own instead of following the shared one.
     public var ownTargetDB: Bool?
+    /// Every threshold run of this headphone, oldest first. Nil until one is recorded.
+    public var audiograms: [Audiogram]?
+    /// Last change of a setting of this output (not of `lastSeen`), see `SettingsStore.stamp`.
+    public var modifiedAt: Date?
+
+    public var latestAudiogram: Audiogram? {
+        (audiograms ?? []).filter { $0.deletedAt == nil }.max { $0.date < $1.date }
+    }
 
     public var id: DeviceKey { key }
 
@@ -140,6 +148,12 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var calibrationSplit: Bool? = true
     /// Set once the limits that differed from the shared one have been marked as exceptions.
     public var sharedLimitSplit: Bool? = true
+    /// The headphone the others are compared with.
+    public var calibrationReference: DeviceKey?
+    public var calibrationReferenceModifiedAt: Date?
+    public var globalModifiedAt: Date?
+    /// Outputs removed by the user, with the date, so that a later sync does not bring them back.
+    public var removedOutputs: [DeviceKey: Date]?
     public var global = AudioSettings()
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
@@ -272,6 +286,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public mutating func forget(_ key: DeviceKey) {
         outputs.removeAll { $0.key == key }
         declined.removeAll { $0 == key }
+        if calibrationReference == key { calibrationReference = nil }
     }
 
     /// Whether the user can ask to forget this output: never the current output, nor one that is

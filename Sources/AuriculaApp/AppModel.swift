@@ -12,7 +12,14 @@ public enum AuriculaInfo {
 @MainActor
 public final class AppModel: ObservableObject {
     @Published var store: SettingsStore {
-        didSet { if live { persist(); applySettings() } }
+        didSet {
+            guard live else { return }
+            var dated = store
+            dated.stamp(since: oldValue)
+            if dated != store { store = dated }
+            persist()
+            applySettings()
+        }
     }
     @Published var output: AudioDevice?
     @Published var input: AudioDevice?
@@ -405,6 +412,15 @@ public final class AppModel: ObservableObject {
     }
     func setCalibration(_ key: DeviceKey, _ value: Double) { store.setCalibration(key, value) }
     func forget(_ key: DeviceKey) { store.forget(key) }
+    /// The Core Audio device of this output, only when it is the one playing now.
+    func currentDevice(for key: DeviceKey) -> AudioObjectID? {
+        guard live, let device = outputs.first(where: { $0.key == key }),
+              device.id == CA.defaultDevice(input: false) else { return nil }
+        return device.id
+    }
+    func recordThresholds(_ key: DeviceKey, _ gains: [Int: Double]) -> CalibrationOutcome {
+        store.recordThresholds(key, gains)
+    }
     func answer(_ key: DeviceKey, isHeadphone: Bool) { store.answer(key, isHeadphone: isHeadphone) }
 
     func binding<T>(_ field: WritableKeyPath<AudioSettings, T>) -> Binding<T> {

@@ -75,6 +75,9 @@ public final class AppModel: ObservableObject {
     var displayCache: [String: DisplayProbe] = [:]
     var lastDDCWriteAt = Date.distantPast
     var pendingDDCWrites: [String: UInt16] = [:]
+    /// Volume keys pressed while the screen is being asked for its volume.
+    var keyStepsWaiting: (uid: String, steps: [(step: Double, shift: Bool)])?
+    var lastKeyStepAt = Date.distantPast
     var boundVolumeDeviceID: AudioObjectID?
 
     let live: Bool

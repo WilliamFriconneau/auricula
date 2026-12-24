@@ -166,7 +166,7 @@ extension LooserChange {
         switch self {
         case .output(let o): return o.key.rawValue
         case .removal(let key, _): return key.rawValue
-        case .sharedLimit: return "shared"
+        case .sharedLimit: return String("shared")
         }
     }
 }

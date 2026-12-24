@@ -42,6 +42,14 @@ struct OutputsPage: View {
                                        selected: out.key == selected?.key) { picked = out.key }
                         }
                     }
+                    .focusable()
+                    .onMoveCommand { direction in
+                        guard let index = outputs.firstIndex(where: { $0.key == selected?.key }) else { return }
+                        let (dx, dy) = direction == .left ? (-1, 0) : direction == .right ? (1, 0)
+                            : direction == .up ? (0, -1) : (0, 1)
+                        picked = outputs[LimiterDisplay.gridIndex(from: index, count: outputs.count,
+                                                                  columns: Self.columns.count, dx: dx, dy: dy)].key
+                    }
                     Text(Loc.t("The headphone limiter only acts on outputs you mark as headphones.") + " "
                         + Loc.t("Speakers can have a volume maximum, off by default."))
                         .font(.footnote).foregroundStyle(.secondary)

@@ -50,6 +50,8 @@ public final class AppModel: ObservableObject {
     let headphones = HeadphoneController()
     /// Hardware keys for display volume (started only with the user's permission).
     let keyboard = KeyboardVolumeController()
+
+    func liveLevelDB() -> Double? { limiter.liveLevelDB() }
     var feedback = VolumeFeedback()
     var pendingFeedback: DispatchWorkItem?
     /// DDC/CI controllers by output device UID (demo screens included).

@@ -12,6 +12,8 @@ import AuriculaCore
 /// Shared between the main thread and the real-time IO thread. 32-bit aligned values only.
 final class LimiterShared {
     var ceilingDBFS: Float = 0
+    /// Output volume last read, for the level display.
+    var volumeDB: Float = 0
     var inputPeak: Float = 0
     var outputPeak: Float = 0
     var minGain: Float = 1

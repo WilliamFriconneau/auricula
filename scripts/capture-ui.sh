@@ -219,7 +219,7 @@ settings_shots() { # language suffix headphones-title earbuds-title limiter-titl
     warn "earbud settings not reached ($1)"
   fi
 }
-# The bottom of a long pane, and the Microphone pane.
+# The bottom of a long pane, and the General pane.
 scroll_bottom() { # window-title
   ui "set found to entire contents of window \"$1\"
 repeat with i from 1 to count of found
@@ -268,8 +268,8 @@ return "none"')"
 
 # Clicking "Rename…" must reveal the name field: this one fails the run, it is a test.
 more_shots() { # language suffix headphones-title earbuds-title microphone-title
-  open_settings "$1" micro "$5"
-  capture_window "reglages-micro$2-$mode" "$5"
+  open_settings "$1" general "$5"
+  capture_window "reglages-general$2-$mode" "$5"
   open_settings "$1" casques "$3"
   scroll_bottom "$3"
   capture_window "reglages-casques-bas$2-$mode" "$3"
@@ -294,8 +294,8 @@ key code 53' >/dev/null
 
 settings_shots fr "" "Sorties" "Sorties" "Limiteur"
 settings_shots en "-en" "Outputs" "Outputs" "Limiter"
-more_shots fr "" "Sorties" "Sorties" "Micro"
-more_shots en "-en" "Outputs" "Outputs" "Microphone"
+more_shots fr "" "Sorties" "Sorties" "Général"
+more_shots en "-en" "Outputs" "Outputs" "General"
 
 # The optional speaker maximum: submenu off then on, and the Outputs pane with it on.
 speaker_shots() { # language suffix outputs-title

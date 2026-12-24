@@ -258,12 +258,8 @@ private struct OutputInspector: View {
             }
         } footer: {
             if output.speakerLimitOn == true && model.volumeIsSettable(output.key) {
-                if output.speakerLimitOn == true && model.volumeIsSettable(output.key) {
                 Text(Loc.t("A percentage of the Mac's volume, not dB: what you hear depends on the distance.")
                      + (output.kind == .builtIn ? "" : " " + Loc.t("The speaker's own button stays free.")))
-                    .font(.footnote).foregroundStyle(Color.primary)
-            }
-                     + (output.kind == .builtIn ? "" : " " + Loc.t("The speaker's own button stays free."))).foregroundStyle(Color.primary)
                     .font(.footnote).foregroundStyle(Color.primary)
             }
         }

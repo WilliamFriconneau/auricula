@@ -108,4 +108,44 @@ final class SyncTests: XCTestCase {
         s.adopt(key, for: other)
         XCTAssertEqual(s.output(other)?.isHeadphone, true)
     }
+
+    func testAMacThatOnlySawTheHeadphoneTakesItsSettings() throws {
+        var a = mac(limit: 70)
+        a.outputs[0].modifiedAt = nil
+        var b = SettingsStore()
+        let empty = b
+        b.noteSeen(key: key, name: "Phones", kind: .bluetooth, now: date(9))
+        b.stamp(since: empty, now: date(9))
+        XCTAssertNil(b.output(key)?.modifiedAt)
+        _ = try cloud.sync(a, includeAudiograms: false)
+        XCTAssertEqual(try cloud.sync(b, includeAudiograms: false).store.output(key)?.targetDB, 70)
+    }
+
+    func testNothingIsRewrittenForANameOrALastSeenDate() throws {
+        let a = mac()
+        var b = mac()
+        b.outputs[0].name = "Other name"
+        b.outputs[0].lastSeen = date(50)
+        _ = try cloud.sync(a, includeAudiograms: false)
+        let before = try Data(contentsOf: cloud.file)
+        _ = try cloud.sync(b, includeAudiograms: false)
+        XCTAssertEqual(try Data(contentsOf: cloud.file), before)
+    }
+
+    func testRestoreBringsBackTheValuesBeforeTheLastWrite() throws {
+        var a = mac(limit: 70)
+        _ = try cloud.sync(a, includeAudiograms: false)
+        change(&a, at: 5) { $0.setTarget(key, 90) }
+        _ = try cloud.sync(a, includeAudiograms: false)
+        let previous = try XCTUnwrap(cloud.previousDocument())
+        XCTAssertEqual(a.restoring(previous).output(key)?.targetDB, 70)
+    }
+
+    func testNoICloudDriveMeansNoFolder() throws {
+        XCTAssertNil(SyncFolder.iCloudDrive(home: root))
+        try FileManager.default.createDirectory(
+            at: root.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs"),
+            withIntermediateDirectories: true)
+        XCTAssertEqual(SyncFolder.iCloudDrive(home: root)?.folder.lastPathComponent, "Auricula")
+    }
 }

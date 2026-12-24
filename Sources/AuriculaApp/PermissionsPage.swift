@@ -130,6 +130,11 @@ enum PermissionsWindow {
     static func show(model: AppModel) {
         let view = VStack(alignment: .trailing, spacing: 0) {
             PermissionsPage(model: model).formStyle(.grouped)
+            Text(Loc.t("Settings are copied to your iCloud Drive to follow you on your Macs; level tests only if you turn them on in General."))
+                .font(.footnote).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding([.horizontal, .bottom], 20)
             Button(Loc.t("Continue")) { window?.close() }
                 .keyboardShortcut(.defaultAction)
                 .padding([.trailing, .bottom], 20)

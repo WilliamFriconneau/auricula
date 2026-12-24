@@ -167,7 +167,19 @@ start firstlaunch fr
 capture_panel "panneau-aide-$mode"
 check_text "panneau-aide-$mode.txt" "Remplacer le bouton Son"
 
+start newoutput fr
+capture_panel "panneau-question-casque-$mode"
+check_text "panneau-question-casque-$mode.txt" "C’est un casque"
+start samephones fr
+capture_panel "panneau-meme-casque-$mode"
+check_text "panneau-meme-casque-$mode.txt" "le même casque"
+
 # English panel.
+start newoutput en
+capture_panel "panneau-question-casque-en-$mode"
+start samephones en
+capture_panel "panneau-meme-casque-en-$mode"
+check_text "panneau-meme-casque-en-$mode.txt" "same headphone"
 start speakers en
 capture_panel "panneau-speakers-en-$mode"
 check_text "panneau-speakers-en-$mode.txt" "Output"
@@ -296,6 +308,20 @@ settings_shots fr "" "Sorties" "Sorties" "Limiteur"
 settings_shots en "-en" "Outputs" "Outputs" "Limiter"
 more_shots fr "" "Sorties" "Sorties" "Général"
 more_shots en "-en" "Outputs" "Outputs" "General"
+
+# The iCloud section, with a change waiting and without iCloud Drive.
+for lang in fr en; do
+  suffix=""; general="Général"; [ $lang = fr ] || { suffix="-en"; general="General"; }
+  for scenario in sync sync-noicloud; do
+    start "$scenario" $lang -settings.pane general
+    open_panel
+    if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+      capture_window "reglages-$scenario$suffix-$mode" "$general"
+    else
+      warn "$scenario settings not reached ($lang)"
+    fi
+  done
+done
 
 # The optional speaker maximum: submenu off then on, and the Outputs pane with it on.
 speaker_shots() { # language suffix outputs-title

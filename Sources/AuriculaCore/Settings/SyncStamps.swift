@@ -26,6 +26,10 @@ extension SettingsStore {
             var before = old.output(key)
             before?.lastSeen = outputs[i].lastSeen
             before?.modifiedAt = outputs[i].modifiedAt
+            before?.name = outputs[i].name
+            before?.kind = outputs[i].kind
+            // Merely seeing an output is not a change the other Macs should take.
+            if old.output(key) == nil, !outputs[i].hasChoice(declined: declined.contains(key)) { continue }
             if before != outputs[i] || old.declined.contains(key) != declined.contains(key) {
                 outputs[i].modifiedAt = now
             }

@@ -229,6 +229,7 @@ private struct GeneralPage: View {
                     Text(Loc.t("For adjustable displays"))
                 }
             }
+            SyncSection(model: model)
             Section(Loc.t("System audio")) {
                 LabeledContent(Loc.t("Precise limiter"), value: systemAudioState)
                 Text(Loc.t("macOS does not let Auricula read this permission: this shows what the limiter is doing."))

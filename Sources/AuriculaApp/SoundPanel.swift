@@ -169,7 +169,9 @@ public struct SoundPanel: View {
                         .accessibilityIdentifier("auricula.device.settings")
                 }
             }
-            if case .question(let known) = model.activeState {
+            if case .question(let known) = model.activeState, let other = model.sameHeadphone(as: known.key) {
+                SameHeadphoneQuestion(model: model, key: known.key, other: other)
+            } else if case .question(let known) = model.activeState {
                 sectionTitle(Loc.t("Is this a headphone?"))
                 Button(Loc.t("Mark as Headphone")) { model.answer(known.key, isHeadphone: true) }
                 Button(Loc.t("Not a Headphone")) { model.answer(known.key, isHeadphone: false) }

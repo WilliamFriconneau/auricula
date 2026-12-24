@@ -327,4 +327,7 @@
 "Is this the same headphone as “%@”?" = "Is this the same headphone as “%@”?";
 "Yes, Use Its Settings" = "Yes, Use Its Settings";
 "No, Another One" = "No, Another One";
-"Settings are copied to your iCloud Drive to follow you on your Macs; level tests only if you turn them on in General." = "Settings are copied to your iCloud Drive to follow you on your Macs; level tests only if you turn them on in General.";
+"Nothing is sent until you press Continue." = "Nothing is sent until you press Continue.";
+"Show…" = "Show…";
+"Your settings and level test results go to your iCloud Drive, to follow you on your Macs." = "Your settings and level test results go to your iCloud Drive, to follow you on your Macs.";
+"Health data: switch off to keep them on this Mac." = "Health data: switch off to keep them on this Mac.";

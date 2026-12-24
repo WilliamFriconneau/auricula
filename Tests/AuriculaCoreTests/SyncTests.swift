@@ -148,4 +148,42 @@ final class SyncTests: XCTestCase {
             withIntermediateDirectories: true)
         XCTAssertEqual(SyncFolder.iCloudDrive(home: root)?.folder.lastPathComponent, "Auricula")
     }
+
+    private func tested() -> SettingsStore {
+        var s = mac()
+        s.outputs[0].audiograms = [Audiogram(date: date(2), gains: [1000: 0.01])]
+        return s
+    }
+
+    private func sent() throws -> [Audiogram]? {
+        try JSONDecoder().decode(SyncDocument.self, from: Data(contentsOf: cloud.file)).outputs[0].audiograms
+    }
+
+    func testNothingIsSentBeforeTheAnswer() throws {
+        let choice = SyncChoice(answered: false, levelTests: nil)
+        XCTAssertNil(try cloud.sync(tested(), choice: choice))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+    }
+
+    func testLevelTestsAreSentAfterContinueWithTheSwitchLeftOn() throws {
+        _ = try cloud.sync(tested(), choice: SyncChoice(answered: true, levelTests: nil))
+        XCTAssertEqual(try sent()?.count, 1)
+        let other = try cloud.sync(mac(), choice: SyncChoice(answered: true, levelTests: nil))
+        XCTAssertEqual(other?.store.output(key)?.audiograms?.count, 1)
+    }
+
+    func testSwitchedOffTheRestIsSyncedWithoutTheLevelTests() throws {
+        _ = try cloud.sync(tested(), choice: SyncChoice(answered: true, levelTests: false))
+        XCTAssertNil(try sent())
+        XCTAssertEqual(try cloud.sync(mac(limit: 90), choice: SyncChoice(answered: true, levelTests: false))?
+            .store.output(key)?.targetDB, 80)
+    }
+
+    func testAMacSwitchedOffLeavesTheOthersLevelTests() throws {
+        _ = try cloud.sync(tested(), choice: SyncChoice(answered: true, levelTests: true))
+        var b = mac()
+        change(&b, at: 9) { $0.setTarget(key, 60) }
+        _ = try cloud.sync(b, choice: SyncChoice(answered: true, levelTests: false))
+        XCTAssertEqual(try sent()?.count, 1)
+    }
 }

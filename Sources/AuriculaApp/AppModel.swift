@@ -128,12 +128,14 @@ public final class AppModel: ObservableObject {
         headphones.autoDetect()
         syncKeyboardPermission()
         startSync()
-        if !store.global.permissionsIntroShown {
+        // At first launch, and once after the update that brought the sync.
+        if !store.global.permissionsIntroShown || !syncChoice.answered {
+            let welcome = !store.global.permissionsIntroShown
             // After launch: the window needs a running application.
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.store.global.permissionsIntroShown = true
-                PermissionsWindow.show(model: self)
+                PermissionsWindow.show(model: self, permissions: welcome)
             }
         }
     }

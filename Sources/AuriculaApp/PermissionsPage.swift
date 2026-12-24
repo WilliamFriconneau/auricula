@@ -122,30 +122,60 @@ struct PermissionsPage: View {
     }
 }
 
-/// The first-launch window. Every permission can be skipped.
+/// The first-launch window: the permissions, then what goes to iCloud. Every permission can be
+/// skipped; nothing is sent before "Continue".
+struct WelcomeView: View {
+    let model: AppModel
+    /// False for the window shown once after the update: only the iCloud part.
+    let permissions: Bool
+    let done: () -> Void
+    @State private var levelTests: Bool
+
+    init(model: AppModel, permissions: Bool, done: @escaping () -> Void) {
+        self.model = model
+        self.permissions = permissions
+        self.done = done
+        _levelTests = State(initialValue: model.syncChoice.levelTests)
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Form {
+                if permissions { Section { PermissionRows(model: model) } }
+                Section("iCloud") {
+                    Text(Loc.t("Your settings and level test results go to your iCloud Drive, to follow you on your Macs."))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Toggle(isOn: $levelTests) {
+                        Text(Loc.t("Include level tests"))
+                        Text(Loc.t("Health data: switch off to keep them on this Mac."))
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            Button(Loc.t("Continue")) {
+                model.answerSync(levelTests: levelTests)
+                done()
+            }
+            .keyboardShortcut(.defaultAction)
+            .padding([.trailing, .bottom], 20)
+        }
+        .frame(width: 540)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 @MainActor
 enum PermissionsWindow {
     private static var window: NSWindow?
 
-    static func show(model: AppModel) {
-        let view = VStack(alignment: .trailing, spacing: 0) {
-            PermissionsPage(model: model).formStyle(.grouped)
-            Text(Loc.t("Settings are copied to your iCloud Drive to follow you on your Macs; level tests only if you turn them on in General."))
-                .font(.footnote).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding([.horizontal, .bottom], 20)
-            Button(Loc.t("Continue")) { window?.close() }
-                .keyboardShortcut(.defaultAction)
-                .padding([.trailing, .bottom], 20)
-        }
-        .frame(width: 540)
-        .fixedSize(horizontal: false, vertical: true)
+    static func show(model: AppModel, permissions: Bool = true) {
+        let view = WelcomeView(model: model, permissions: permissions) { window?.close() }
         let w = NSWindow(contentViewController: NSHostingController(rootView: view))
         w.styleMask = [.titled, .closable]
-        w.title = Loc.t("Permissions")
+        w.title = permissions ? Loc.t("Permissions") : "iCloud"
         w.isReleasedWhenClosed = false
         w.center()
+        window?.close()
         window = w
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)

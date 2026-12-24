@@ -161,6 +161,8 @@ public struct SoundPanel: View {
                         .accessibilityIdentifier("auricula.device.disclosure")
                     }
                 }
+                outputDetail(device)
+                    .padding(.leading, 34)
                 if active && deviceExpanded && hasDeviceSettings {
                     deviceSettings
                         .padding(.leading, 34)
@@ -172,6 +174,63 @@ public struct SoundPanel: View {
                 Button(Loc.t("Mark as Headphone")) { model.answer(known.key, isHeadphone: true) }
                 Button(Loc.t("Not a Headphone")) { model.answer(known.key, isHeadphone: false) }
             }
+        }
+    }
+
+    /// Under each output: its type, the batteries Auricula reads itself, its limit and the switch.
+    private func outputDetail(_ device: AudioDevice) -> some View {
+        let known = model.store.output(device.key)
+        let limit = OutputRowLimit.of(known, volumeSettable: model.volumeIsSettable(device.key),
+                                      applied: model.limiterWarning(for: device.key) == nil)
+        var parts: [String] = []
+        if let type = typeName(OutputTransport(rawValue: device.transport)) { parts.append(type) }
+        if matchesEarbuds(device), let battery = batteryText { parts.append(battery) }
+        if let text = limitText(limit) { parts.append(text) }
+        return HStack(alignment: .top, spacing: 6) {
+            caption(parts.joined(separator: " · "))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let known, let isOn = limit.isOn {
+                Toggle(Loc.t("Limit volume of %@", device.name), isOn: Binding(
+                    get: { isOn },
+                    set: { value in
+                        if known.isHeadphone && known.canBeHeadphone {
+                            model.setLimiter(known.key, value)
+                        } else {
+                            model.setSpeakerLimit(known.key, value)
+                        }
+                    }))
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
+            }
+        }
+        .accessibilityIdentifier("auricula.output.detail")
+    }
+
+    /// The type of connection; nothing when macOS does not tell it. No codec: no public way to read it.
+    private func typeName(_ kind: OutputTransport) -> String? {
+        switch kind {
+        case .builtIn: return Loc.t("Built-in")
+        case .usb: return "USB"
+        case .fireWire: return "FireWire"
+        case .bluetooth, .bluetoothLE: return "Bluetooth"
+        case .display: return Loc.t("Screen")
+        case .network: return Loc.t("Network")
+        case .virtual: return Loc.t("Virtual")
+        case .aggregate, .autoAggregate: return Loc.t("Aggregate")
+        case .unknown: return nil
+        }
+    }
+
+    private func limitText(_ limit: OutputRowLimit) -> String? {
+        switch limit {
+        case .unknown: return nil
+        case .impossible(let screen):
+            return screen ? Loc.t("No limit on a screen") : Loc.t("Limit not possible")
+        case .off: return Loc.t("Not limited")
+        case .headphone(let target): return Loc.t("Limited to about %@", Loc.decibels(target))
+        case .speaker(let percent): return Loc.t("Limited to %@", Loc.percent(percent))
+        case .notApplied: return Loc.t("Limit not applied")
         }
     }
 
@@ -189,10 +248,12 @@ public struct SoundPanel: View {
     }
 
     /// True when the earbuds Auricula talks to are the active output.
-    private var isEarbuds: Bool {
-        guard model.headphones.kind != .none, let output = model.output,
+    private var isEarbuds: Bool { model.output.map(matchesEarbuds) ?? false }
+
+    private func matchesEarbuds(_ device: AudioDevice) -> Bool {
+        guard model.headphones.kind != .none,
               let name = model.headphones.deviceName else { return false }
-        let a = output.name.lowercased(), b = name.lowercased()
+        let a = device.name.lowercased(), b = name.lowercased()
         return a.contains(b) || b.contains(a)
     }
 

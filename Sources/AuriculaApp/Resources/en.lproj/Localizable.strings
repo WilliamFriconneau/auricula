@@ -248,3 +248,14 @@
 "The level this headphone reaches at full volume." = "The level this headphone reaches at full volume.";
 "Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Headphones plugged into the jack may share this value: macOS does not always tell them apart.";
 "Real volume at 100%" = "Real volume at 100%";
+"Limit volume of %@" = "Limit volume of %@";
+"Screen" = "Screen";
+"Network" = "Network";
+"Aggregate" = "Aggregate";
+"No limit on a screen" = "No limit on a screen";
+"Limit not possible" = "Limit not possible";
+"Not limited" = "Not limited";
+"Limited to about %@" = "Limited to about %@";
+"Limited to %@" = "Limited to %@";
+"Limit not applied" = "Limit not applied";
+"FireWire" = "FireWire";

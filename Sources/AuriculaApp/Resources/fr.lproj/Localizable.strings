@@ -248,3 +248,14 @@
 "The level this headphone reaches at full volume." = "Le niveau que ce casque atteint à plein volume.";
 "Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Les casques branchés sur la prise jack peuvent partager cette valeur : macOS ne les distingue pas toujours.";
 "Real volume at 100%" = "Volume réel à 100 %";
+"Limit volume of %@" = "Limiter le volume de %@";
+"Screen" = "Écran";
+"Network" = "Réseau";
+"Aggregate" = "Groupée";
+"No limit on a screen" = "Pas de limite sur un écran";
+"Limit not possible" = "Limite impossible";
+"Not limited" = "Non limitée";
+"Limited to about %@" = "Limitée à environ %@";
+"Limited to %@" = "Limitée à %@";
+"Limit not applied" = "Limite non appliquée";
+"FireWire" = "FireWire";

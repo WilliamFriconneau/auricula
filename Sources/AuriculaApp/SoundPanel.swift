@@ -322,6 +322,7 @@ public struct SoundPanel: View {
                             set: { _ in model.setSpeakerPercent(speaker.key, percent) }))
                     }
                 }
+                .accessibilityIdentifier("auricula.speaker.menu")
                 if let warning = model.limiterWarning(for: speaker.key) { caption(warning) }
             }
         } else {
@@ -434,6 +435,7 @@ public struct SoundPanel: View {
                 }
             }
         }
+        .accessibilityIdentifier("auricula.level.menu")
     }
 
     private func sectionTitle(_ text: String) -> some View {

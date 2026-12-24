@@ -152,7 +152,9 @@ extension AppModel {
     }
 
     var canRestoreSync: Bool {
-        guard live, let folder = SyncFolder.iCloudDrive(home: FileManager.default.homeDirectoryForCurrentUser)
+        // Demonstration data: the button is shown with the pending change, so it can be photographed.
+        guard live else { return !syncPending.isEmpty }
+        guard let folder = SyncFolder.iCloudDrive(home: FileManager.default.homeDirectoryForCurrentUser)
         else { return false }
         return FileManager.default.fileExists(atPath: folder.previous.path)
     }

@@ -29,6 +29,7 @@ struct SyncSection: View {
             }
             if model.canRestoreSync {
                 Button(Loc.t("Restore Previous Settings…")) { asksRestore = true }
+                    .accessibilityIdentifier("auricula.sync.restore")
                     .confirmationDialog(Loc.t("Restore the settings saved before the last sync?"),
                                         isPresented: $asksRestore) {
                         Button(Loc.t("Restore")) { model.restorePreviousSync() }

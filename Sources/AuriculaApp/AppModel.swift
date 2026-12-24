@@ -330,6 +330,16 @@ public final class AppModel: ObservableObject {
         case "sync": return demoSync(available: true)
         case "sync-noicloud": return demoSync(available: false)
         case "samephones": return demoSameHeadphone()
+        case "nokeyboard":
+            let m = demoDisplay(ddcResponds: true)
+            m.store.global.keyboardControlForDisplays = false
+            m.keyboardDenied = true
+            return m
+        case "welcome", "welcome-update":
+            let m = demoSpeakers()
+            // After launch: the window needs a running application.
+            DispatchQueue.main.async { PermissionsWindow.show(model: m, permissions: scenario == "welcome") }
+            return m
         default: return demoEarbuds()
         }
     }

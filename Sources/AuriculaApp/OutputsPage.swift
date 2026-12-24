@@ -123,6 +123,7 @@ private struct OutputTile: View {
                                                                dash: connected ? [] : [4, 3])))
                 .contentShape(shape)
             }
+            .accessibilityIdentifier(isCurrent ? "auricula.output.current" : "auricula.output.other")
             .buttonStyle(.plain)
             .accessibilityLabel("\(output.displayName), \(output.typeName), \(status)")
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -188,6 +189,7 @@ private struct OutputInspector: View {
             if model.canForget(output.key) {
                 Section {
                     Button(Loc.t("Forget This Output…")) { forgetting = true }
+                        .accessibilityIdentifier("auricula.output.forget")
                 }
             }
         }

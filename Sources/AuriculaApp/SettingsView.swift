@@ -224,7 +224,7 @@ private struct GeneralPage: View {
             }
             Section(Loc.t("Keyboard")) {
                 Toggle(isOn: Binding(get: { model.store.global.keyboardControlForDisplays },
-                                     set: { model.toggleKeyboard($0); read() })) {
+                                     set: { model.toggleKeyboard($0) })) {
                     Text(Loc.t("Keyboard volume keys"))
                     Text(Loc.t("For adjustable displays"))
                 }

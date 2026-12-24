@@ -180,7 +180,7 @@ private struct OutputInspector: View {
             if output.kind == .display {
                 Section {
                     Toggle(isOn: Binding(get: { output.isHeadphone },
-                                         set: { model.setHeadphone(output.key, $0) })) {
+                                         set: { model.setScreenHeadphone(output.key, $0) })) {
                         Text(Loc.t("A headphone is plugged into this screen"))
                         Text(Loc.t("The limit then lowers the sound sent to the screen."))
                     }

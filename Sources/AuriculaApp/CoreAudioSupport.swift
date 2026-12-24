@@ -215,3 +215,15 @@ enum CA {
         deinit { AudioObjectRemovePropertyListenerBlock(object, &addr, queue, block) }
     }
 }
+
+extension CA {
+    /// Whether the output publishes its own dB scale: without it a threshold run means nothing.
+    static func hasDecibelScale(_ id: AudioObjectID) -> Bool {
+        let elements = volumeElements(id)
+        return !elements.isEmpty && elements.allSatisfy { el in
+            var a = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeDecibels,
+                                               mScope: kAudioObjectPropertyScopeOutput, mElement: el)
+            return AudioObjectHasProperty(id, &a)
+        }
+    }
+}

@@ -141,6 +141,7 @@ private struct OutputInspector: View {
     @ObservedObject var model: AppModel
     @ObservedObject var controller: HeadphoneController
     let output: KnownOutput
+    @State private var testing = false
     let connected: Bool
     @State private var forgetting = false
 
@@ -215,7 +216,21 @@ private struct OutputInspector: View {
             }
             .disabled(!output.limiterEnabled)
             calibrationRow
+            thresholdRow
         }
+    }
+
+    private var thresholdRow: some View {
+        LabeledContent {
+            Button(Loc.t("Test…")) { testing = true }
+        } label: {
+            Text(Loc.t("Quick level test"))
+            Text(Loc.t("Compares this headphone with your reference headphone."))
+            if let last = output.latestAudiogram {
+                Text(Loc.t("Last test: %@", last.date.formatted(date: .abbreviated, time: .omitted)))
+            }
+        }
+        .sheet(isPresented: $testing) { ThresholdSheet(model: model, output: output) }
     }
 
     /// The level this headphone reaches at full volume: its own value, shown nowhere else.

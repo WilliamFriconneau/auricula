@@ -67,6 +67,14 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var ownTargetDB: Bool?
     /// Quietest gain heard per test frequency, nil until a threshold run is recorded.
     public var thresholdGains: [Int: Double]?
+    /// Every threshold run of this headphone, oldest first. Nil until one is recorded.
+    public var audiograms: [Audiogram]?
+    /// Last change of a setting of this output (not of `lastSeen`), see `SettingsStore.stamp`.
+    public var modifiedAt: Date?
+
+    public var latestAudiogram: Audiogram? {
+        (audiograms ?? []).filter { $0.deletedAt == nil }.max { $0.date < $1.date }
+    }
 
     public var id: DeviceKey { key }
 
@@ -137,6 +145,10 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var sharedLimitSplit: Bool? = true
     /// The headphone the others are compared with.
     public var calibrationReference: DeviceKey?
+    public var calibrationReferenceModifiedAt: Date?
+    public var globalModifiedAt: Date?
+    /// Outputs removed by the user, with the date, so that a later sync does not bring them back.
+    public var removedOutputs: [DeviceKey: Date]?
     public var global = AudioSettings()
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.

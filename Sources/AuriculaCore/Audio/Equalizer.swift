@@ -24,6 +24,14 @@ public struct EqualizerBand: Codable, Equatable, Sendable {
         self.q = q
     }
 
+    /// Every value inside its range: a number that is not one could not be saved.
+    func sanitized() -> EqualizerBand {
+        EqualizerBand(kind: kind,
+                      frequency: clamp(frequency, Self.frequencyRange, neutral: 1_000),
+                      gainDB: clampedGain,
+                      q: clamp(q, Self.qRange, neutral: 1))
+    }
+
     /// Not a number means "change nothing".
     var clampedGain: Double { clamp(gainDB, Self.gainRange, neutral: 0) }
 }
@@ -38,6 +46,10 @@ public struct EqualizerCurve: Codable, Equatable, Sendable {
     public var bands: [EqualizerBand]
 
     public init(bands: [EqualizerBand] = []) { self.bands = bands }
+
+    public func sanitized() -> EqualizerCurve {
+        EqualizerCurve(bands: bands.prefix(Self.maxBands).map { $0.sanitized() })
+    }
 
     public var isFlat: Bool { bands.prefix(Self.maxBands).allSatisfy { $0.clampedGain == 0 } }
 }

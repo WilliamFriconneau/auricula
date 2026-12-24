@@ -1,0 +1,27 @@
+name: Core on Linux
+
+on:
+  push:
+    branches: [core-linux-check]
+
+permissions:
+  contents: read
+
+# The core is Foundation only: its build and tests also run on a Linux machine.
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep the core targets only
+        run: |
+          cat > Package.swift <<'P'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Auricula", targets: [
+              .target(name: "AuriculaCore"),
+              .testTarget(name: "AuriculaCoreTests", dependencies: ["AuriculaCore"]),
+          ])
+          P
+      - run: swift test

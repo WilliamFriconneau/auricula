@@ -65,6 +65,8 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var calibratedMaxDB: Double?
     /// True when this output keeps a limit of its own instead of following the shared one.
     public var ownTargetDB: Bool?
+    /// Quietest gain heard per test frequency, nil until a threshold run is recorded.
+    public var thresholdGains: [Int: Double]?
 
     public var id: DeviceKey { key }
 
@@ -133,6 +135,8 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var calibrationSplit: Bool? = true
     /// Set once the limits that differed from the shared one have been marked as exceptions.
     public var sharedLimitSplit: Bool? = true
+    /// The headphone the others are compared with.
+    public var calibrationReference: DeviceKey?
     public var global = AudioSettings()
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
@@ -265,6 +269,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public mutating func forget(_ key: DeviceKey) {
         outputs.removeAll { $0.key == key }
         declined.removeAll { $0 == key }
+        if calibrationReference == key { calibrationReference = nil }
     }
 
     /// Whether the user can ask to forget this output: never the current output, nor one that is

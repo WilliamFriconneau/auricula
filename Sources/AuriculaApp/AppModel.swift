@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.4"
+    public static let version = "0.2.5"
 }
 
 @MainActor
@@ -389,6 +389,7 @@ public final class AppModel: ObservableObject {
         guard live, let device = outputs.first(where: { $0.key == key }) else { return true }
         return CA.canSetVolume(device.id)
     }
+    func setCalibration(_ key: DeviceKey, _ value: Double) { store.setCalibration(key, value) }
     func forget(_ key: DeviceKey) { store.forget(key) }
     func answer(_ key: DeviceKey, isHeadphone: Bool) { store.answer(key, isHeadphone: isHeadphone) }
 

@@ -200,8 +200,6 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     /// with the default limit.
     public mutating func setHeadphone(_ key: DeviceKey, _ value: Bool) {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
-        let screen = outputs[i].kind == .display
-        if screen { outputs[i].headphoneOnScreen = value ? true : nil }
         if value {
             guard outputs[i].canBeHeadphone else { return }
             if outputs[i].ownTargetDB != true { outputs[i].targetDB = global.defaultTargetDB }
@@ -211,7 +209,14 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         // Unticking is an answer too: the first-connection question is not asked again.
         declined.removeAll { $0 == key }
         // A screen is never asked about, so there is no refusal to remember.
-        if !value && !screen { declined.append(key) }
+        if !value && outputs[i].kind != .display { declined.append(key) }
+    }
+
+    /// The only way a screen becomes a headphone output: the user says one is plugged into it.
+    public mutating func setScreenHeadphone(_ key: DeviceKey, _ value: Bool) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }), outputs[i].kind == .display else { return }
+        outputs[i].headphoneOnScreen = value ? true : nil
+        setHeadphone(key, value)
     }
 
     /// Answer to the first-connection question: "yes" marks the output as a headphone, "no" remembers the refusal.

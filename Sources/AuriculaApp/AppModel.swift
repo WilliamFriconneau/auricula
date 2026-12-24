@@ -339,7 +339,7 @@ public final class AppModel: ObservableObject {
             let m = demoDisplay(ddcResponds: true)
             let screen = DeviceKey(rawValue: "demo:screen")
             m.store.noteSeen(key: screen, name: Loc.t("Demo HDMI screen"), kind: .display)
-            m.store.setHeadphone(screen, true)
+            m.store.setScreenHeadphone(screen, true)
             m.limiterMode = .signalLimiter
             return m
         case "welcome", "welcome-update":
@@ -451,6 +451,7 @@ public final class AppModel: ObservableObject {
     }
 
     func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }
+    func setScreenHeadphone(_ key: DeviceKey, _ value: Bool) { store.setScreenHeadphone(key, value) }
     func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
     func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }
     func useSharedTarget(_ key: DeviceKey) { store.useSharedTarget(key) }

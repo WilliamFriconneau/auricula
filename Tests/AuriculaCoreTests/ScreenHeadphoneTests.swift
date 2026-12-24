@@ -8,7 +8,7 @@ final class ScreenHeadphoneTests: XCTestCase {
     private func store(marked: Bool) -> SettingsStore {
         var s = SettingsStore()
         s.noteSeen(key: key, name: "Monitor", kind: .display)
-        if marked { s.setHeadphone(key, true) }
+        if marked { s.setScreenHeadphone(key, true) }
         return s
     }
 
@@ -44,7 +44,7 @@ final class ScreenHeadphoneTests: XCTestCase {
 
     func testUnmarkingRemovesTheLimit() {
         var s = store(marked: true)
-        s.setHeadphone(key, false)
+        s.setScreenHeadphone(key, false)
         XCTAssertNil(s.plan(for: key))
         XCTAssertEqual(s.declined, [])
     }

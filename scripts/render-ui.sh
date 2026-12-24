@@ -18,7 +18,7 @@ BIN="${2:-dist/Auricula.app/Contents/MacOS/Auricula}"
 for lang in fr en; do
   mkdir -p "$OUT/$lang"
   for scenario in earbuds speakers; do
-    for tab in casques limiteur micro; do
+    for tab in casques limiteur micro permissions; do
       "$BIN" --render-tab "$tab" "$OUT/$lang/$tab-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
     done
   done

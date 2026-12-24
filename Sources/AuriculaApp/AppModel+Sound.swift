@@ -194,6 +194,7 @@ extension AppModel {
     /// The panel just opened: read the screen's own volume again, the only moment the DDC bus
     /// is read outside a device change.
     func panelOpened() {
+        syncKeyboardPermission()
         guard isDisplayOutput, let device = output else { return }
         // A screen given up earlier may answer again.
         if route == .notAdjustable { refreshVolumeState(); return }
@@ -266,13 +267,38 @@ extension AppModel {
     /// Switched by the user: the macOS permission is asked for now, never at launch.
     func toggleKeyboard(_ on: Bool) {
         guard live else { return }
-        guard on else { store.global.keyboardControlForDisplays = false; return }
+        guard on else {
+            // Switched off by the user: a later permission must not switch it back on.
+            keyboardDenied = false
+            store.global.keyboardOptedOut = true
+            store.global.keyboardControlForDisplays = false
+            return
+        }
+        store.global.keyboardOptedOut = false
         if !KeyboardVolumeController.accessibilityTrusted(prompt: true) {
             keyboardDenied = true
             return
         }
         keyboardDenied = false
         store.global.keyboardControlForDisplays = true
+    }
+
+    /// The permission can be given or withdrawn in System Settings while the app runs.
+    func syncKeyboardPermission() {
+        guard live else { return }
+        let trusted = KeyboardVolumeController.accessibilityTrusted(prompt: false)
+        let next = KeyboardPermissionPolicy.resolve(trusted: trusted, refused: keyboardDenied,
+                                                    optionOn: store.global.keyboardControlForDisplays,
+                                                    optedOut: store.global.keyboardOptedOut)
+        if !trusted {
+            keyboard.stop()
+            keyboardActive = false
+        }
+        keyboardDenied = next.refused
+        if store.global.keyboardControlForDisplays != next.optionOn {
+            store.global.keyboardControlForDisplays = next.optionOn
+        }
+        updateKeyboard()
     }
 
     func updateKeyboard() {

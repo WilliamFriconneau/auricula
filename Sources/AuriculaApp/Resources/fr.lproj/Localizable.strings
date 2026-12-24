@@ -279,3 +279,17 @@
 "Compares this headphone with your reference headphone." = "Compare ce casque à ton casque repère.";
 "I hear nothing" = "Je n'entends rien";
 "Last test: %@" = "Dernier test : %@";
+"Permissions" = "Autorisations";
+"Accessibility" = "Accessibilité";
+"System audio recording" = "Enregistrement de l’audio du système";
+"Lets the keyboard volume keys control your screen." = "Permet aux touches de volume du clavier de régler l’écran.";
+"Lets Auricula read and change the settings of your earbuds." = "Permet à Auricula de lire et changer les réglages de vos écouteurs.";
+"Lets the Precise limiter lower sound that is too loud. Nothing is recorded." = "Permet au limiteur Précis de baisser un son trop fort. Rien n’est enregistré.";
+"Allowed" = "Autorisé";
+"Not allowed" = "Non autorisé";
+"Not asked yet" = "Pas encore demandé";
+"macOS does not let Auricula read this state." = "macOS ne permet pas à Auricula de lire cet état.";
+"Allow…" = "Autoriser…";
+"Open Settings…" = "Ouvrir les réglages…";
+"Continue" = "Continuer";
+"Bluetooth is not allowed: the earbuds settings cannot be read." = "Le Bluetooth n’est pas autorisé : les réglages des écouteurs sont illisibles.";

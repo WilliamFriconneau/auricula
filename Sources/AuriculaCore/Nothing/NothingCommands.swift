@@ -44,10 +44,10 @@ public enum NothingANCMode: UInt8, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .high: return "ANC high"
-        case .mid: return "ANC mid"
-        case .low: return "ANC low"
-        case .adaptive: return "ANC adaptive"
+        case .high: return "Strong noise cancelling"
+        case .mid: return "Medium noise cancelling"
+        case .low: return "Light noise cancelling"
+        case .adaptive: return "Adaptive noise cancelling"
         case .off: return "Off"
         case .transparency: return "Transparency"
         }

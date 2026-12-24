@@ -65,8 +65,8 @@ struct PermissionRows: View {
                 }
             } label: {
                 Text(title(kind))
-                Text(purpose(kind))
-                Text(label(state))
+                Text(purpose(kind)).foregroundStyle(Color.primary)
+                Text(label(state)).foregroundStyle(Color.primary)
             }
         }
         .onAppear { refresh() }
@@ -147,7 +147,7 @@ struct WelcomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Toggle(isOn: $levelTests) {
                         Text(Loc.t("Include level tests"))
-                        Text(Loc.t("Health data: switch off to keep them on this Mac."))
+                        Text(Loc.t("Health data: switch off to keep them on this Mac.")).foregroundStyle(Color.primary)
                     }
                 }
             }

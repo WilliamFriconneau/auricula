@@ -209,6 +209,30 @@ private struct OutputInspector: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .disabled(!output.limiterEnabled)
+            calibrationRow
+        }
+    }
+
+    /// The level this headphone reaches at full volume: its own value, shown nowhere else.
+    private var calibrationRow: some View {
+        let value = output.calibratedMaxDB ?? AudioSettings.defaultCalibration
+        return LabeledContent {
+            HStack {
+                Text(Loc.decibels(value)).monospacedDigit()
+                Stepper(Loc.t("Real volume at 100%"),
+                        value: Binding(get: { value }, set: { model.setCalibration(output.key, $0) }),
+                        in: AudioSettings.calibrationRange, step: 1)
+                    .labelsHidden()
+                    .accessibilityValue(Loc.decibels(value))
+            }
+        } label: {
+            Text(Loc.t("Real volume at 100%"))
+            Text(output.calibratedMaxDB == nil
+                 ? Loc.t("Estimate, not adjusted yet.")
+                 : Loc.t("The level this headphone reaches at full volume."))
+            if output.kind == .builtIn {
+                Text(Loc.t("Headphones plugged into the jack may share this value: macOS does not always tell them apart."))
+            }
         }
     }
 

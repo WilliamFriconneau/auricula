@@ -164,6 +164,9 @@ private struct OutputInspector: View {
         Form {
             Section {
                 LabeledContent(Loc.t("Type"), value: output.typeName)
+                if let other = model.sameHeadphone(as: output.key) {
+                    SameHeadphoneQuestion(model: model, key: output.key, other: other)
+                }
                 if output.canBeHeadphone {
                     Toggle(Loc.t("This is a headphone"),
                            isOn: Binding(get: { output.isHeadphone },

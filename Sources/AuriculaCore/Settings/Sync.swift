@@ -34,13 +34,15 @@ public struct SyncDocument: Codable, Equatable, Sendable {
         calibrationReference = store.calibrationReference
         calibrationReferenceModifiedAt = store.calibrationReferenceModifiedAt
         // Built-in outputs belong to their Mac.
-        outputs = store.outputs.filter { $0.kind != .builtIn }.map {
+        // Sorted, so that two Macs write the same file for the same content.
+        outputs = store.outputs.filter { $0.kind != .builtIn }.sorted { $0.key.rawValue < $1.key.rawValue }.map {
             var o = $0
             if !includeAudiograms { o.audiograms = nil }
             return o
         }
         let kept = outputs
         declined = store.declined.filter { key in kept.contains { $0.key == key } }
+            .sorted { $0.rawValue < $1.rawValue }
         removed = store.removedOutputs ?? [:]
     }
 }
@@ -58,6 +60,11 @@ public struct SyncResult: Equatable, Sendable {
 }
 
 extension KnownOutput {
+    /// Whether the user set anything for this output, as opposed to it having only been seen.
+    func hasChoice(declined: Bool) -> Bool {
+        declined || isHeadphone || speakerLimitOn != nil || calibratedMaxDB != nil || audiograms != nil
+    }
+
     /// Whether `other`, used instead of this output, would protect less in any way.
     public func isLooser(_ other: KnownOutput) -> Bool {
         if isLimited {
@@ -88,7 +95,41 @@ extension KnownOutput {
     }
 }
 
+extension SyncDocument {
+    /// Same content, leaving aside what each Mac sees for itself (name, last seen).
+    func sameSettings(as other: SyncDocument) -> Bool {
+        func bare(_ d: SyncDocument) -> SyncDocument {
+            var d = d
+            for i in d.outputs.indices { d.outputs[i].name = ""; d.outputs[i].lastSeen = .distantPast }
+            return d
+        }
+        return bare(self) == bare(other)
+    }
+}
+
 extension SettingsStore {
+    /// "Restore": the values kept before the last write. The user confirmed, so looser values apply.
+    public func restoring(_ document: SyncDocument) -> SettingsStore {
+        var s = self
+        for var old in document.outputs {
+            if let i = s.outputs.firstIndex(where: { $0.key == old.key }) {
+                old.audiograms = s.outputs[i].audiograms
+                old.lastSeen = s.outputs[i].lastSeen
+                s.outputs[i] = old
+            } else {
+                s.outputs.append(old)
+            }
+            s.removedOutputs?[old.key] = nil
+            s.declined.removeAll { $0 == old.key }
+            if document.declined.contains(old.key) { s.declined.append(old.key) }
+        }
+        s.global.blockHeadsetMic = document.shared.blockHeadsetMic
+        s.global.useVolumeCap = document.shared.useVolumeCap
+        s.global.scrollOnIcon = document.shared.scrollOnIcon
+        s.global.defaultTargetDB = document.shared.defaultTargetDB
+        return s
+    }
+
     /// Merges what another Mac wrote, element by element: the newest change wins, a removal does
     /// not come back, audiograms add up, and nothing gets less protective without an answer.
     public func merging(_ other: SyncDocument, includeAudiograms: Bool) -> SyncResult {
@@ -110,7 +151,10 @@ extension SettingsStore {
             }
             let mine = s.outputs[i]
             var winner = mine
-            if theirDate > (mine.modifiedAt ?? .distantPast) {
+            // Settings made before dates existed win over an entry nobody has touched.
+            let onlyTheyChose = mine.modifiedAt == nil && !mine.hasChoice(declined: declined.contains(mine.key))
+                && theirs.hasChoice(declined: other.declined.contains(theirs.key))
+            if theirDate > (mine.modifiedAt ?? .distantPast) || onlyTheyChose {
                 if mine.isLooser(theirs) { pending.append(.output(theirs)) }
                 winner = mine.keepingProtection(over: theirs)
                 s.declined.removeAll { $0 == mine.key }

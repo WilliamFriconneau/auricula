@@ -14,11 +14,14 @@ public final class AppModel: ObservableObject {
     @Published var store: SettingsStore {
         didSet {
             guard live else { return }
+            // What another Mac wrote keeps its own dates.
+            if applyingSync { persist(); applySettings(); return }
             var dated = store
             dated.stamp(since: oldValue)
             if dated != store { store = dated }
             persist()
             applySettings()
+            syncSoon()
         }
     }
     @Published var output: AudioDevice?
@@ -47,6 +50,14 @@ public final class AppModel: ObservableObject {
     @Published var keyboardDenied = false
     /// The keyboard volume keys now control the active display.
     @Published var keyboardActive = false
+    // MARK: iCloud Drive (behaviour in AppModel+Sync.swift)
+    @Published var syncStatus: SyncStatus = .waiting
+    @Published var syncPending: [LooserChange] = []
+    @Published var differentHeadphones: Set<DeviceKey> = []
+    var applyingSync = false
+    var syncTimer: Timer?
+    var pendingSync: DispatchWorkItem?
+    let syncQueue = DispatchQueue(label: "auricula.sync", qos: .utility)
     let headphones = HeadphoneController()
     /// Hardware keys for display volume (started only with the user's permission).
     let keyboard = KeyboardVolumeController()
@@ -67,7 +78,7 @@ public final class AppModel: ObservableObject {
     var boundVolumeDeviceID: AudioObjectID?
 
     let live: Bool
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private static let storeKey = "settings.v2"
     private static let legacyStoreKey = "settings.v1"
     private let micGuard = MicGuard()
@@ -116,6 +127,7 @@ public final class AppModel: ObservableObject {
         // Automatically detect connected earbuds (read-only).
         headphones.autoDetect()
         syncKeyboardPermission()
+        startSync()
         if !store.global.permissionsIntroShown {
             // After launch: the window needs a running application.
             DispatchQueue.main.async { [weak self] in
@@ -310,8 +322,29 @@ public final class AppModel: ObservableObject {
         case "display-plain": return demoDisplay(ddcResponds: false)
         case "micconflict": return demoMicConflict()
         case "firstlaunch": return demoFirstLaunch()
+        case "sync": return demoSync(available: true)
+        case "sync-noicloud": return demoSync(available: false)
+        case "samephones": return demoSameHeadphone()
         default: return demoEarbuds()
         }
+    }
+
+    /// iCloud section with a change waiting for an answer.
+    public static func demoSync(available: Bool) -> AppModel {
+        let m = demo()
+        m.syncStatus = available ? .synced(Date(timeIntervalSince1970: 1_798_000_000)) : .noICloud
+        if available { m.syncPending = [.sharedLimit(90)] }
+        return m
+    }
+
+    /// A headphone another Mac knows under another identifier.
+    public static func demoSameHeadphone() -> AppModel {
+        let m = demoNewOutput()
+        let other = DeviceKey(rawValue: "demo:othermac")
+        m.store.noteSeen(key: other, name: Loc.t("Bluetooth speaker"), kind: .bluetooth,
+                         now: Date().addingTimeInterval(-86_400))
+        m.store.setHeadphone(other, true)
+        return m
     }
 
     /// Demo with a 0xAF earbuds detected (menus active).

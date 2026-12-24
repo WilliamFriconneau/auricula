@@ -1,3 +1,28 @@
+# Rollback from 0.2.6 to 0.2.5
+
+0.2.6 changes no saved setting. Keep a copy before installing:
+
+```sh
+mkdir -p ~/Backups/auricula-0.2.5 && cd ~/Backups/auricula-0.2.5
+defaults export dev.loculus.auricula preferences-0.2.5.plist
+ditto -c -k --keepParent /Applications/Auricula.app Auricula-0.2.5.zip
+```
+
+To go back. The archive is checked aside first, and the replaced app is kept:
+
+```sh
+cd ~/Backups/auricula-0.2.5 &&
+old=$(mktemp -d ./check.XXXXXX) && ditto -x -k Auricula-0.2.5.zip "$old" &&
+codesign --verify --deep --strict "$old/Auricula.app" &&
+test "$(plutil -extract CFBundleShortVersionString raw "$old/Auricula.app/Contents/Info.plist")" = 0.2.5 &&
+{ pkill -x Auricula || true; } && sleep 1 &&
+mv /Applications/Auricula.app "$old/replaced.app" &&
+ditto "$old/Auricula.app" /Applications/Auricula.app &&
+open /Applications/Auricula.app
+```
+
+---
+
 # Rollback from 0.2.5 to 0.2.4
 
 0.2.5 gives each headphone its own "Real volume at 100%". 0.2.4 reads a single value: 0.2.5 stores

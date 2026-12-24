@@ -44,18 +44,32 @@ extension AppModel {
 
     // MARK: Scrolling over the menu bar icon
 
-    /// Watches scroll events over the app's own menu bar item: no permission needed.
+    /// Watches scroll events over the app's own menu bar item. macOS may hand them to the app or
+    /// keep them elsewhere (the menu bar is drawn by another process), so both routes are watched.
+    /// Neither needs a permission for the wheel.
     func watchIconScroll() {
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-            guard let self, let window = event.window, window.className.contains("NSStatusBarWindow")
-            else { return event }
-            let delta = ScrollVolumePolicy.delta(deltaY: Double(event.scrollingDeltaY),
-                                                 precise: event.hasPreciseScrollingDeltas,
-                                                 inverted: event.isDirectionInvertedFromDevice,
-                                                 momentum: !event.momentumPhase.isEmpty)
-            MainActor.assumeIsolated { self.scrollVolume(delta) }
-            return nil
+            let onItem = MainActor.assumeIsolated { self?.scrolled(event) ?? false }
+            return onItem ? nil : event
         }
+        NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            MainActor.assumeIsolated { _ = self?.scrolled(event) }
+        }
+    }
+
+    /// Changes the volume if the pointer is on the menu bar item. True when it was.
+    private func scrolled(_ event: NSEvent) -> Bool {
+        let pointer = NSEvent.mouseLocation
+        // One point of slack: at the very top of the screen the pointer sits on the frame's edge.
+        let onItem = NSApp.windows.contains {
+            $0.className.contains("NSStatusBarWindow") && $0.frame.insetBy(dx: 0, dy: -1).contains(pointer)
+        }
+        guard onItem else { return false }
+        scrollVolume(ScrollVolumePolicy.delta(deltaY: Double(event.scrollingDeltaY),
+                                              precise: event.hasPreciseScrollingDeltas,
+                                              inverted: event.isDirectionInvertedFromDevice,
+                                              momentum: !event.momentumPhase.isEmpty))
+        return true
     }
 
     func scrollVolume(_ delta: Double) {

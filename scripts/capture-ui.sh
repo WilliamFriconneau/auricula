@@ -273,7 +273,7 @@ more_shots() { # language suffix headphones-title earbuds-title microphone-title
   open_settings "$1" casques "$3"
   scroll_bottom "$3"
   capture_window "reglages-casques-bas$2-$mode" "$3"
-  open_settings "$1" ecouteurs "$4"
+  open_settings "$1" casques "$4"
   scroll_bottom "$4"
   capture_window "reglages-ecouteurs-bas$2-$mode" "$4"
   if has_role AXTextField; then echo "::error::$mode: name field shown before the click ($1)"; exit 1; fi
@@ -292,10 +292,33 @@ key code 53' >/dev/null
   capture_window "reglages-ecouteurs-renommer$2-$mode" "$4"
 }
 
-settings_shots fr "" "Sorties" "Écouteurs" "Limiteur"
-settings_shots en "-en" "Outputs" "Earbuds" "Limiter"
-more_shots fr "" "Sorties" "Écouteurs" "Micro"
-more_shots en "-en" "Outputs" "Earbuds" "Microphone"
+settings_shots fr "" "Sorties" "Sorties" "Limiteur"
+settings_shots en "-en" "Outputs" "Outputs" "Limiter"
+more_shots fr "" "Sorties" "Sorties" "Micro"
+more_shots en "-en" "Outputs" "Outputs" "Microphone"
+
+# The optional speaker maximum: submenu off then on, and the Outputs pane with it on.
+speaker_shots() { # language suffix outputs-title
+  start speakers "$1" -settings.pane casques
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6; then
+    screencapture -x -R"$(panel_rect)" "$OUT/sousmenu-enceintes$2-$mode.png"
+    if click_id "auricula.speaker.limit" && sleep 0.6; then
+      screencapture -x -R"$(panel_rect)" "$OUT/sousmenu-enceintes-limite$2-$mode.png"
+      if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+        capture_window "reglages-sorties-enceintes$2-$mode" "$3"
+      else
+        warn "speaker settings not reached ($1)"
+      fi
+    else
+      warn "speaker limit switch not reached ($1)"
+    fi
+  else
+    warn "speaker submenu not reached ($1)"
+  fi
+}
+speaker_shots fr "" "Sorties"
+speaker_shots en "-en" "Outputs"
 
 # The About panel, still French.
 start speakers fr

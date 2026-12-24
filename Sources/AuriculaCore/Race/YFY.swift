@@ -138,7 +138,7 @@ public enum YFYSetting: UInt8, CaseIterable, Sendable {
             return [(0, "Voice Control"), (1, "Play / Pause"), (2, "Next Track"), (3, "Previous Track"), (4, "Off")]
         case .longPressLeft, .longPressRight:
             return [(0, "Off"), (1, "ANC ↔ Transparency"), (2, "ANC → Off → Transparency"),
-                    (3, "Off → Transparency → Adaptive"), (11, "Cycle all 4 modes")]
+                    (3, "Off → Transp. → Adaptive"), (11, "Cycle all 4 modes")]
         case .tripleTapLeft, .tripleTapRight:
             return [(0, "Off"), (1, "ANC ↔ Transparency"), (2, "ANC → Off → Transparency")]
         case .fiveTapLeft, .fiveTapRight: return [(0, "Off"), (1, "Toggle Game Mode")]
@@ -153,21 +153,17 @@ public enum YFYSetting: UInt8, CaseIterable, Sendable {
     public var label: String {
         switch self {
         case .earDetection: return "In-Ear Detection"
-        case .popup: return "iOS Connect Popup"
-        case .doubleTapLeft: return "Double-tap (L)"
-        case .doubleTapRight: return "Double-tap (R)"
-        case .longPressLeft: return "Press & hold (L)"
-        case .longPressRight: return "Press & hold (R)"
-        case .ancScene: return "ANC scene"
+        case .popup: return "Popup on iPhone"
+        case .doubleTapLeft, .doubleTapRight: return "2 taps"
+        case .longPressLeft, .longPressRight: return "Press & hold"
+        case .ancScene: return "Environment"
         case .ancMode: return "Noise Control"
-        case .eqPreset: return "EQ preset"
+        case .eqPreset: return "EQ"
         case .gameMode: return "Game Mode"
-        case .tripleTapLeft: return "Triple-tap (L)"
-        case .tripleTapRight: return "Triple-tap (R)"
-        case .fiveTapLeft: return "Five taps (L)"
-        case .fiveTapRight: return "Five taps (R)"
-        case .windNoise: return "Wind Noise Reduction"
-        case .headTracking: return "Spatial Audio · Head Tracking"
+        case .tripleTapLeft, .tripleTapRight: return "3 taps"
+        case .fiveTapLeft, .fiveTapRight: return "5 taps"
+        case .windNoise: return "Wind noise"
+        case .headTracking: return "Spatial audio"
         case .multipoint: return "Multipoint"
         }
     }

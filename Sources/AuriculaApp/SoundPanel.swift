@@ -382,7 +382,7 @@ public struct SoundPanel: View {
             } label: {
                 HStack {
                     // The label says what the click will do: "Show Less" once the inputs are out.
-                    Text(Loc.t(moreExpanded ? "Show Less" : "Show More"))
+                    Text(moreExpanded ? Loc.t("Show Less") : Loc.t("Show More"))
                     Spacer()
                     Image(systemName: moreExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption.weight(.semibold))

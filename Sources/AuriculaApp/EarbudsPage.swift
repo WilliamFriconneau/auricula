@@ -96,7 +96,10 @@ struct EarbudsSections: View {
                 }
                 if let error = controller.renameError {
                     // The words keep the text colour: red text on a card is too faint to read.
-                    Label { Text(error) } icon: {
+                    Label {
+                        Text(error)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
                         Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
                     }
                     .accessibilityIdentifier("auricula.earbuds.renameError")
@@ -180,9 +183,13 @@ struct EarbudsSections: View {
 
     private func batteryLine(_ s: RaceDeviceState) -> String? {
         guard let b = s.battery else { return nil }
+        // A reading that is missing is left out: a lone separator helps nobody.
+        let buds = [(Loc.t("Left"), b.left?.percent), (Loc.t("Right"), b.right?.percent)]
+            .compactMap { name, percent in percent.map { "\(name) \(pct($0))" } }
+            .joined(separator: " · ")
         // The case gets its own line: a wrapped line would end on a lone separator.
-        return Loc.t("Left %@ · Right %@", pct(b.left?.percent), pct(b.right?.percent)) + "\n"
-            + Loc.t("Case %@", pct(b.caseLevel?.percent))
+        let box = b.caseLevel?.percent.map { Loc.t("Case %@", pct($0)) } ?? ""
+        return [buds, box].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     /// Two-state settings: (value when on, value when off).

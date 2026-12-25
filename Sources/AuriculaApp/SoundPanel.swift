@@ -43,6 +43,7 @@ public struct SoundPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(PanelWindowFit())
         .background(PanelBackground())
+        .tint(AuriculaAccent.color)
         .onAppear { model.panelOpened() }
     }
 
@@ -58,7 +59,7 @@ public struct SoundPanel: View {
                 Text(Loc.t("Replace the system Sound button"))
                     .font(.headline)
             }
-            Text(Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role."))
+            Text(hintSteps)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             Text(Loc.t("Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar."))
@@ -73,6 +74,15 @@ public struct SoundPanel: View {
         .padding(10)
         .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityIdentifier("auricula.hint")
+        .padding(.bottom, 6)
+    }
+
+    /// macOS 26 moved these settings from Control Center to the Menu Bar pane.
+    private var hintSteps: String {
+        if #available(macOS 26, *) {
+            return Loc.t("In System Settings, open Menu Bar and remove “Sound” from the menu bar. Auricula then plays that role.")
+        }
+        return Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role.")
     }
 
     private var hintOpenButton: some View {
@@ -98,9 +108,9 @@ public struct SoundPanel: View {
                 HStack(spacing: 6) {
                     Image(systemName: "speaker.slash")
                         .foregroundStyle(.secondary)
-                    Text(model.volumeNote ?? Loc.t("This screen does not accept volume control."))
+                    Text(model.volumeNote ?? Loc.t("This screen does not accept volume control. Use the screen's buttons."))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier("auricula.volume.notadjustable")
@@ -300,12 +310,14 @@ public struct SoundPanel: View {
                 withAnimation(.easeInOut(duration: 0.15)) { moreExpanded.toggle() }
             } label: {
                 HStack {
-                    Text(Loc.t("Show More"))
+                    // The label says what the click will do: "Show Less" once the inputs are out.
+                    Text(moreExpanded ? Loc.t("Show Less") : Loc.t("Show More"))
                     Spacer()
                     Image(systemName: moreExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -375,7 +387,7 @@ public struct SoundPanel: View {
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.primary)
     }
 
     /// The SF Symbol for an output, from its transport (a built-in port shows headphones when
@@ -410,7 +422,7 @@ private struct DeviceRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 ZStack {
-                    Circle().fill(active ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
+                    Circle().fill(active ? AnyShapeStyle(AuriculaAccent.color) : AnyShapeStyle(.quaternary))
                     Image(systemName: symbol)
                         .font(.system(size: 12))
                         .foregroundStyle(active ? Color.white : Color.secondary)
@@ -447,7 +459,10 @@ private struct MenuRowLabel: View {
 struct PanelBackground: View {
     var body: some View {
         if #available(macOS 26, *) {
-            Color.clear
+            // macOS 26 draws menu bar extras almost transparent, so the desktop shows through and
+            // the labels lose their contrast. A nearly opaque surface, built from a system colour
+            // so it follows light and dark, keeps the text readable.
+            Color(nsColor: .windowBackgroundColor).opacity(0.97)
         } else {
             MenuMaterialBackground()
         }

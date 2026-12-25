@@ -43,6 +43,7 @@ public struct SettingsView: View {
                     .tag(tab)
             }
         }
+        .tint(AuriculaAccent.color)
     }
 }
 
@@ -81,12 +82,13 @@ private struct LevelRow: View {
                 .labelsHidden()
                 .frame(width: 200)
                 .accessibilityValue("\(Loc.decibels(value)), \(risk.title)")
-                Text(Loc.decibels(value)).monospacedDigit().frame(minWidth: 48, alignment: .trailing)
+                Text(Loc.decibels(value)).monospacedDigit().foregroundStyle(Color.primary).frame(minWidth: 48, alignment: .trailing)
             }
         } label: {
             Text(title)
             RiskLabel(risk: risk, text: risk.title)
             Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
+                .foregroundStyle(Color.primary)
         }
     }
 }
@@ -117,12 +119,12 @@ private struct LimiterPage: View {
                     Label(Loc.t("Precise mode needs macOS 14.2 or later."), systemImage: "exclamationmark.triangle")
                 }
             } footer: {
-                Text(Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access."))
+                Text(Loc.t("Simple blocks the volume slider and needs no permission; a very loud app can still sound loud. Precise lowers the sound itself and asks for audio access.")).foregroundStyle(Color.primary)
             }
             Section {
                 LevelRow(title: Loc.t("Limit for a new headphone"), value: model.binding(\.defaultTargetDB))
             } footer: {
-                Text(Loc.t("Proposed when you mark an output as a headphone. Each headphone then keeps its own limit."))
+                Text(Loc.t("Proposed when you mark an output as a headphone. Each headphone then keeps its own limit.")).foregroundStyle(Color.primary)
             }
             Section {
                 RiskLabel(risk: .safe, text: Loc.t("Moderate ≤ 80 dB"))
@@ -132,7 +134,7 @@ private struct LimiterPage: View {
                 Text(Loc.t("Levels"))
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Loc.t("WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15; 100 dB, 20 min. The colors are Auricula's choice, not a WHO rule. The dB shown are estimated from the calibration."))
+                    Text(Loc.t("WHO safe listening time per week: 80 dB, 40 h; 85 dB, 12 h 30; 90 dB, 4 h; 95 dB, 1 h 15; 100 dB, 20 min. The colors are Auricula's choice, not a WHO rule. The dB shown are estimated from the calibration.")).foregroundStyle(Color.primary)
                     Link(Loc.t("Source: World Health Organization, 6 March 2026"),
                          destination: URL(string: "https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening")!)
                 }
@@ -151,13 +153,13 @@ private struct MicPage: View {
             Section {
                 Toggle(isOn: model.binding(\.blockHeadsetMic)) {
                     Text(Loc.t("Block headset microphone"))
-                    if !model.headsetMicPresent { Text(Loc.t("No headset connected")) }
+                    if !model.headsetMicPresent { Text(Loc.t("No headset connected")).foregroundStyle(Color.primary) }
                 }
                 .disabled(!model.headsetMicPresent)
-                LabeledContent(Loc.t("Current input"), value: model.input?.name ?? Loc.t("No input device"))
-                if let message = model.micMessage { Text(message).foregroundStyle(.secondary) }
+                LabeledContent(Loc.t("Current input")) { Text(model.input?.name ?? Loc.t("No input device")).foregroundStyle(Color.primary) }
+                if let message = model.micMessage { Text(message).foregroundStyle(Color.primary) }
             } footer: {
-                Text(Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode."))
+                Text(Loc.t("Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode.")).foregroundStyle(Color.primary)
             }
         }
     }

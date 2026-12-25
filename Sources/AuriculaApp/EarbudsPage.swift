@@ -52,16 +52,52 @@ struct EarbudsSections: View {
                 Button(Loc.t("Re-detect")) { controller.autoDetect() }.disabled(controller.busy)
             } label: {
                 Text(controller.deviceName ?? Loc.t("No earbuds detected"))
-                Text(statusLine)
+                Text(statusLine).foregroundStyle(Color.primary)
             }
             if readOnly { Label(Loc.t("Read-only"), systemImage: "lock") }
+            if controller.race != nil, !controller.raceReadOnly {
+                if renaming {
+                    TextField(Loc.t("New name"), text: $newName)
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: .infinity)
+                        .focused($nameFocused)
+                        .accessibilityIdentifier("auricula.earbuds.name")
+                        .onAppear { DispatchQueue.main.async { nameFocused = true } }
+                        .onSubmit { rename() }
+                        .onExitCommand { renaming = false }
+                }
+                HStack {
+                    Spacer()
+                    if renaming {
+                        Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
+                            .keyboardShortcut(.cancelAction)
+                            .accessibilityIdentifier("auricula.earbuds.cancel")
+                        Button(Loc.t("Rename")) { rename() }
+                            .disabled(!canRename)
+                    } else {
+                        Button(Loc.t("Rename…")) {
+                            newName = currentName
+                            renaming = true
+                        }
+                        .accessibilityIdentifier("auricula.earbuds.rename")
+                    }
+                }
+                if let error = controller.renameError {
+                    // The words keep the text colour: red text on a card is too faint to read.
+                    Label { Text(error) } icon: {
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
+                    }
+                    .accessibilityIdentifier("auricula.earbuds.renameError")
+                }
+            }
         } footer: {
-            Text(helpText)
+            Text(helpText).foregroundStyle(Color.primary)
         }
     }
 
     private var helpText: String {
-        var text = Loc.t("A read never changes the earbuds. Each change is read back to check it.")
+        var text = Loc.t("Looking changes nothing. After each change, Auricula checks that it was applied.")
         if let fw = controller.race?.firmwareVersion ?? controller.nothing?.firmware { text += "\n" + Loc.t("Firmware %@", fw) }
         return text
     }
@@ -116,40 +152,7 @@ struct EarbudsSections: View {
                 }
             }
         }
-        if !controller.raceReadOnly {
-            Section {
-                if renaming {
-                    HStack {
-                        TextField(Loc.t("New name"), text: $newName)
-                            .textFieldStyle(.roundedBorder)
-                            .focused($nameFocused)
-                            .accessibilityIdentifier("auricula.earbuds.name")
-                            .onAppear { DispatchQueue.main.async { nameFocused = true } }
-                            .onSubmit { rename() }
-                            .onExitCommand { renaming = false }
-                        Button(Loc.t("Cancel"), role: .cancel) { renaming = false }
-                            .keyboardShortcut(.cancelAction)
-                            .accessibilityIdentifier("auricula.earbuds.cancel")
-                        Button(Loc.t("Rename")) { rename() }
-                            .disabled(!canRename)
-                    }
-                } else {
-                    HStack {
-                        Spacer()
-                        Button(Loc.t("Rename…")) {
-                            newName = currentName
-                            renaming = true
-                        }
-                            .accessibilityIdentifier("auricula.earbuds.rename")
-                    }
-                }
-                if let error = controller.renameError {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("auricula.earbuds.renameError")
-                }
-            }
-        } else {
+        if controller.raceReadOnly {
             Section {
                 HStack {
                     Spacer()

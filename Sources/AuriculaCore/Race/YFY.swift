@@ -137,10 +137,10 @@ public enum YFYSetting: UInt8, CaseIterable, Sendable {
         case .doubleTapLeft, .doubleTapRight:
             return [(0, "Voice Control"), (1, "Play / Pause"), (2, "Next Track"), (3, "Previous Track"), (4, "Off")]
         case .longPressLeft, .longPressRight:
-            return [(0, "Off"), (1, "ANC ↔ Transparency"), (2, "ANC → Off → Transparency"),
+            return [(0, "Off"), (1, "Noise cancelling ↔ Transparency"), (2, "Noise cancelling → Off → Transparency"),
                     (3, "Off → Transp. → Adaptive"), (11, "Cycle all 4 modes")]
         case .tripleTapLeft, .tripleTapRight:
-            return [(0, "Off"), (1, "ANC ↔ Transparency"), (2, "ANC → Off → Transparency")]
+            return [(0, "Off"), (1, "Noise cancelling ↔ Transparency"), (2, "Noise cancelling → Off → Transparency")]
         case .fiveTapLeft, .fiveTapRight: return [(0, "Off"), (1, "Toggle Game Mode")]
         case .headTracking: return [(1, "Off"), (2, "Head Tracked"), (3, "Fixed")]
         case .multipoint: return [(1, "On"), (2, "Off")]
@@ -164,7 +164,7 @@ public enum YFYSetting: UInt8, CaseIterable, Sendable {
         case .fiveTapLeft, .fiveTapRight: return "5 taps"
         case .windNoise: return "Wind noise"
         case .headTracking: return "Spatial audio"
-        case .multipoint: return "Multipoint"
+        case .multipoint: return "Two devices at once"
         }
     }
 }

@@ -7,9 +7,9 @@ extension KnownOutput {
     var displayName: String { name.isEmpty ? Loc.t("Unnamed output") : name }
 
     var symbol: String {
+        if let own = BarIconPolicy.deviceSymbol(name: name, transport: kind, isHeadphone: isHeadphone) { return own }
         let s: String
         switch kind {
-        case .bluetooth, .bluetoothLE: s = isHeadphone ? "headphones" : "wave.3.right"
         case .usb: s = "cable.connector"
         case .builtIn: s = canBeHeadphone ? "headphones" : "laptopcomputer"
         case .display: s = "display"

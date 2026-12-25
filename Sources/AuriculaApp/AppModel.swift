@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.6"
+    public static let version = "0.2.7"
 }
 
 @MainActor
@@ -239,7 +239,7 @@ public final class AppModel: ObservableObject {
         } else {
             m.route = .notAdjustable
             m.panelVolume = nil
-            m.volumeNote = Loc.t("This screen does not accept volume control.")
+            m.volumeNote = Loc.t("This screen does not accept volume control. Use the screen's buttons.")
         }
         return m
     }

@@ -98,7 +98,7 @@ extension AppModel {
             route = DisplayVolumePolicy.route(ddcResponds: false)
             panelVolume = nil
             panelMuted = false
-            volumeNote = Loc.t("This screen does not accept volume control.")
+            volumeNote = Loc.t("This screen does not accept volume control. Use the screen's buttons.")
         }
         updateKeyboard()
     }

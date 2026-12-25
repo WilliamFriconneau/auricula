@@ -2,7 +2,7 @@
 # Renders the Settings panes and the sound panel with demonstration data, in French and English,
 # light and dark, into <output-directory>/fr and /en: the three panes for the earbuds and speakers
 # scenarios, the Outputs pane for a new output, while renaming and after a
-# failed rename, the iCloud states and the same-headphone question, and the panel for nine scenarios. 36 PNG files per language. No audio or
+# failed rename, the iCloud states and the same-headphone question, and the panel for nine scenarios. 46 PNG files per language. No audio or
 # Bluetooth access, no open session and no permission needed.
 # These are renders, not screen captures: they show neither the menu bar nor a real window
 # (title bar, translucency, focus). scripts/capture-ui.sh takes those.
@@ -37,6 +37,6 @@ for lang in fr en; do
     "$BIN" --render-panel "$OUT/$lang/panneau-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
   done
   COUNT="$(ls "$OUT/$lang"/*.png | wc -l | tr -d ' ')"
-  [ "$COUNT" = "36" ] || { echo "expected 36 images in $lang, found $COUNT" >&2; exit 1; }
+  [ "$COUNT" = "46" ] || { echo "expected 46 images in $lang, found $COUNT" >&2; exit 1; }
 done
-echo "rendered 72 images in $OUT"
+echo "rendered 92 images in $OUT"

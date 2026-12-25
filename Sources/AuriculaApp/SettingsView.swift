@@ -45,6 +45,7 @@ public struct SettingsView: View {
                     .tag(tab)
             }
         }
+        .tint(AuriculaAccent.color)
     }
 }
 
@@ -64,6 +65,9 @@ struct SettingsPane: View {
         case .limiteur: LimiterPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         case .general: GeneralPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
         case .permissions: PermissionsPage(model: model).formStyle(.grouped).frame(width: Self.width).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
         }
     }
 }

@@ -111,6 +111,11 @@ public final class AppModel: ObservableObject {
             CA.Listener(CA.system, CA.address(kAudioHardwarePropertyDevices), h),
         ].compactMap { $0 }
         guard self.live else { micMessage = Loc.t("Safe mode: nothing is changed."); return }
+        // The volume keys go back to macOS when the app stops.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.releaseKeys() }
+        }
         micGuard.settings = { [weak self] in self?.store ?? SettingsStore() }
         micGuard.onAction = { [weak self] msg in self?.micMessage = msg }
         micGuard.onConflict = { [weak self] in self?.micConflict = true }

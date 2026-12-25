@@ -302,6 +302,13 @@ extension AppModel {
         updateKeyboard()
     }
 
+    /// Gives the volume keys back to macOS. The stored choice stays, so they come back at the
+    /// next launch.
+    func releaseKeys() {
+        keyboard.stop()
+        keyboardActive = false
+    }
+
     func updateKeyboard() {
         let want = store.global.keyboardControlForDisplays && route == .ddc
         keyboard.update(enabled: want, mute: ddcMuteSupported)

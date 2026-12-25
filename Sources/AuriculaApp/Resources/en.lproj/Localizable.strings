@@ -210,6 +210,7 @@
 "You picked the headset microphone, so it stays in use despite blocking." = "You picked the headset microphone, so it stays in use despite blocking.";
 "Output" = "Output";
 "Show More" = "Show More";
+"Show Less" = "Show Less";
 "Device settings" = "Device settings";
 "Earbud Settings…" = "Earbud Settings…";
 "Left %@" = "Left %@";

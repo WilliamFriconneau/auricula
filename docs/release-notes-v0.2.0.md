@@ -1,5 +1,9 @@
 # Auricula 0.2.0
 
+**Jamais publiée.** Cette version n'a aucune publication GitHub : ces notes sont gardées pour
+mémoire, et rien de cette version n'est téléchargeable. **Never published.** This version has no
+GitHub release: these notes are kept for the record, and nothing of it can be downloaded.
+
 ## Français
 
 - **Le panneau Son.** L'icône d'Auricula ouvre maintenant un panneau dans le style du module

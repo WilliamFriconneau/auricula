@@ -110,7 +110,7 @@ private struct OutputTile: View {
                     HStack {
                         Image(systemName: output.symbol).font(.title2).frame(width: 28, height: 24, alignment: .leading)
                         Spacer()
-                        if isCurrent { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
+                        if isCurrent { Image(systemName: "checkmark.circle.fill").foregroundStyle(AuriculaAccent.color) }
                     }
                     .frame(height: 24)
                     Text(output.displayName).font(.headline).lineLimit(2, reservesSpace: true)
@@ -120,7 +120,7 @@ private struct OutputTile: View {
                 .padding(10)
                 .frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128, alignment: .topLeading)
                 .background(shape.fill(Color.primary.opacity(0.05)))
-                .overlay(shape.strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.15),
+                .overlay(shape.strokeBorder(selected ? AuriculaAccent.color : Color.primary.opacity(0.15),
                                             style: StrokeStyle(lineWidth: selected ? 2 : 1,
                                                                dash: connected ? [] : [4, 3])))
                 .contentShape(shape)
@@ -221,7 +221,7 @@ private struct OutputInspector: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent(Loc.t("Maximum level")) {
-                    Text(Loc.decibels(output.targetDB)).monospacedDigit()
+                    Text(Loc.decibels(output.targetDB)).monospacedDigit().foregroundStyle(Color.primary)
                 }
                 Slider(value: Binding(get: { output.targetDB }, set: { model.setTarget(output.key, $0.rounded()) }),
                        in: AudioSettings.targetRange) { Text(Loc.t("Maximum level")) }
@@ -261,7 +261,7 @@ private struct OutputInspector: View {
         let value = output.calibratedMaxDB ?? AudioSettings.defaultCalibration
         return LabeledContent {
             HStack {
-                Text(Loc.decibels(value)).monospacedDigit()
+                Text(Loc.decibels(value)).monospacedDigit().foregroundStyle(Color.primary)
                 Stepper(Loc.t("Real volume at 100%"),
                         value: Binding(get: { value }, set: { model.setCalibration(output.key, $0) }),
                         in: AudioSettings.calibrationRange, step: 1)

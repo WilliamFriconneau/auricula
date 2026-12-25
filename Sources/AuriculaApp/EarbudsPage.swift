@@ -109,7 +109,7 @@ struct EarbudsSections: View {
     }
 
     private var helpText: String {
-        var text = Loc.t("Looking changes nothing. After each change, Auricula checks that it was applied.")
+        var text = Loc.t("Viewing changes nothing. After each change, Auricula checks that it was applied.")
         if let fw = controller.race?.firmwareVersion ?? controller.nothing?.firmware { text += "\n" + Loc.t("Firmware %@", fw) }
         return text
     }
@@ -180,7 +180,9 @@ struct EarbudsSections: View {
 
     private func batteryLine(_ s: RaceDeviceState) -> String? {
         guard let b = s.battery else { return nil }
-        return Loc.t("Left %@ · Right %@ · Case %@", pct(b.left?.percent), pct(b.right?.percent), pct(b.caseLevel?.percent))
+        // The case gets its own line: a wrapped line would end on a lone separator.
+        return Loc.t("Left %@ · Right %@", pct(b.left?.percent), pct(b.right?.percent)) + "\n"
+            + Loc.t("Case %@", pct(b.caseLevel?.percent))
     }
 
     /// Two-state settings: (value when on, value when off).

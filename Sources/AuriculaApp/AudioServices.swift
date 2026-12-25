@@ -75,11 +75,11 @@ enum LimiterMode: Equatable {
         case .volumeCap: return Loc.t("Volume cap active")
         case .failed(let why): return Loc.t("Signal limiter unavailable (%@). Volume cap active.", Loc.t(why))
         case .unprotected(let why?):
-            return Loc.t("No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.", Loc.t(why))
+            return Loc.t("No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output’s volume. Lower the volume on the device itself.", Loc.t(why))
         case .unprotected(nil):
             return LimiterController.signalLimiterAvailable
-                ? Loc.t("No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.")
-                : Loc.t("No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.")
+                ? Loc.t("No limit is applied: the Mac cannot set this output’s volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.")
+                : Loc.t("No limit is applied: the Mac cannot set this output’s volume. Lower the volume on the device itself.")
         }
     }
 }

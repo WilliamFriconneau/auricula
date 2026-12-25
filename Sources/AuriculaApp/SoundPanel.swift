@@ -64,7 +64,7 @@ public struct SoundPanel: View {
             Text(hintSteps)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(Loc.t("Auricula does not list AirPlay destinations such as an Apple TV: with Apple's button hidden, you can no longer pick them from the menu bar."))
+            Text(Loc.t("Auricula does not list AirPlay destinations such as an Apple TV: with Apple’s button hidden, you can no longer pick them from the menu bar."))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             // Stacked in every language: the French labels do not fit side by side.
@@ -86,7 +86,7 @@ public struct SoundPanel: View {
         if #available(macOS 26, *) {
             return Loc.t("In System Settings, open Menu Bar and remove “Sound” from the menu bar. Auricula then plays that role.")
         }
-        return Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don't show in menu bar”. Auricula then plays that role.")
+        return Loc.t("In System Settings, open Control Center and set “Sound” in the menu bar to “Don’t show in menu bar”. Auricula then plays that role.")
     }
 
     private var hintOpenButton: some View {
@@ -112,7 +112,7 @@ public struct SoundPanel: View {
                 HStack(spacing: 6) {
                     Image(systemName: "speaker.slash")
                         .foregroundStyle(.secondary)
-                    Text(model.volumeNote ?? Loc.t("This screen does not accept volume control. Use the screen's buttons."))
+                    Text(model.volumeNote ?? Loc.t("This screen does not accept volume control. Use the screen’s buttons."))
                         .font(.callout)
                         .foregroundStyle(Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -266,7 +266,7 @@ public struct SoundPanel: View {
                 Image(systemName: "waveform").foregroundStyle(.tint)
                 Text(Loc.t("Set up this headphone")).font(.headline)
             }
-            Text(Loc.t("Auricula plays very soft beeps and sets this headphone's level from what you hear. Not a hearing test."))
+            Text(Loc.t("Auricula plays very soft beeps and sets this headphone’s level from what you hear. Not a hearing test."))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             // Stacked in every language: the French labels do not fit side by side.
@@ -377,7 +377,7 @@ public struct SoundPanel: View {
                 if let warning = model.limiterWarning(for: speaker.key) { caption(warning) }
             }
         } else {
-            caption(Loc.t("The Mac cannot set this output's volume: no limit is possible."))
+            caption(Loc.t("The Mac cannot set this output’s volume: no limit is possible."))
         }
     }
 

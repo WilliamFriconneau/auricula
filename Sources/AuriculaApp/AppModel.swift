@@ -279,7 +279,7 @@ public final class AppModel: ObservableObject {
         } else {
             m.route = .notAdjustable
             m.panelVolume = nil
-            m.volumeNote = Loc.t("This screen does not accept volume control. Use the screen's buttons.")
+            m.volumeNote = Loc.t("This screen does not accept volume control. Use the screen’s buttons.")
         }
         return m
     }
@@ -326,7 +326,7 @@ public final class AppModel: ObservableObject {
             return m
         case "renamefailed":
             let m = demoEarbuds()
-            m.headphones.renameError = Loc.t("Name not changed: %@", Loc.t("The device rejected the new name."))
+            m.headphones.renameError = Loc.t("Name not changed. %@", Loc.t("The device rejected the new name."))
             return m
         case "speakers": return demoSpeakers()
         case "newoutput": return demoNewOutput()
@@ -449,7 +449,7 @@ public final class AppModel: ObservableObject {
         guard key == outputKey else { return nil }
         // A speaker maximum has no "precise" mode to suggest.
         if store.output(key)?.isSpeakerLimited == true, case .unprotected = limiterMode {
-            return Loc.t("No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.")
+            return Loc.t("No limit is applied: the Mac cannot set this output’s volume. Lower the volume on the device itself.")
         }
         switch limiterMode {
         case .failed, .unprotected: return limiterMode.label

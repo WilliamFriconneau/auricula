@@ -75,6 +75,8 @@ public struct SoundPanel: View {
         }
         .padding(10)
         .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
+        // A group of its own: the two buttons keep their identifiers instead of the card's.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("auricula.hint")
         .padding(.bottom, 6)
     }

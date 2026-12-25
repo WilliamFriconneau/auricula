@@ -6,6 +6,8 @@ import AuriculaCore
 /// Earbuds sections of an output's inspector: automatic detection, detected model and the earbuds' own settings
 /// (AirReps 0xAF project, Nothing / CMF). Write guards are in the controller and the core.
 struct EarbudsSections: View {
+    static let renameErrorID = "auricula.earbuds.renameError"
+
     @ObservedObject var controller: HeadphoneController
     @State private var newName = ""
     /// The name field stays hidden until asked for: a visible text field takes the focus
@@ -98,6 +100,7 @@ struct EarbudsSections: View {
                         Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
                     }
                     .accessibilityIdentifier("auricula.earbuds.renameError")
+                    .id(Self.renameErrorID)
                 }
             }
         } footer: {
@@ -114,7 +117,11 @@ struct EarbudsSections: View {
     private var statusLine: String {
         if let race = controller.race, let line = batteryLine(race) { return line }
         if let n = controller.nothing, !n.battery.isEmpty {
-            return n.battery.map { "\(partName($0)) \(pct($0.percent))" }.joined(separator: " · ")
+            // The case gets its own line: a wrapped line would end on a lone separator.
+            let part = { (e: NothingBatteryEntry) in "\(partName(e)) \(pct(e.percent))" }
+            let buds = n.battery.filter { $0.part != .caseBox }.map(part).joined(separator: " · ")
+            let box = n.battery.filter { $0.part == .caseBox }.map(part)
+            return ([buds] + box).filter { !$0.isEmpty }.joined(separator: "\n")
         }
         return controller.status
     }

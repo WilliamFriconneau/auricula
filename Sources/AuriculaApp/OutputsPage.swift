@@ -159,6 +159,23 @@ private struct OutputInspector: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            form
+                // A failed rename writes its message low in the pane: bring it into view whole.
+                .onChange(of: controller.renameError) { _ in showRenameError(proxy) }
+                .onAppear { showRenameError(proxy) }
+        }
+    }
+
+    private func showRenameError(_ proxy: ScrollViewProxy) {
+        guard controller.renameError != nil else { return }
+        // Once the row has been laid out.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            proxy.scrollTo(EarbudsSections.renameErrorID, anchor: .center)
+        }
+    }
+
+    private var form: some View {
         Form {
             Section {
                 LabeledContent(Loc.t("Type")) { Text(output.typeName).foregroundStyle(Color.primary) }

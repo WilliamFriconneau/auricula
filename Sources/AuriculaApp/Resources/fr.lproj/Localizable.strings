@@ -72,7 +72,7 @@
 "Is this a headphone?" = "C’est un casque ?";
 "It will come back as a new output the next time it is connected." = "Elle reviendra comme une nouvelle sortie à sa prochaine connexion.";
 "Keeps Bluetooth audio in high quality. An app that picks the headset microphone itself can still switch to call mode." = "Garde le son Bluetooth en haute qualité. Une app qui choisit elle-même le micro du casque peut quand même passer en mode appel.";
-"Left %@ · Right %@ · Case %@" = "Gauche %@ · Droite %@ · Boîtier %@";
+"Left %@ · Right %@ · Case %@" = "Gauche %@ · Droite %@\nBoîtier %@";
 "Left" = "Gauche";
 "Levels" = "Seuils";
 "Licence: %@" = "Licence : %@";
@@ -101,7 +101,7 @@
 "More voice" = "Plus de voix";
 "Two devices at once" = "Deux appareils à la fois";
 "Name changed on both earbuds." = "Nom changé sur les deux écouteurs.";
-"Name not changed: %@" = "Nom non changé : %@";
+"Name not changed: %@" = "Nom non changé. %@";
 "New name" = "Nouveau nom";
 "Next Track" = "Morceau suivant";
 "No answer from the device." = "Pas de réponse de l’appareil.";
@@ -116,7 +116,7 @@
 "Noise Control" = "Contrôle du bruit";
 "Noise control" = "Contrôle du bruit";
 "Not a Headphone" = "Ce n’est pas un casque";
-"Not changed: %@" = "Non modifié : %@";
+"Not changed: %@" = "Non modifié. %@";
 "Not connected." = "Non connecté.";
 "Not supported by this model." = "Non pris en charge par ce modèle.";
 "Off" = "Désactivé";
@@ -132,7 +132,7 @@
 "Quit Auricula" = "Quitter Auricula";
 "Raw answers copied (no address included)." = "Réponses brutes copiées (sans aucune adresse).";
 "Re-detect" = "Redétecter";
-"Read failed: %@" = "Échec de la lecture : %@";
+"Read failed: %@" = "Échec de la lecture. %@";
 "Read OK (%@)." = "Lecture réussie (%@).";
 "Read-only" = "Lecture seule";
 "Read-only." = "Lecture seule.";

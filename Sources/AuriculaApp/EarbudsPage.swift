@@ -6,6 +6,8 @@ import AuriculaCore
 /// Earbuds sections of an output's inspector: automatic detection, detected model and the earbuds' own settings
 /// (AirReps 0xAF project, Nothing / CMF). Write guards are in the controller and the core.
 struct EarbudsSections: View {
+    static let renameErrorID = "auricula.earbuds.renameError"
+
     @ObservedObject var controller: HeadphoneController
     @State private var newName = ""
     /// The name field stays hidden until asked for: a visible text field takes the focus
@@ -17,6 +19,15 @@ struct EarbudsSections: View {
 
     var body: some View {
         Group {
+            if controller.demoDraft == nil, Permissions.state(.bluetooth) == .denied {
+                Section {
+                    LabeledContent {
+                        Button(Loc.t("Open Settings…")) { Permissions.allow(.bluetooth) }
+                    } label: {
+                        Text(Loc.t("Bluetooth is not allowed: the earbuds settings cannot be read."))
+                    }
+                }
+            }
             detectionSection
             if let race = controller.race { raceSections(race) }
             if let nothing = controller.nothing { nothingSections(nothing) }
@@ -85,10 +96,14 @@ struct EarbudsSections: View {
                 }
                 if let error = controller.renameError {
                     // The words keep the text colour: red text on a card is too faint to read.
-                    Label { Text(error) } icon: {
+                    Label {
+                        Text(error)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
                         Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
                     }
                     .accessibilityIdentifier("auricula.earbuds.renameError")
+                    .id(Self.renameErrorID)
                 }
             }
         } footer: {
@@ -97,7 +112,7 @@ struct EarbudsSections: View {
     }
 
     private var helpText: String {
-        var text = Loc.t("Looking changes nothing. After each change, Auricula checks that it was applied.")
+        var text = Loc.t("Viewing changes nothing. After each change, Auricula checks that it was applied.")
         if let fw = controller.race?.firmwareVersion ?? controller.nothing?.firmware { text += "\n" + Loc.t("Firmware %@", fw) }
         return text
     }
@@ -105,7 +120,11 @@ struct EarbudsSections: View {
     private var statusLine: String {
         if let race = controller.race, let line = batteryLine(race) { return line }
         if let n = controller.nothing, !n.battery.isEmpty {
-            return n.battery.map { "\(partName($0)) \(pct($0.percent))" }.joined(separator: " · ")
+            // The case gets its own line: a wrapped line would end on a lone separator.
+            let part = { (e: NothingBatteryEntry) in "\(partName(e)) \(pct(e.percent))" }
+            let buds = n.battery.filter { $0.part != .caseBox }.map(part).joined(separator: " · ")
+            let box = n.battery.filter { $0.part == .caseBox }.map(part)
+            return ([buds] + box).filter { !$0.isEmpty }.joined(separator: "\n")
         }
         return controller.status
     }
@@ -164,7 +183,14 @@ struct EarbudsSections: View {
 
     private func batteryLine(_ s: RaceDeviceState) -> String? {
         guard let b = s.battery else { return nil }
-        return Loc.t("Left %@ · Right %@ · Case %@", pct(b.left?.percent), pct(b.right?.percent), pct(b.caseLevel?.percent))
+        // A reading that is missing is left out: a lone separator helps nobody.
+        let buds = [(Loc.t("Left"), b.left?.percent), (Loc.t("Right"), b.right?.percent)]
+            .compactMap { name, percent in percent.map { "\(name) \(pct($0))" } }
+            .joined(separator: " · ")
+        // The case gets its own line: a wrapped line would end on a lone separator.
+        let box: String
+        if let level = b.caseLevel?.percent { box = Loc.t("Case %@", pct(level)) } else { box = "" }
+        return [buds, box].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     /// Two-state settings: (value when on, value when off).
@@ -235,6 +261,7 @@ struct EarbudsSections: View {
                     if let eq = s.eqIndex {
                         picker(Loc.t("EQ"), eqOptions(model, eq),
                                Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } }))
+                        if EqualizerStacking.warns(model.equalizer(eq)) { equalizerStackingWarning }
                     }
                     if let ll = s.lowLatency {
                         Toggle(Loc.t("Low latency"),
@@ -257,6 +284,19 @@ struct EarbudsSections: View {
         var opts = model.eqPresets.map { ($0.0, Loc.t($0.1)) }
         if !model.eqPresets.contains(where: { $0.0 == eq }) { opts.append((eq, Loc.t("Custom"))) }
         return opts
+    }
+
+    /// The earbuds already hold an equalizer the phone app set: two would add up.
+    private var equalizerStackingWarning: some View {
+        Label {
+            Text(Loc.t("This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up."))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle").foregroundStyle(.secondary)
+        }
+        .font(.footnote)
+        .foregroundStyle(Color.primary)
+        .accessibilityIdentifier("auricula.earbuds.equalizerWarning")
     }
 
     private func ancMode(_ s: NothingANCState?) -> NothingANCMode {

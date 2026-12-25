@@ -75,11 +75,11 @@ enum LimiterMode: Equatable {
         case .volumeCap: return Loc.t("Volume cap active")
         case .failed(let why): return Loc.t("Signal limiter unavailable (%@). Volume cap active.", Loc.t(why))
         case .unprotected(let why?):
-            return Loc.t("No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.", Loc.t(why))
+            return Loc.t("No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output’s volume. Lower the volume on the device itself.", Loc.t(why))
         case .unprotected(nil):
             return LimiterController.signalLimiterAvailable
-                ? Loc.t("No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.")
-                : Loc.t("No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.")
+                ? Loc.t("No limit is applied: the Mac cannot set this output’s volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.")
+                : Loc.t("No limit is applied: the Mac cannot set this output’s volume. Lower the volume on the device itself.")
         }
     }
 }
@@ -143,6 +143,14 @@ final class LimiterController {
         tick()
     }
 
+    /// Estimated level sent to the headphone right now; nil unless the signal limiter runs.
+    func liveLevelDB() -> Double? {
+        guard #available(macOS 14.2, *), case .signalLimiter = mode, let t = tap as? TapLimiter, t.isRunning,
+              let plan else { return nil }
+        return LimiterDisplay.liveLevelDB(outputPeak: t.shared.outputPeak, volumeDB: Double(t.shared.volumeDB),
+                                          calibratedMaxDB: plan.calibratedMaxDB)
+    }
+
     /// Ceiling for a device volume; nil (unknown) counts as full volume.
     nonisolated static func ceilingDBFS(for plan: LimiterPlan, volumeDB: Double?) -> Float {
         Float(LevelMath.limiterCeilingDBFS(targetDB: plan.targetDB, calibratedMaxDB: plan.calibratedMaxDB,
@@ -154,7 +162,11 @@ final class LimiterController {
     private func ceilingRefresh(_ id: AudioObjectID) -> (() -> Void)? {
         guard #available(macOS 14.2, *), let t = tap as? TapLimiter, let plan else { return nil }
         let shared = t.shared
-        return { shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: CA.volumeDB(id)) }
+        return {
+            let volume = CA.volumeDB(id)
+            shared.volumeDB = Float(volume ?? 0)
+            shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: volume)
+        }
     }
 
     /// The ceiling follows the volume at once, not only at the next timer tick.
@@ -170,6 +182,8 @@ final class LimiterController {
     private func startVolumeCap(_ device: AudioDevice) {
         if case .failed = mode {} else { mode = .volumeCap }
         guard let plan else { return }
+        // Never the Mac's volume on a screen: said as not protected.
+        if plan.screen { stopVolumeCap(); capHolds = false; return }
         let id = device.id
         // Known at once: an output without a settable volume is never shown as capped.
         capHolds = CA.canSetVolume(id)

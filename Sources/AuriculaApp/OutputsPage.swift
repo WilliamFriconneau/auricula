@@ -8,8 +8,8 @@ struct OutputsPage: View {
     /// Nil until the user picks a tile: the current output is shown.
     @State private var picked: DeviceKey?
 
-    static let width: CGFloat = 880
-    private static let inspectorWidth: CGFloat = 320
+    static let width: CGFloat = 830
+    private static let inspectorWidth: CGFloat = 270
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3)
 
     /// Connected first, the current one ahead, then the most recently seen.
@@ -35,6 +35,8 @@ struct OutputsPage: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if outputs.isEmpty {
                         Text(Loc.t("No output seen yet")).foregroundStyle(Color.primary)
+                        Text(Loc.t("Connect a headphone or a speaker: it will appear here."))
+                            .font(.footnote).foregroundStyle(Color.primary)
                     }
                     LazyVGrid(columns: Self.columns, spacing: 10) {
                         ForEach(outputs) { out in
@@ -42,11 +44,14 @@ struct OutputsPage: View {
                                        selected: out.key == selected?.key) { picked = out.key }
                         }
                     }
-                    Text(Loc.t("The headphone limiter only acts on outputs you mark as headphones.") + " "
-                        + Loc.t("Speakers can have a volume maximum, off by default."))
-                        .font(.footnote).foregroundStyle(Color.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Toggle(Loc.t("Scroll on the menu bar icon to change the volume"), isOn: model.binding(\.scrollOnIcon))
+                    .focusable()
+                    .onMoveCommand { direction in
+                        guard let index = outputs.firstIndex(where: { $0.key == selected?.key }) else { return }
+                        let (dx, dy) = direction == .left ? (-1, 0) : direction == .right ? (1, 0)
+                            : direction == .up ? (0, -1) : (0, 1)
+                        picked = outputs[LimiterDisplay.gridIndex(from: index, count: outputs.count,
+                                                                  columns: Self.columns.count, dx: dx, dy: dy)].key
+                    }
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +120,7 @@ private struct OutputTile: View {
                                                                dash: connected ? [] : [4, 3])))
                 .contentShape(shape)
             }
+            .accessibilityIdentifier(isCurrent ? "auricula.output.current" : "auricula.output.other")
             .buttonStyle(.plain)
             .accessibilityLabel("\(output.displayName), \(output.typeName), \(status)")
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -141,6 +147,7 @@ private struct OutputInspector: View {
     @ObservedObject var model: AppModel
     @ObservedObject var controller: HeadphoneController
     let output: KnownOutput
+    @State private var testing = false
     let connected: Bool
     @State private var forgetting = false
 
@@ -152,10 +159,30 @@ private struct OutputInspector: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            form
+                // A failed rename writes its message low in the pane: bring it into view whole.
+                .onChange(of: controller.renameError) { _ in showRenameError(proxy) }
+                .onAppear { showRenameError(proxy) }
+        }
+    }
+
+    private func showRenameError(_ proxy: ScrollViewProxy) {
+        guard controller.renameError != nil else { return }
+        // Once the row has been laid out.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            proxy.scrollTo(EarbudsSections.renameErrorID, anchor: .center)
+        }
+    }
+
+    private var form: some View {
         Form {
             Section {
                 LabeledContent(Loc.t("Type")) { Text(output.typeName).foregroundStyle(Color.primary) }
-                if output.canBeHeadphone {
+                if let other = model.sameHeadphone(as: output.key) {
+                    SameHeadphoneQuestion(model: model, key: output.key, other: other)
+                }
+                if output.canBeHeadphone && output.kind != .display {
                     Toggle(Loc.t("This is a headphone"),
                            isOn: Binding(get: { output.isHeadphone },
                                          set: { model.setHeadphone(output.key, $0) }))
@@ -166,7 +193,15 @@ private struct OutputInspector: View {
             if output.isHeadphone && output.canBeHeadphone { headphoneLimit }
             if output.kind == .display {
                 Section {
-                    LabeledContent(Loc.t("Limiter")) { Text(Loc.t("Not available for a screen")).foregroundStyle(Color.primary) }
+                    Toggle(isOn: Binding(get: { output.isHeadphone },
+                                         set: { model.setScreenHeadphone(output.key, $0) })) {
+                        Text(Loc.t("A headphone is plugged into this screen"))
+                        Text(Loc.t("The limit then lowers the sound sent to the screen.")).foregroundStyle(Color.primary)
+                    }
+                    .accessibilityIdentifier("auricula.output.screenheadphone")
+                    if !output.isHeadphone {
+                        LabeledContent(Loc.t("Limiter")) { Text(Loc.t("Not available for a screen")).foregroundStyle(Color.primary) }
+                    }
                 }
             } else if output.canTakeSpeakerLimit {
                 speakerLimit
@@ -176,6 +211,7 @@ private struct OutputInspector: View {
             if model.canForget(output.key) {
                 Section {
                     Button(Loc.t("Forget This Output…")) { forgetting = true }
+                        .accessibilityIdentifier("auricula.output.forget")
                 }
             }
         }
@@ -204,13 +240,32 @@ private struct OutputInspector: View {
                     .labelsHidden()
                     .accessibilityValue("\(Loc.decibels(output.targetDB)), \(risk.title)")
                 RiskLabel(risk: risk, text: risk.title)
+                if output.ownTargetDB == true {
+                    Button(Loc.t("Use the shared limit (%@)", Loc.decibels(model.store.global.defaultTargetDB))) {
+                        model.useSharedTarget(output.key)
+                    }
+                }
                 Text(Loc.t("Estimate, not a measurement: it does not guarantee your hearing is protected."))
                     .font(.footnote).foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .disabled(!output.limiterEnabled)
             calibrationRow
+            thresholdRow
         }
+    }
+
+    private var thresholdRow: some View {
+        LabeledContent {
+            Button(Loc.t("Test…")) { testing = true }
+        } label: {
+            Text(Loc.t("Quick level test"))
+            Text(Loc.t("Compares this headphone with your reference headphone.")).foregroundStyle(Color.primary)
+            if let last = output.latestAudiogram {
+                Text(Loc.t("Last test: %@", last.date.formatted(date: .abbreviated, time: .omitted))).foregroundStyle(Color.primary)
+            }
+        }
+        .sheet(isPresented: $testing) { ThresholdSheet(model: model, output: output) }
     }
 
     /// The level this headphone reaches at full volume: its own value, shown nowhere else.
@@ -258,8 +313,8 @@ private struct OutputInspector: View {
             }
         } footer: {
             if output.speakerLimitOn == true && model.volumeIsSettable(output.key) {
-                Text(Loc.t("A percentage of the Mac's volume, not dB: what you hear depends on the distance.")
-                     + (output.kind == .builtIn ? "" : " " + Loc.t("The speaker's own button stays free.")))
+                Text(Loc.t("A percentage of the Mac’s volume, not dB: what you hear depends on the distance.")
+                     + (output.kind == .builtIn ? "" : " " + Loc.t("The speaker’s own button stays free.")))
                     .font(.footnote).foregroundStyle(Color.primary)
             }
         }

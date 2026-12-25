@@ -29,6 +29,36 @@ public struct NothingModel: Equatable, Sendable {
     }
 }
 
+/// Where the equalizer a Nothing device reports comes from.
+public enum NothingEqualizer: Equatable, Sendable {
+    /// One of the presets this model knows: Auricula can set it and name it.
+    case preset(UInt8, String)
+    /// A setting Auricula did not make, so the phone app keeps it: "Personal Sound", or a profile
+    /// of its own. Whether Personal Sound is on cannot be asked to the earbuds: this is the only
+    /// trace of it that Auricula can read.
+    case setOutsideAuricula(UInt8)
+    /// Not read yet.
+    case unread
+}
+
+extension NothingModel {
+    public func equalizer(_ index: UInt8?) -> NothingEqualizer {
+        guard let index else { return .unread }
+        guard let preset = eqPresets.first(where: { $0.0 == index }) else { return .setOutsideAuricula(index) }
+        return .preset(preset.0, preset.1)
+    }
+}
+
+public enum EqualizerStacking {
+    /// Two equalizers add up, so the user has to know that one already shapes the sound on the
+    /// device. Only an equalizer the phone app left behind can be read, so that is what the
+    /// warning stands on.
+    public static func warns(_ equalizer: NothingEqualizer) -> Bool {
+        if case .setOutsideAuricula = equalizer { return true }
+        return false
+    }
+}
+
 /// Model table keyed by the Fast Pair model id (3 bytes, upper-case hex).
 public enum NothingCatalog {
     static let cmfListening: Set<String> = ["B172", "B195", "B168", "B179", "B197", "B184", "B185", "B175", "B189"]

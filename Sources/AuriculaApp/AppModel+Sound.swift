@@ -98,7 +98,7 @@ extension AppModel {
             route = DisplayVolumePolicy.route(ddcResponds: false)
             panelVolume = nil
             panelMuted = false
-            volumeNote = Loc.t("This screen does not accept volume control. Use the screen's buttons.")
+            volumeNote = Loc.t("This screen does not accept volume control. Use the screen’s buttons.")
         }
         updateKeyboard()
     }
@@ -108,6 +108,7 @@ extension AppModel {
         displayCache.removeAll()
         ddcByOutput.removeAll()
         pendingDDCWrites.removeAll()
+        keyStepsWaiting = nil
         refreshVolumeState()
     }
 
@@ -194,6 +195,7 @@ extension AppModel {
     /// The panel just opened: read the screen's own volume again, the only moment the DDC bus
     /// is read outside a device change.
     func panelOpened() {
+        syncKeyboardPermission()
         guard isDisplayOutput, let device = output else { return }
         // A screen given up earlier may answer again.
         if route == .notAdjustable { refreshVolumeState(); return }
@@ -266,13 +268,45 @@ extension AppModel {
     /// Switched by the user: the macOS permission is asked for now, never at launch.
     func toggleKeyboard(_ on: Bool) {
         guard live else { return }
-        guard on else { store.global.keyboardControlForDisplays = false; return }
+        guard on else {
+            // Switched off by the user: a later permission must not switch it back on.
+            keyboardDenied = false
+            store.global.keyboardOptedOut = true
+            store.global.keyboardControlForDisplays = false
+            return
+        }
+        store.global.keyboardOptedOut = false
         if !KeyboardVolumeController.accessibilityTrusted(prompt: true) {
             keyboardDenied = true
             return
         }
         keyboardDenied = false
         store.global.keyboardControlForDisplays = true
+    }
+
+    /// The permission can be given or withdrawn in System Settings while the app runs.
+    func syncKeyboardPermission() {
+        guard live else { return }
+        let trusted = KeyboardVolumeController.accessibilityTrusted(prompt: false)
+        let next = KeyboardPermissionPolicy.resolve(trusted: trusted, refused: keyboardDenied,
+                                                    optionOn: store.global.keyboardControlForDisplays,
+                                                    optedOut: store.global.keyboardOptedOut)
+        if !trusted {
+            keyboard.stop()
+            keyboardActive = false
+        }
+        keyboardDenied = next.refused
+        if store.global.keyboardControlForDisplays != next.optionOn {
+            store.global.keyboardControlForDisplays = next.optionOn
+        }
+        updateKeyboard()
+    }
+
+    /// Gives the volume keys back to macOS. The stored choice stays, so they come back at the
+    /// next launch.
+    func releaseKeys() {
+        keyboard.stop()
+        keyboardActive = false
     }
 
     func updateKeyboard() {
@@ -293,10 +327,52 @@ extension AppModel {
     func applyMediaKey(_ action: MediaKeyAction, shift: Bool = false) {
         switch action {
         case .step(let delta):
-            // One sixteenth per press, like macOS. No read back: it would make the slider bounce.
-            if let v = panelVolume { setPanelVolume(min(1, max(0, v + (delta > 0 ? 1.0 : -1.0) / 16))) }
-            playVolumeFeedback(shift: shift)
+            // One sixteenth per press, like macOS.
+            let step = (delta > 0 ? 1.0 : -1.0) / 16
+            if isDisplayOutput, route == .ddc, let uid = output?.uid, let ddc = ddcByOutput[uid] {
+                stepScreenVolume(step, shift: shift, ddc: ddc, uid: uid)
+            } else {
+                moveVolume(by: step, shift: shift)
+            }
         case .toggleMute: toggleMute()
+        }
+    }
+
+    private func moveVolume(by step: Double, shift: Bool) {
+        if let v = panelVolume { setPanelVolume(min(1, max(0, v + step))) }
+        playVolumeFeedback(shift: shift)
+    }
+
+    /// The screen's own buttons may have moved its volume since the last read, so the first key
+    /// of a burst starts from what the screen says now. The next ones are not read back: it
+    /// would make the slider bounce.
+    private func stepScreenVolume(_ step: Double, shift: Bool, ddc: DDCVolumeControlling, uid: String) {
+        if keyStepsWaiting?.uid == uid {
+            keyStepsWaiting?.steps.append((step, shift))
+            return
+        }
+        if Date().timeIntervalSince(lastKeyStepAt) < 1 {
+            lastKeyStepAt = Date()
+            moveVolume(by: step, shift: shift)
+            return
+        }
+        keyStepsWaiting = (uid, [(step, shift)])
+        ddcWorkQueue.async { [weak self] in
+            let reply = ddc.readVolume()
+            DispatchQueue.main.async {
+                guard let self, let waiting = self.keyStepsWaiting, waiting.uid == uid else { return }
+                self.keyStepsWaiting = nil
+                guard self.output?.uid == uid, self.route == .ddc else { return }
+                guard case .value(let current, let max)? = reply, max > 0 else {
+                    self.screenStoppedAnswering(uid: uid)
+                    return
+                }
+                self.ddcMaximum = max
+                self.displayCache[uid]?.noteVolume(current)
+                self.panelVolume = DDC.normalizedVolume(current: current, maximum: max)
+                self.lastKeyStepAt = Date()
+                for press in waiting.steps { self.moveVolume(by: press.step, shift: press.shift) }
+            }
         }
     }
 

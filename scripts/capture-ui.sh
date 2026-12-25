@@ -192,14 +192,19 @@ start firstlaunch fr
 capture_panel "panneau-aide-$mode"
 check_text "panneau-aide-$mode.txt" "Remplacer le bouton Son"
 
+start newoutput fr
+capture_panel "panneau-question-casque-$mode"
+check_text "panneau-question-casque-$mode.txt" "C’est un casque"
+start samephones fr
+capture_panel "panneau-meme-casque-$mode"
+check_text "panneau-meme-casque-$mode.txt" "le même casque"
+
 # The panel once the first-launch help is dismissed: the window must shrink with it. The whole
-# window is pictured, so a height left over shows as blank bands. The two buttons of the hint
-# carry the card's own identifier ("auricula.hint") instead of theirs, so "Got it" is taken by
-# its place: the second button of the card, under "Open System Settings".
+# window is pictured, so a height left over shows as blank bands.
 start firstlaunch fr
 open_panel
 before="$(panel_rect)"
-if ui 'click button 2 of group 1 of window 1' >/dev/null 2>&1; then
+if click_id "auricula.hint.ok" AXButton 2>/dev/null; then
   sleep 1
   after="$(panel_rect)"
   echo "$mode: hint dismissed, window before=$before after=$after"
@@ -235,7 +240,7 @@ ui 'key code 53' >/dev/null 2>&1 || true
 # The same two states in English.
 start firstlaunch en
 open_panel
-if ui 'click button 2 of group 1 of window 1' >/dev/null 2>&1; then
+if click_id "auricula.hint.ok" AXButton 2>/dev/null; then
   sleep 1
   rect="$(panel_rect)"
   echo "$mode: hint dismissed (en), window=$rect"
@@ -257,6 +262,11 @@ fi
 ui 'key code 53' >/dev/null 2>&1 || true
 
 # English panel.
+start newoutput en
+capture_panel "panneau-question-casque-en-$mode"
+start samephones en
+capture_panel "panneau-meme-casque-en-$mode"
+check_text "panneau-meme-casque-en-$mode.txt" "same headphone"
 start speakers en
 capture_panel "panneau-speakers-en-$mode"
 check_text "panneau-speakers-en-$mode.txt" "Output"
@@ -314,7 +324,7 @@ settings_shots() { # language suffix headphones-title earbuds-title limiter-titl
     warn "earbud settings not reached ($1)"
   fi
 }
-# The bottom of a long pane, and the Microphone pane.
+# The bottom of a long pane, and the General pane.
 scroll_bottom() { # window-title
   ui "set found to entire contents of window \"$1\"
 repeat with i from 1 to count of found
@@ -363,8 +373,8 @@ return "none"')"
 
 # Clicking "Rename…" must reveal the name field: this one fails the run, it is a test.
 more_shots() { # language suffix headphones-title earbuds-title microphone-title
-  open_settings "$1" micro "$5"
-  capture_window "reglages-micro$2-$mode" "$5"
+  open_settings "$1" general "$5"
+  capture_window "reglages-general$2-$mode" "$5"
   open_settings "$1" casques "$3"
   scroll_bottom "$3"
   capture_window "reglages-casques-bas$2-$mode" "$3"
@@ -389,8 +399,22 @@ key code 53' >/dev/null
 
 settings_shots fr "" "Sorties" "Sorties" "Limiteur"
 settings_shots en "-en" "Outputs" "Outputs" "Limiter"
-more_shots fr "" "Sorties" "Sorties" "Micro"
-more_shots en "-en" "Outputs" "Outputs" "Microphone"
+more_shots fr "" "Sorties" "Sorties" "Général"
+more_shots en "-en" "Outputs" "Outputs" "General"
+
+# The iCloud section, with a change waiting and without iCloud Drive.
+for lang in fr en; do
+  suffix=""; general="Général"; [ $lang = fr ] || { suffix="-en"; general="General"; }
+  for scenario in sync sync-noicloud; do
+    start "$scenario" $lang -settings.pane general
+    open_panel
+    if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
+      capture_window "reglages-$scenario$suffix-$mode" "$general"
+    else
+      warn "$scenario settings not reached ($lang)"
+    fi
+  done
+done
 
 # The optional speaker maximum: submenu off then on, and the Outputs pane with it on.
 speaker_shots() { # language suffix outputs-title
@@ -414,6 +438,64 @@ speaker_shots() { # language suffix outputs-title
 }
 speaker_shots fr "" "Sorties"
 speaker_shots en "-en" "Outputs"
+
+# Opened menus and confirmations. The whole screen: a menu reaches outside its window.
+whole_screen() { screencapture -x "$OUT/$1.png"; ui 'key code 53' >/dev/null 2>&1 || true; sleep 0.3; }
+
+for lang in fr en; do
+  suffix=""; outputs="Sorties"; general="Général"
+  [ $lang = fr ] || { suffix="-en"; outputs="Outputs"; general="General"; }
+
+  start earbuds $lang
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.level.menu" && sleep 0.8; then
+    whole_screen "menu-niveau$suffix-$mode"
+  else
+    warn "level menu not reached ($lang)"
+  fi
+
+  start speakers $lang
+  open_panel
+  if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.speaker.limit" && sleep 0.6 &&
+    click_id "auricula.speaker.menu" && sleep 0.8; then
+    whole_screen "menu-volume$suffix-$mode"
+  else
+    warn "speaker maximum menu not reached ($lang)"
+  fi
+
+  start samephones $lang -settings.pane casques
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$outputs\"" &&
+    click_id "auricula.output.other" AXButton && sleep 0.6 && click_id "auricula.output.forget" AXButton && sleep 0.8; then
+    whole_screen "confirmation-oublier$suffix-$mode"
+  else
+    warn "forget confirmation not reached ($lang)"
+  fi
+
+  start sync $lang -settings.pane general
+  open_panel
+  if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$general\"" &&
+    click_id "auricula.sync.restore" AXButton && sleep 0.8; then
+    whole_screen "confirmation-restaurer$suffix-$mode"
+  else
+    warn "restore confirmation not reached ($lang)"
+  fi
+
+  start screen-headphone $lang
+  capture_panel "sousmenu-ecran-casque$suffix-$mode" "auricula.device.disclosure"
+
+  permissions="Autorisations"; [ $lang = fr ] || permissions="Permissions"
+  start welcome $lang
+  capture_window "accueil$suffix-$mode" "$permissions"
+  start welcome-update $lang
+  capture_window "accueil-mise-a-jour$suffix-$mode" "iCloud"
+
+  stop
+  "$BIN" --hang-stopped -AppleLanguages "($lang)" & disown
+  PID=$!
+  wait_for 'exists window 1 of it' && sleep 0.8 && whole_screen "arret$suffix-$mode" ||
+    warn "stopped window not reached ($lang)"
+done
 
 # The About panel, still French.
 start speakers fr

@@ -18,6 +18,10 @@ public struct AudioSettings: Codable, Equatable, Sendable {
     public var keyboardControlForDisplays: Bool = false
     /// The first-launch help about replacing the system Sound button has been shown.
     public var appleSoundHintShown: Bool = false
+    /// The user switched the keyboard keys off: a permission must not switch them back on.
+    public var keyboardOptedOut: Bool = false
+    /// The first-launch permissions window has been shown.
+    public var permissionsIntroShown: Bool = false
     /// Scrolling over the menu bar icon changes the volume.
     public var scrollOnIcon: Bool = true
 
@@ -31,6 +35,7 @@ public struct AudioSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case blockHeadsetMic, calibratedMaxDB, useVolumeCap, defaultTargetDB
         case explicitInputUID, keyboardControlForDisplays, appleSoundHintShown, scrollOnIcon
+        case keyboardOptedOut, permissionsIntroShown
     }
 
     /// Reads fields one by one, so data written by a version that did not know the newest
@@ -44,6 +49,8 @@ public struct AudioSettings: Codable, Equatable, Sendable {
         explicitInputUID = try c.decodeIfPresent(String.self, forKey: .explicitInputUID)
         keyboardControlForDisplays = try c.decodeIfPresent(Bool.self, forKey: .keyboardControlForDisplays) ?? false
         appleSoundHintShown = try c.decodeIfPresent(Bool.self, forKey: .appleSoundHintShown) ?? false
+        keyboardOptedOut = try c.decodeIfPresent(Bool.self, forKey: .keyboardOptedOut) ?? false
+        permissionsIntroShown = try c.decodeIfPresent(Bool.self, forKey: .permissionsIntroShown) ?? false
         scrollOnIcon = try c.decodeIfPresent(Bool.self, forKey: .scrollOnIcon) ?? true
     }
 }
@@ -63,6 +70,21 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var speakerMaxPercent: Int?
     /// Level this headphone reaches at full volume, nil while nobody has adjusted it.
     public var calibratedMaxDB: Double?
+    /// True when this output keeps a limit of its own instead of following the shared one.
+    public var ownTargetDB: Bool?
+    /// Every threshold run of this headphone, oldest first. Nil until one is recorded.
+    public var audiograms: [Audiogram]?
+    /// The user said a headphone is plugged into this screen. Nil for every other output.
+    public var headphoneOnScreen: Bool?
+    /// The quick level test was proposed for this headphone and turned down: it stays available
+    /// in the Outputs pane, and is never mandatory.
+    public var thresholdOfferDeclined: Bool?
+    /// Last change of a setting of this output (not of `lastSeen`), see `SettingsStore.stamp`.
+    public var modifiedAt: Date?
+
+    public var latestAudiogram: Audiogram? {
+        (audiograms ?? []).filter { $0.deletedAt == nil }.max { $0.date < $1.date }
+    }
 
     public var id: DeviceKey { key }
 
@@ -77,8 +99,11 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
         self.lastSeen = lastSeen
     }
 
-    /// Whether this output can be a headphone at all (never speakers, HDMI or virtual devices).
-    public var canBeHeadphone: Bool { OutputDevicePolicy.shouldAct(name: name, transport: kind) }
+    /// Whether this output can be a headphone at all: never speakers or virtual devices, and a
+    /// screen only once the user has said a headphone is plugged into it.
+    public var canBeHeadphone: Bool {
+        OutputDevicePolicy.shouldAct(name: name, transport: kind) || (kind == .display && headphoneOnScreen == true)
+    }
 
     /// The one rule that decides whether the limiter acts.
     public var isLimited: Bool { isHeadphone && limiterEnabled && canBeHeadphone }
@@ -98,7 +123,9 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
 
 /// What the limiter must do for the active output.
 public struct LimiterPlan: Equatable, Sendable {
-    public init(targetDB: Double, calibratedMaxDB: Double, useVolumeCap: Bool, speakerScalar: Float? = nil) {
+    public init(targetDB: Double, calibratedMaxDB: Double, useVolumeCap: Bool, speakerScalar: Float? = nil,
+                screen: Bool = false) {
+        self.screen = screen
         self.speakerScalar = speakerScalar
         self.targetDB = targetDB
         self.calibratedMaxDB = calibratedMaxDB
@@ -110,6 +137,9 @@ public struct LimiterPlan: Equatable, Sendable {
     public var useVolumeCap: Bool
     /// Set for a speaker: the highest volume slider position. No dB estimate is involved.
     public var speakerScalar: Float?
+    /// A headphone plugged into a screen: only the signal is limited, the screen's volume is
+    /// never written through the Mac.
+    public var screen: Bool
 }
 
 /// What the menu shows for the current output.
@@ -129,6 +159,14 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var schema: Int = SettingsStore.currentSchema
     /// Set once the former global calibration has been copied to the outputs known then.
     public var calibrationSplit: Bool? = true
+    /// Set once the limits that differed from the shared one have been marked as exceptions.
+    public var sharedLimitSplit: Bool? = true
+    /// The headphone the others are compared with.
+    public var calibrationReference: DeviceKey?
+    public var calibrationReferenceModifiedAt: Date?
+    public var globalModifiedAt: Date?
+    /// Outputs removed by the user, with the date, so that a later sync does not bring them back.
+    public var removedOutputs: [DeviceKey: Date]?
     public var global = AudioSettings()
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
@@ -167,13 +205,21 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
         if value {
             guard outputs[i].canBeHeadphone else { return }
-            if !outputs[i].limiterEnabled { outputs[i].targetDB = global.defaultTargetDB }
+            if outputs[i].ownTargetDB != true { outputs[i].targetDB = global.defaultTargetDB }
             outputs[i].limiterEnabled = true
         }
         outputs[i].isHeadphone = value
         // Unticking is an answer too: the first-connection question is not asked again.
         declined.removeAll { $0 == key }
-        if !value { declined.append(key) }
+        // A screen is never asked about, so there is no refusal to remember.
+        if !value && outputs[i].kind != .display { declined.append(key) }
+    }
+
+    /// The only way a screen becomes a headphone output: the user says one is plugged into it.
+    public mutating func setScreenHeadphone(_ key: DeviceKey, _ value: Bool) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }), outputs[i].kind == .display else { return }
+        outputs[i].headphoneOnScreen = value ? true : nil
+        setHeadphone(key, value)
     }
 
     /// Answer to the first-connection question: "yes" marks the output as a headphone, "no" remembers the refusal.
@@ -188,7 +234,38 @@ public struct SettingsStore: Codable, Equatable, Sendable {
 
     public mutating func setTarget(_ key: DeviceKey, _ value: Double) {
         guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
-        outputs[i].targetDB = min(max(value, AudioSettings.targetRange.lowerBound), AudioSettings.targetRange.upperBound)
+        outputs[i].targetDB = SettingsStore.clampedTarget(value)
+        outputs[i].ownTargetDB = true
+    }
+
+    /// Changes the shared limit: every output without a limit of its own follows it.
+    public mutating func setSharedTarget(_ value: Double) {
+        global.defaultTargetDB = SettingsStore.clampedTarget(value)
+        for i in outputs.indices where outputs[i].ownTargetDB != true {
+            outputs[i].targetDB = global.defaultTargetDB
+        }
+    }
+
+    /// Drops the limit of its own: the output follows the shared one again.
+    public mutating func useSharedTarget(_ key: DeviceKey) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].ownTargetDB = nil
+        outputs[i].targetDB = global.defaultTargetDB
+    }
+
+    private static func clampedTarget(_ value: Double) -> Double {
+        min(max(value, AudioSettings.targetRange.lowerBound), AudioSettings.targetRange.upperBound)
+    }
+
+    /// A headphone whose limit differs from the shared one keeps it as its own, so no limit moves
+    /// with the update.
+    private mutating func splitSharedLimit() {
+        guard sharedLimitSplit != true else { return }
+        for i in outputs.indices where (outputs[i].isHeadphone || outputs[i].limiterEnabled)
+            && outputs[i].targetDB != global.defaultTargetDB {
+            outputs[i].ownTargetDB = true
+        }
+        sharedLimitSplit = true
     }
 
     public mutating func setSpeakerLimit(_ key: DeviceKey, _ value: Bool) {
@@ -230,13 +307,14 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public mutating func forget(_ key: DeviceKey) {
         outputs.removeAll { $0.key == key }
         declined.removeAll { $0 == key }
+        if calibrationReference == key { calibrationReference = nil }
     }
 
     /// Whether the user can ask to forget this output: never the current output, nor one that is
     /// always there (speakers, displays and other outputs that can never be a headphone).
     public func canForget(_ key: DeviceKey, current: DeviceKey?) -> Bool {
         guard let o = output(key), key != current else { return false }
-        return o.canBeHeadphone
+        return o.canBeHeadphone && o.kind != .display
     }
 
     /// What the menu shows for the current output.
@@ -254,6 +332,22 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         return o.canBeHeadphone && !o.isHeadphone && !declined.contains(key)
     }
 
+    /// True when the quick level test should be proposed for this output: a headphone the user
+    /// confirmed, whose level nobody has measured yet, and whose proposal was not turned down.
+    /// Nothing is ever changed without the user starting the test, and the same test stays
+    /// available in the Outputs pane afterwards.
+    public func proposesThresholdTest(_ key: DeviceKey) -> Bool {
+        guard let o = output(key) else { return false }
+        return o.isHeadphone && o.canBeHeadphone && o.latestAudiogram == nil
+            && o.thresholdOfferDeclined != true
+    }
+
+    /// The user picked "Later": the proposal stops, the test in the Outputs pane does not.
+    public mutating func declineThresholdTest(_ key: DeviceKey) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].thresholdOfferDeclined = true
+    }
+
     /// The limiter plan for an output, or nil when the limiter must do nothing.
     public func plan(for key: DeviceKey?) -> LimiterPlan? {
         guard let key, let o = output(key) else { return nil }
@@ -263,7 +357,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         }
         guard o.isLimited else { return nil }
         return LimiterPlan(targetDB: o.targetDB, calibratedMaxDB: o.calibratedMaxDB ?? AudioSettings.defaultCalibration,
-                           useVolumeCap: global.useVolumeCap)
+                           useVolumeCap: o.kind != .display && global.useVolumeCap, screen: o.kind == .display)
     }
 
     public func encoded() throws -> Data {
@@ -284,6 +378,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
         let decoder = JSONDecoder()
         if var s = try? decoder.decode(SettingsStore.self, from: data), s.schema == currentSchema {
             s.splitCalibration()
+            s.splitSharedLimit()
             return s
         }
         if let old = try? decoder.decode(LegacySettingsStore.self, from: data) { return old.migrated(now: now) }
@@ -336,6 +431,9 @@ public struct LegacySettingsStore: Codable, Equatable, Sendable {
             if calibration != AudioSettings.defaultCalibration {
                 s.outputs[s.outputs.count - 1].calibratedMaxDB = calibration
             }
+        }
+        for i in s.outputs.indices where s.outputs[i].targetDB != s.global.defaultTargetDB {
+            s.outputs[i].ownTargetDB = true
         }
         if overrides.isEmpty {
             s.legacyHeadphone = LegacyHeadphoneAdoption(limiterEnabled: global.limiterEnabled,

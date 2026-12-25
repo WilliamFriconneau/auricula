@@ -108,6 +108,7 @@ extension AppModel {
         displayCache.removeAll()
         ddcByOutput.removeAll()
         pendingDDCWrites.removeAll()
+        keyStepsWaiting = nil
         refreshVolumeState()
     }
 
@@ -293,10 +294,52 @@ extension AppModel {
     func applyMediaKey(_ action: MediaKeyAction, shift: Bool = false) {
         switch action {
         case .step(let delta):
-            // One sixteenth per press, like macOS. No read back: it would make the slider bounce.
-            if let v = panelVolume { setPanelVolume(min(1, max(0, v + (delta > 0 ? 1.0 : -1.0) / 16))) }
-            playVolumeFeedback(shift: shift)
+            // One sixteenth per press, like macOS.
+            let step = (delta > 0 ? 1.0 : -1.0) / 16
+            if isDisplayOutput, route == .ddc, let uid = output?.uid, let ddc = ddcByOutput[uid] {
+                stepScreenVolume(step, shift: shift, ddc: ddc, uid: uid)
+            } else {
+                moveVolume(by: step, shift: shift)
+            }
         case .toggleMute: toggleMute()
+        }
+    }
+
+    private func moveVolume(by step: Double, shift: Bool) {
+        if let v = panelVolume { setPanelVolume(min(1, max(0, v + step))) }
+        playVolumeFeedback(shift: shift)
+    }
+
+    /// The screen's own buttons may have moved its volume since the last read, so the first key
+    /// of a burst starts from what the screen says now. The next ones are not read back: it
+    /// would make the slider bounce.
+    private func stepScreenVolume(_ step: Double, shift: Bool, ddc: DDCVolumeControlling, uid: String) {
+        if keyStepsWaiting?.uid == uid {
+            keyStepsWaiting?.steps.append((step, shift))
+            return
+        }
+        if Date().timeIntervalSince(lastKeyStepAt) < 1 {
+            lastKeyStepAt = Date()
+            moveVolume(by: step, shift: shift)
+            return
+        }
+        keyStepsWaiting = (uid, [(step, shift)])
+        ddcWorkQueue.async { [weak self] in
+            let reply = ddc.readVolume()
+            DispatchQueue.main.async {
+                guard let self, let waiting = self.keyStepsWaiting, waiting.uid == uid else { return }
+                self.keyStepsWaiting = nil
+                guard self.output?.uid == uid, self.route == .ddc else { return }
+                guard case .value(let current, let max)? = reply, max > 0 else {
+                    self.screenStoppedAnswering(uid: uid)
+                    return
+                }
+                self.ddcMaximum = max
+                self.displayCache[uid]?.noteVolume(current)
+                self.panelVolume = DDC.normalizedVolume(current: current, maximum: max)
+                self.lastKeyStepAt = Date()
+                for press in waiting.steps { self.moveVolume(by: press.step, shift: press.shift) }
+            }
         }
     }
 

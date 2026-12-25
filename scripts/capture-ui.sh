@@ -72,11 +72,36 @@ click hit" >/dev/null
 
 panel_rect() { ui 'get {position, size} of window 1' | tr -d ' '; }
 
-# Clicks the menu bar item, waits for the panel window, returns its frame.
+# The panel opens on a real mouse event: System Events' click on the menu bar item of a
+# SwiftUI MenuBarExtra answers without opening anything on this macOS.
+CLICKER="${TMPDIR:-/tmp}/auricula-click-at"
+if [ ! -x "$CLICKER" ]; then
+  swiftc -O "$(dirname "$0")/click-at.swift" -o "$CLICKER" ||
+    { echo "cannot build the click helper" >&2; exit 1; }
+fi
+
+# Clicks the menu bar item, waits for the panel window, returns its frame. The item's frame is
+# read again until it answers: the menu bars of the app come and go for a moment after launch.
 open_panel() {
-  (ui 'click menu bar item 1 of menu bar (count of menu bars) of it' >/dev/null 2>&1 &)
-  wait_for 'exists window 1 of it'
-  sleep 0.6
+  local frame x y w h i tries
+  frame=""
+  for i in $(seq 20); do
+    frame="$(ui 'get {position, size} of menu bar item 1 of menu bar (count of menu bars) of it' 2>/dev/null | tr -d ' ')"
+    case "$frame" in
+      [0-9]*,[0-9]*,[0-9]*,[0-9]*) break ;;
+      *) frame="" ; sleep 0.25 ;;
+    esac
+  done
+  [ -n "$frame" ] || { echo "no frame for the menu bar item" >&2; return 1; }
+  x="$(echo "$frame" | cut -d, -f1)"; y="$(echo "$frame" | cut -d, -f2)"
+  w="$(echo "$frame" | cut -d, -f3)"; h="$(echo "$frame" | cut -d, -f4)"
+  for tries in 1 2 3; do
+    "$CLICKER" "$((x + w / 2))" "$((y + h / 2))" >/dev/null || return 1
+    sleep 0.8
+    if [ "$(ui 'exists window 1' 2>/dev/null)" = "true" ]; then sleep 0.6; return 0; fi
+  done
+  echo "the panel did not open after three clicks" >&2
+  return 1
 }
 
 # One line per element: role, identifier, title, description, value. "entire contents" alone
@@ -174,6 +199,68 @@ start samephones fr
 capture_panel "panneau-meme-casque-$mode"
 check_text "panneau-meme-casque-$mode.txt" "le même casque"
 
+# The panel once the first-launch help is dismissed: the window must shrink with it. The whole
+# window is pictured, so a height left over shows as blank bands.
+start firstlaunch fr
+open_panel
+before="$(panel_rect)"
+if click_id "auricula.hint.ok" AXButton 2>/dev/null; then
+  sleep 1
+  after="$(panel_rect)"
+  echo "$mode: hint dismissed, window before=$before after=$after"
+  screencapture -x -R"$after" "$OUT/panneau-apres-compris-$mode.png"
+  dump_panel "panneau-apres-compris-$mode"
+else
+  warn "after Got It: button not reached"
+fi
+ui 'key code 53' >/dev/null 2>&1 || true
+
+# "Show More" opened and then closed again: the panel must come back to its first height, with
+# no blank band left at the bottom.
+start speakers fr
+open_panel
+base="$(panel_rect)"
+if click_id "auricula.more"; then
+  sleep 0.8
+  opened="$(panel_rect)"
+  if click_id "auricula.more"; then
+    sleep 0.8
+    closed="$(panel_rect)"
+    echo "$mode: show more closed, window base=$base opened=$opened closed=$closed"
+    screencapture -x -R"$closed" "$OUT/panneau-entrees-repliees-$mode.png"
+    dump_panel "panneau-entrees-repliees-$mode"
+  else
+    warn "show more: second click not reached"
+  fi
+else
+  warn "show more: first click not reached"
+fi
+ui 'key code 53' >/dev/null 2>&1 || true
+
+# The same two states in English.
+start firstlaunch en
+open_panel
+if click_id "auricula.hint.ok" AXButton 2>/dev/null; then
+  sleep 1
+  rect="$(panel_rect)"
+  echo "$mode: hint dismissed (en), window=$rect"
+  screencapture -x -R"$rect" "$OUT/panneau-apres-compris-en-$mode.png"
+else
+  warn "after Got It (en): button not reached"
+fi
+ui 'key code 53' >/dev/null 2>&1 || true
+start speakers en
+open_panel
+if click_id "auricula.more" && { sleep 0.8; click_id "auricula.more"; } 2>/dev/null; then
+  sleep 0.8
+  rect="$(panel_rect)"
+  echo "$mode: show more closed (en), window=$rect"
+  screencapture -x -R"$rect" "$OUT/panneau-entrees-repliees-en-$mode.png"
+else
+  warn "show more closed (en): not reached"
+fi
+ui 'key code 53' >/dev/null 2>&1 || true
+
 # English panel.
 start newoutput en
 capture_panel "panneau-question-casque-en-$mode"
@@ -183,6 +270,12 @@ check_text "panneau-meme-casque-en-$mode.txt" "same headphone"
 start speakers en
 capture_panel "panneau-speakers-en-$mode"
 check_text "panneau-speakers-en-$mode.txt" "Output"
+start speakers en
+capture_panel "panneau-entrees-en-$mode" "auricula.more"
+check_text "panneau-entrees-en-$mode.txt" "Input"
+start display-plain en
+capture_panel "panneau-ecran-non-reglable-en-$mode"
+check_text "panneau-ecran-non-reglable-en-$mode.txt" "does not accept"
 start display-ddc en
 capture_panel "sousmenu-ecran-en-$mode" "auricula.device.disclosure"
 check_text "sousmenu-ecran-en-$mode.txt" "Keyboard volume keys"

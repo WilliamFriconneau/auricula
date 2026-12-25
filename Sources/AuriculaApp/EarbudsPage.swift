@@ -188,7 +188,8 @@ struct EarbudsSections: View {
             .compactMap { name, percent in percent.map { "\(name) \(pct($0))" } }
             .joined(separator: " · ")
         // The case gets its own line: a wrapped line would end on a lone separator.
-        let box = b.caseLevel?.percent.map { Loc.t("Case %@", pct($0)) } ?? ""
+        let box: String
+        if let level = b.caseLevel?.percent { box = Loc.t("Case %@", pct(level)) } else { box = "" }
         return [buds, box].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 

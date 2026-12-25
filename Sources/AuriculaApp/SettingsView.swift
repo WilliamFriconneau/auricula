@@ -51,6 +51,12 @@ public struct SettingsView: View {
             let stored = UserDefaults.standard.string(forKey: "settings.pane")
             if let tab = SettingsTab(rawValue: StoredPane.current(stored)), tab.rawValue != stored { pane = tab }
         }
+        // A test asked for from the menu panel: the window shows its sheet as soon as it opens.
+        .sheet(item: Binding(get: { model.thresholdRequest },
+                             set: { model.thresholdRequest = $0 })) { request in
+            // The settings of that output may have moved since the panel asked.
+            ThresholdSheet(model: model, output: model.store.output(request.output.key) ?? request.output)
+        }
     }
 }
 

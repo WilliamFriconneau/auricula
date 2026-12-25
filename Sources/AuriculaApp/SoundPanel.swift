@@ -191,6 +191,8 @@ public struct SoundPanel: View {
                 sectionTitle(Loc.t("Is this a headphone?"))
                 Button(Loc.t("Mark as Headphone")) { model.answer(known.key, isHeadphone: true) }
                 Button(Loc.t("Not a Headphone")) { model.answer(known.key, isHeadphone: false) }
+            } else if case .limited(let known) = model.activeState, model.store.proposesThresholdTest(known.key) {
+                thresholdOffer(known)
             }
         }
     }
@@ -250,6 +252,37 @@ public struct SoundPanel: View {
         case .speaker(let percent): return Loc.t("Limited to %@", Loc.percent(percent))
         case .notApplied: return Loc.t("Limit not applied")
         }
+    }
+
+    // MARK: Quick level test
+
+    /// Proposed once for a headphone nobody has measured: the quick level test, never mandatory,
+    /// and always reachable again in the Outputs pane.
+    private func thresholdOffer(_ known: KnownOutput) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "waveform").foregroundStyle(.tint)
+                Text(Loc.t("Set up this headphone")).font(.headline)
+            }
+            Text(Loc.t("Auricula plays very soft beeps and sets this headphone's level from what you hear. Not a hearing test."))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            // Stacked in every language: the French labels do not fit side by side.
+            VStack(alignment: .leading, spacing: 6) {
+                SettingsButton(before: { model.requestThresholdTest(known.key) }) {
+                    Text(Loc.t("Start the test…"))
+                }
+                .fixedSize()
+                .accessibilityIdentifier("auricula.threshold.start")
+                Button(Loc.t("Later")) { model.declineThresholdTest(known.key) }
+                    .fixedSize()
+                    .accessibilityIdentifier("auricula.threshold.later")
+            }
+        }
+        .padding(10)
+        .background(.quinary, in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityIdentifier("auricula.threshold.offer")
+        .padding(.top, 6)
     }
 
     // MARK: Settings of the active device

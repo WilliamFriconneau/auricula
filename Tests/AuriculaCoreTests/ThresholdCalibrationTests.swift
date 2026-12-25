@@ -130,4 +130,37 @@ final class ThresholdCalibrationTests: XCTestCase {
         XCTAssertNil(s.calibrationReference)
         XCTAssertEqual(s.recordThresholds(b, flat(-90)), .reference)
     }
+
+    // MARK: The proposal made at the first connection
+
+    func testTestIsProposedForAnUntestedHeadphone() {
+        var s = store()
+        XCTAssertTrue(s.proposesThresholdTest(a))
+        s.declineThresholdTest(a)
+        XCTAssertFalse(s.proposesThresholdTest(a), "turned down once: no proposal again")
+        XCTAssertTrue(s.proposesThresholdTest(b), "each headphone has its own proposal")
+    }
+
+    func testTheProposalGoesAwayOnceTheHeadphoneIsTested() {
+        var s = store()
+        _ = s.recordThresholds(a, flat(-90))
+        XCTAssertFalse(s.proposesThresholdTest(a))
+        XCTAssertTrue(s.proposesThresholdTest(b))
+    }
+
+    func testOnlyAHeadphoneTheUserConfirmedIsProposed() {
+        var s = SettingsStore()
+        let speakers = DeviceKey(rawValue: "uid:speakers")
+        s.noteSeen(key: speakers, name: "MacBook Pro Speakers", kind: .builtIn)
+        XCTAssertFalse(s.proposesThresholdTest(speakers), "learned speakers are never asked about")
+        XCTAssertFalse(s.proposesThresholdTest(b), "an output nobody has seen is not proposed")
+    }
+
+    func testATurnedDownProposalSurvivesARelaunch() throws {
+        var s = store()
+        s.declineThresholdTest(b)
+        let back = SettingsStore.decoded(from: try s.encoded())
+        XCTAssertFalse(back.proposesThresholdTest(b))
+        XCTAssertTrue(back.proposesThresholdTest(a))
+    }
 }

@@ -50,6 +50,8 @@ public final class AppModel: ObservableObject {
     @Published var keyboardDenied = false
     /// The keyboard volume keys now control the active display.
     @Published var keyboardActive = false
+    /// A quick level test asked for from the panel: the Settings window shows its sheet.
+    @Published var thresholdRequest: ThresholdTestRequest?
     // MARK: iCloud Drive (behaviour in AppModel+Sync.swift)
     @Published var syncStatus: SyncStatus = .waiting
     @Published var syncPending: [LooserChange] = []
@@ -482,6 +484,12 @@ public final class AppModel: ObservableObject {
     func recordThresholds(_ key: DeviceKey, _ gains: [Int: Double]) -> CalibrationOutcome {
         store.recordThresholds(key, gains)
     }
+    /// The test proposed in the panel: the Settings window opens on its sheet, nothing starts alone.
+    func requestThresholdTest(_ key: DeviceKey) {
+        guard let known = store.output(key) else { return }
+        thresholdRequest = ThresholdTestRequest(output: known)
+    }
+    func declineThresholdTest(_ key: DeviceKey) { store.declineThresholdTest(key) }
     func answer(_ key: DeviceKey, isHeadphone: Bool) { store.answer(key, isHeadphone: isHeadphone) }
 
     func binding<T>(_ field: WritableKeyPath<AudioSettings, T>) -> Binding<T> {

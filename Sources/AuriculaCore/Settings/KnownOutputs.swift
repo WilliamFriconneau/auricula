@@ -76,6 +76,9 @@ public struct KnownOutput: Codable, Equatable, Sendable, Identifiable {
     public var audiograms: [Audiogram]?
     /// The user said a headphone is plugged into this screen. Nil for every other output.
     public var headphoneOnScreen: Bool?
+    /// The quick level test was proposed for this headphone and turned down: it stays available
+    /// in the Outputs pane, and is never mandatory.
+    public var thresholdOfferDeclined: Bool?
     /// Last change of a setting of this output (not of `lastSeen`), see `SettingsStore.stamp`.
     public var modifiedAt: Date?
 
@@ -327,6 +330,22 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public func needsQuestion(_ key: DeviceKey) -> Bool {
         guard let o = output(key) else { return false }
         return o.canBeHeadphone && !o.isHeadphone && !declined.contains(key)
+    }
+
+    /// True when the quick level test should be proposed for this output: a headphone the user
+    /// confirmed, whose level nobody has measured yet, and whose proposal was not turned down.
+    /// Nothing is ever changed without the user starting the test, and the same test stays
+    /// available in the Outputs pane afterwards.
+    public func proposesThresholdTest(_ key: DeviceKey) -> Bool {
+        guard let o = output(key) else { return false }
+        return o.isHeadphone && o.canBeHeadphone && o.latestAudiogram == nil
+            && o.thresholdOfferDeclined != true
+    }
+
+    /// The user picked "Later": the proposal stops, the test in the Outputs pane does not.
+    public mutating func declineThresholdTest(_ key: DeviceKey) {
+        guard let i = outputs.firstIndex(where: { $0.key == key }) else { return }
+        outputs[i].thresholdOfferDeclined = true
     }
 
     /// The limiter plan for an output, or nil when the limiter must do nothing.

@@ -244,6 +244,7 @@ struct EarbudsSections: View {
                     if let eq = s.eqIndex {
                         picker(Loc.t("EQ"), eqOptions(model, eq),
                                Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } }))
+                        if EqualizerStacking.warns(model.equalizer(eq)) { equalizerStackingWarning }
                     }
                     if let ll = s.lowLatency {
                         Toggle(Loc.t("Low latency"),
@@ -266,6 +267,19 @@ struct EarbudsSections: View {
         var opts = model.eqPresets.map { ($0.0, Loc.t($0.1)) }
         if !model.eqPresets.contains(where: { $0.0 == eq }) { opts.append((eq, Loc.t("Custom"))) }
         return opts
+    }
+
+    /// The earbuds already hold an equalizer the phone app set: two would add up.
+    private var equalizerStackingWarning: some View {
+        Label {
+            Text(Loc.t("This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up."))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle").foregroundStyle(.secondary)
+        }
+        .font(.footnote)
+        .foregroundStyle(Color.primary)
+        .accessibilityIdentifier("auricula.earbuds.equalizerWarning")
     }
 
     private func ancMode(_ s: NothingANCState?) -> NothingANCMode {

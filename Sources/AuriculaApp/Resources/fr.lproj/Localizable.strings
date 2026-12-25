@@ -338,3 +338,8 @@
 "Off: no maximum. Turn it on to choose one." = "Désactivé : aucun maximum. Activez pour en choisir un.";
 "A percentage of the Mac's volume, not dB: what you hear depends on the distance." = "Pourcentage du volume du Mac, pas des dB : le niveau entendu dépend de la distance.";
 "The speaker's own button stays free." = "Le bouton de l’enceinte reste libre.";
+"Set up this headphone" = "Régler ce casque";
+"Auricula plays very soft beeps and sets this headphone's level from what you hear. Not a hearing test." = "Auricula émet des bips très faibles et règle le niveau de ce casque selon ce que tu entends. Ce n’est pas un test d’audition.";
+"Start the test…" = "Faire le test…";
+"Later" = "Plus tard";
+"This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up." = "Cet égaliseur vient de l’app Nothing (Personal Sound, ou un profil). Garde un seul égaliseur : deux s’additionnent.";

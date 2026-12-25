@@ -2,6 +2,12 @@
 import SwiftUI
 import AuriculaCore
 
+/// A quick level test asked for from the menu panel: the Settings window shows its sheet.
+struct ThresholdTestRequest: Identifiable {
+    let output: KnownOutput
+    var id: DeviceKey { output.key }
+}
+
 /// The quick test: for each tone, "I hear it" or "Nothing" until the quietest level is found.
 struct ThresholdSheet: View {
     @ObservedObject var model: AppModel

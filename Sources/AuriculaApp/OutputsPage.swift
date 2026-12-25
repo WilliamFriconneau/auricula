@@ -8,8 +8,8 @@ struct OutputsPage: View {
     /// Nil until the user picks a tile: the current output is shown.
     @State private var picked: DeviceKey?
 
-    static let width: CGFloat = 880
-    private static let inspectorWidth: CGFloat = 320
+    static let width: CGFloat = 830
+    private static let inspectorWidth: CGFloat = 270
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3)
 
     /// Connected first, the current one ahead, then the most recently seen.
@@ -52,11 +52,6 @@ struct OutputsPage: View {
                         picked = outputs[LimiterDisplay.gridIndex(from: index, count: outputs.count,
                                                                   columns: Self.columns.count, dx: dx, dy: dy)].key
                     }
-                    Text(Loc.t("The headphone limiter only acts on outputs you mark as headphones.") + " "
-                        + Loc.t("Speakers can have a volume maximum, off by default."))
-                        .font(.footnote).foregroundStyle(Color.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Toggle(Loc.t("Scroll on the menu bar icon to change the volume"), isOn: model.binding(\.scrollOnIcon))
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)

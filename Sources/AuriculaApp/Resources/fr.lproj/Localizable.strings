@@ -231,8 +231,6 @@
 "Keeps the volume at or below this level while Auricula is running." = "Garde le volume à ce niveau au plus, tant qu’Auricula est ouverte.";
 "Not available for a screen" = "Non disponible pour un écran";
 "Volume not adjustable" = "Volume non réglable";
-"The headphone limiter only acts on outputs you mark as headphones." = "Le limiteur de casque n’agit que sur les sorties marquées comme casque.";
-"Speakers can have a volume maximum, off by default." = "Les enceintes peuvent avoir un volume maximal, désactivé par défaut.";
 "Scroll on the menu bar icon to change the volume" = "Faire défiler sur l’icône de la barre des menus change le volume";
 "Connected" = "Connecté";
 "Not connected" = "Non connecté";

@@ -46,6 +46,11 @@ public struct SettingsView: View {
             }
         }
         .tint(AuriculaAccent.color)
+        .onAppear {
+            // A pane name saved by an earlier version may no longer exist.
+            let stored = UserDefaults.standard.string(forKey: "settings.pane")
+            if let tab = SettingsTab(rawValue: StoredPane.current(stored)), tab.rawValue != stored { pane = tab }
+        }
     }
 }
 
@@ -229,6 +234,7 @@ private struct GeneralPage: View {
                     Text(Loc.t("Keyboard volume keys"))
                     Text(Loc.t("For adjustable displays")).foregroundStyle(Color.primary)
                 }
+                Toggle(Loc.t("Scroll on the menu bar icon to change the volume"), isOn: model.binding(\.scrollOnIcon))
             }
             SyncSection(model: model)
             Section(Loc.t("System audio")) {

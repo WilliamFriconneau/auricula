@@ -68,9 +68,6 @@ struct SettingsPane: View {
         }
     }
 }
-        }
-    }
-}
 
 struct RiskLabel: View {
     let risk: RiskCategory

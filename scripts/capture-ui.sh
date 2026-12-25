@@ -260,6 +260,12 @@ ui 'key code 53' >/dev/null 2>&1 || true
 start speakers en
 capture_panel "panneau-speakers-en-$mode"
 check_text "panneau-speakers-en-$mode.txt" "Output"
+start speakers en
+capture_panel "panneau-entrees-en-$mode" "auricula.more"
+check_text "panneau-entrees-en-$mode.txt" "Input"
+start display-plain en
+capture_panel "panneau-ecran-non-reglable-en-$mode"
+check_text "panneau-ecran-non-reglable-en-$mode.txt" "does not accept"
 start display-ddc en
 capture_panel "sousmenu-ecran-en-$mode" "auricula.device.disclosure"
 check_text "sousmenu-ecran-en-$mode.txt" "Keyboard volume keys"

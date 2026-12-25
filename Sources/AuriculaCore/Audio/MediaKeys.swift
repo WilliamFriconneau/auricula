@@ -55,3 +55,14 @@ public enum MediaKeyPolicy {
         }
     }
 }
+
+/// What the keyboard option becomes once the Accessibility permission is read again.
+public enum KeyboardPermissionPolicy {
+    /// `refused`: the user switched the option on and the permission was missing.
+    public static func resolve(trusted: Bool, refused: Bool,
+                               optionOn: Bool) -> (optionOn: Bool, refused: Bool) {
+        if trusted { return (optionOn || refused, false) }
+        // Withdrawn while on: keep the choice, say what is missing.
+        return (optionOn, refused || optionOn)
+    }
+}

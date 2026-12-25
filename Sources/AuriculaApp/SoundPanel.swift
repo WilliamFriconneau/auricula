@@ -310,10 +310,11 @@ public struct SoundPanel: View {
                 withAnimation(.easeInOut(duration: 0.15)) { moreExpanded.toggle() }
             } label: {
                 HStack {
-                    // The label says what the click will do: "Show Less" once the inputs are out.
+                    // The label says what the click will do: "Show Less" once the inputs are out,
+                    // and the arrow points the way that click moves the panel.
                     Text(moreExpanded ? Loc.t("Show Less") : Loc.t("Show More"))
                     Spacer()
-                    Image(systemName: moreExpanded ? "chevron.down" : "chevron.right")
+                    Image(systemName: moreExpanded ? "chevron.up" : "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }

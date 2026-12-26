@@ -19,7 +19,7 @@ struct EarbudsSections: View {
 
     var body: some View {
         Group {
-            if controller.demoDraft == nil, Permissions.state(.bluetooth) == .denied {
+            if controller.race == nil, controller.nothing == nil, Permissions.state(.bluetooth) == .denied {
                 Section {
                     LabeledContent {
                         // The same action as in the Permissions pane, so the same ink: the blue
@@ -269,7 +269,7 @@ struct EarbudsSections: View {
                                Binding(get: { ancMode(s.anc) }, set: { m in controller.nothingAction { try await $0.setANC(m) } }))
                     }
                     if let eq = s.eqIndex {
-                        picker(Loc.t("EQ"), eqOptions(model, eq),
+                        picker(Loc.t("Earbuds equalizer"), eqOptions(model, eq),
                                Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } }))
                         if EqualizerStacking.warns(model.equalizer(eq)) { equalizerStackingWarning }
                     }

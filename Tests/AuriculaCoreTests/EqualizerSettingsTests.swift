@@ -26,6 +26,20 @@ final class EqualizerSettingsTests: XCTestCase {
         XCTAssertNil(s.activeEqualizer(for: nil))
     }
 
+    func testGainTextUsesRealMinusAndNoPlusOnZero() {
+        XCTAssertEqual(EqualizerGainText.gain(0), "0 dB")
+        XCTAssertEqual(EqualizerGainText.gain(-0.4), "0 dB")
+        XCTAssertEqual(EqualizerGainText.gain(4), "+4 dB")
+        XCTAssertEqual(EqualizerGainText.gain(-2), "\u{2212}2 dB")
+        XCTAssertEqual(EqualizerGainText.gain(-12), "\u{2212}12 dB")
+        XCTAssertEqual(EqualizerGainText.gain(12), "+12 dB")
+        XCTAssertEqual(EqualizerGainText.axisTick(0), "0")
+        XCTAssertEqual(EqualizerGainText.axisTick(-10), "\u{2212}10")
+        XCTAssertEqual(EqualizerGainText.axisTick(-5), "\u{2212}5")
+        XCTAssertEqual(EqualizerGainText.axisTick(5), "5")
+        XCTAssertEqual(EqualizerGainText.axisTick(10), "10")
+    }
+
     func testFlatCurveMeansUnchangedSound() {
         var s = store()
         s.setEqualizerOn(key, true)

@@ -54,7 +54,7 @@
 "Earbuds protocol: %@" = "Earbuds protocol: %@";
 "Electronic" = "Electronic";
 "Enhance vocals" = "Enhance vocals";
-"EQ" = "EQ";
+"Earbuds equalizer" = "Earbuds equalizer";
 "Firmware %@" = "Firmware %@";
 "Fixed" = "Fixed";
 "Forget this output?" = "Forget this output?";
@@ -251,6 +251,8 @@
 "Spatial audio" = "Spatial audio";
 "Estimate, not a measurement. 100 dB until a level test is run." = "Estimate, not a measurement. 100 dB until a level test is run.";
 "The level this headphone is estimated to reach at full volume." = "The level this headphone is estimated to reach at full volume.";
+"Estimate, not a measurement. 100 dB: this headphone is the reference for the others." = "Estimate, not a measurement. 100 dB: this headphone is the reference for the others.";
+"Estimate, not a measurement. 100 dB until a level test gives a value." = "Estimate, not a measurement. 100 dB until a level test gives a value.";
 "Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Headphones plugged into the jack may share this value: macOS does not always tell them apart.";
 "Estimated level at full volume" = "Estimated level at full volume";
 "Limit volume of %@" = "Limit volume of %@";
@@ -375,3 +377,4 @@
 "No suggestion: the last level test is incomplete." = "No suggestion: the last level test is incomplete.";
 "No suggestion: the last level test calls for no change." = "No suggestion: the last level test calls for no change.";
 "A starting point to adjust by ear, at most 6 dB per band." = "A starting point to adjust by ear, at most 6 dB per band.";
+"Both equalizers add up." = "Both equalizers add up.";

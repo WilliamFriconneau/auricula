@@ -40,6 +40,26 @@ private func clamp(_ x: Double, _ range: ClosedRange<Double>, neutral: Double) -
     x.isNaN ? neutral : min(range.upperBound, max(range.lowerBound, x))
 }
 
+/// How a gain is written in the equalizer: no plus sign on zero, and the true minus sign on
+/// negative values, including the chart axis.
+public enum EqualizerGainText {
+    private static let minus = "\u{2212}"
+
+    public static func gain(_ value: Double) -> String {
+        let rounded = value.isFinite ? value.rounded() : 0
+        if rounded == 0 { return "0 dB" }
+        if rounded > 0 { return "+\(Int(rounded)) dB" }
+        return "\(minus)\(Int(-rounded)) dB"
+    }
+
+    public static func axisTick(_ value: Double) -> String {
+        let rounded = value.isFinite ? value.rounded() : 0
+        if rounded == 0 { return "0" }
+        if rounded > 0 { return "\(Int(rounded))" }
+        return "\(minus)\(Int(-rounded))"
+    }
+}
+
 /// The curve of one output. The default curve is flat.
 public struct EqualizerCurve: Codable, Equatable, Sendable {
     public static let maxBands = 10

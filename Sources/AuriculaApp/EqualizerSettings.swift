@@ -7,6 +7,8 @@ import AuriculaCore
 struct EqualizerSettings: View {
     @ObservedObject var model: AppModel
     let output: KnownOutput
+    /// True when the earbuds' own equalizer is set: the two then shape the same sound.
+    let earbudsEqualizerActive: Bool
 
     private static let labels = ["100 Hz", "300 Hz", "1 kHz", "3 kHz", "8 kHz"]
     private static var bands: [(frequency: Double, label: String)] {
@@ -30,7 +32,12 @@ struct EqualizerSettings: View {
         Section {
             Toggle(isOn: Binding(get: { on }, set: { model.setEqualizerOn(output.key, $0) })) {
                 Text(Loc.t("Equalizer"))
-                Text(Loc.t("A comfort setting, not a hearing correction.")).foregroundStyle(Color.primary)
+                Text(Loc.t("A comfort setting, not a hearing correction."))
+                    .font(.footnote).foregroundStyle(Color.primary)
+                if on && earbudsEqualizerActive {
+                    Text(Loc.t("Both equalizers add up."))
+                        .font(.footnote).foregroundStyle(Color.primary)
+                }
             }
             .disabled(!LimiterController.signalLimiterAvailable)
             .accessibilityIdentifier("auricula.output.equalizer")
@@ -40,8 +47,11 @@ struct EqualizerSettings: View {
             if on && LimiterController.signalLimiterAvailable {
                 chart
                 ForEach(Self.bands.indices, id: \.self) { slider($0) }
-                Button(Loc.t("Reset to Flat")) { model.setEqualizer(output.key, .comfort(gains: [0, 0, 0, 0, 0])) }
-                    .disabled(gains.allSatisfy { $0 == 0 })
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(Loc.t("Reset to Flat")) { model.setEqualizer(output.key, .comfort(gains: [0, 0, 0, 0, 0])) }
+                        .disabled(gains.allSatisfy { $0 == 0 })
+                }
             }
         } footer: {
             if let note {
@@ -97,9 +107,22 @@ struct EqualizerSettings: View {
     private var chart: some View {
         Chart(Array(zip(Self.bands, gains)), id: \.0.frequency) { band, gain in
             LineMark(x: .value(Loc.t("Frequency"), band.label), y: .value(Loc.t("Gain"), gain))
+                .foregroundStyle(AuriculaAccent.switchOn)
             PointMark(x: .value(Loc.t("Frequency"), band.label), y: .value(Loc.t("Gain"), gain))
+                .foregroundStyle(AuriculaAccent.switchOn)
         }
         .chartYScale(domain: EqualizerBand.gainRange)
+        .chartYAxis {
+            AxisMarks(values: [-10, -5, 0, 5, 10]) { value in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel {
+                    if let tick = value.as(Double.self) {
+                        Text(EqualizerGainText.axisTick(tick))
+                    }
+                }
+            }
+        }
         .frame(height: 90)
         .accessibilityHidden(true)
     }
@@ -107,18 +130,17 @@ struct EqualizerSettings: View {
     private func slider(_ index: Int) -> some View {
         let label = Self.bands[index].label
         let value = gains[index]
-        let shown = String(format: "%+.0f dB", value)
-        return LabeledContent(label) {
-            HStack {
-                Slider(value: Binding(get: { value }, set: { new in
-                    var all = gains
-                    all[index] = new.rounded()
-                    model.setEqualizer(output.key, .comfort(gains: all))
-                }), in: EqualizerBand.gainRange) { Text(label) }
-                    .labelsHidden()
-                    .accessibilityValue(shown)
-                Text(shown).monospacedDigit().frame(width: 48, alignment: .trailing)
-            }
+        let shown = EqualizerGainText.gain(value)
+        return HStack(spacing: 10) {
+            Text(label).frame(width: 50, alignment: .leading)
+            Slider(value: Binding(get: { value }, set: { new in
+                var all = gains
+                all[index] = new.rounded()
+                model.setEqualizer(output.key, .comfort(gains: all))
+            }), in: EqualizerBand.gainRange) { Text(label) }
+                .labelsHidden()
+                .accessibilityValue(shown)
+            Text(shown).monospacedDigit().frame(width: 56, alignment: .trailing)
         }
     }
 }

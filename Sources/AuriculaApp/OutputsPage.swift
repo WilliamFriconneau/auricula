@@ -182,6 +182,14 @@ private struct OutputInspector: View {
         return controller.deviceName == output.name || (output.key == model.outputKey && output.isHeadphone)
     }
 
+    /// The equalizer stored on the earbuds themselves. It shapes the same sound as Auricula's
+    /// equalizer, so when both are on their settings add up.
+    private var earbudsEqualizerActive: Bool {
+        guard showsEarbuds else { return false }
+        if controller.race?.settings?[YFYSetting.eqPreset.rawValue] != nil { return true }
+        return controller.nothing?.eqIndex != nil
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             form
@@ -230,7 +238,7 @@ private struct OutputInspector: View {
             } else if output.canTakeSpeakerLimit {
                 speakerLimit
             }
-            EqualizerSettings(model: model, output: output)
+            EqualizerSettings(model: model, output: output, earbudsEqualizerActive: earbudsEqualizerActive)
             if showsEarbuds { EarbudsSections(controller: controller) }
             // Not for the current output, nor for the ones that are always there.
             if model.canForget(output.key) {
@@ -307,13 +315,27 @@ private struct OutputInspector: View {
             }
         } label: {
             Text(Loc.t("Estimated level at full volume"))
-            Text(output.calibratedMaxDB == nil
-                 ? Loc.t("Estimate, not a measurement. 100 dB until a level test is run.")
-                 : Loc.t("The level this headphone is estimated to reach at full volume.")).font(.footnote).foregroundStyle(Color.primary)
+            Text(calibrationNote(output)).font(.footnote).foregroundStyle(Color.primary)
             if output.kind == .builtIn {
                 Text(Loc.t("Headphones plugged into the jack may share this value: macOS does not always tell them apart.")).font(.footnote).foregroundStyle(Color.primary)
             }
         }
+    }
+
+    /// Why the estimated level is still 100 dB: no test yet, the reference headphone (a first test
+    /// makes it the reference for the others and keeps its 100 dB estimate), or a test that has
+    /// not given a usable value yet.
+    private func calibrationNote(_ output: KnownOutput) -> String {
+        if output.calibratedMaxDB != nil {
+            return Loc.t("The level this headphone is estimated to reach at full volume.")
+        }
+        guard output.latestAudiogram != nil else {
+            return Loc.t("Estimate, not a measurement. 100 dB until a level test is run.")
+        }
+        if model.store.calibrationReference == output.key {
+            return Loc.t("Estimate, not a measurement. 100 dB: this headphone is the reference for the others.")
+        }
+        return Loc.t("Estimate, not a measurement. 100 dB until a level test gives a value.")
     }
 
     @ViewBuilder private var speakerLimit: some View {

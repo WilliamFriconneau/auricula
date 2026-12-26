@@ -54,7 +54,7 @@
 "Earbuds protocol: %@" = "Protocole des écouteurs : %@";
 "Electronic" = "Électronique";
 "Enhance vocals" = "Voix renforcées";
-"EQ" = "Égaliseur";
+"Earbuds equalizer" = "Égaliseur des écouteurs";
 "Firmware %@" = "Micrologiciel %@";
 "Fixed" = "Fixe";
 "Forget this output?" = "Oublier cette sortie ?";
@@ -251,6 +251,8 @@
 "Spatial audio" = "Audio spatial";
 "Estimate, not a measurement. 100 dB until a level test is run." = "Estimation, pas une mesure. 100 dB tant qu’aucun test de niveau n’a été fait.";
 "The level this headphone is estimated to reach at full volume." = "Le niveau que ce casque atteindrait à plein volume, estimé.";
+"Estimate, not a measurement. 100 dB: this headphone is the reference for the others." = "Estimation, pas une mesure. 100 dB : ce casque sert de repère aux autres.";
+"Estimate, not a measurement. 100 dB until a level test gives a value." = "Estimation, pas une mesure. 100 dB tant qu’un test de niveau ne donne pas de valeur.";
 "Headphones plugged into the jack may share this value: macOS does not always tell them apart." = "Les casques branchés sur la prise jack peuvent partager cette valeur : macOS ne les distingue pas toujours.";
 "Estimated level at full volume" = "Niveau estimé à plein volume";
 "Limit volume of %@" = "Limiter le volume de %@";
@@ -375,3 +377,4 @@
 "No suggestion: the last level test is incomplete." = "Pas de proposition : le dernier test de niveau est incomplet.";
 "No suggestion: the last level test calls for no change." = "Pas de proposition : le dernier test de niveau n’appelle aucun changement.";
 "A starting point to adjust by ear, at most 6 dB per band." = "Un point de départ à ajuster à l’oreille, 6 dB au plus par bande.";
+"Both equalizers add up." = "Les deux égaliseurs s’additionnent.";

@@ -6,6 +6,8 @@ import AuriculaCore
 /// Earbuds sections of an output's inspector: automatic detection, detected model and the earbuds' own settings
 /// (AirReps 0xAF project, Nothing / CMF). Write guards are in the controller and the core.
 struct EarbudsSections: View {
+    static let renameErrorID = "auricula.earbuds.renameError"
+
     @ObservedObject var controller: HeadphoneController
     @State private var newName = ""
     /// The name field stays hidden until asked for: a visible text field takes the focus
@@ -17,6 +19,18 @@ struct EarbudsSections: View {
 
     var body: some View {
         Group {
+            if controller.race == nil, controller.nothing == nil, Permissions.state(.bluetooth) == .denied {
+                Section {
+                    LabeledContent {
+                        // The same action as in the Permissions pane, so the same ink: the blue
+                        // of the app, never a second colour for one command.
+                        Button(Loc.t("Open Settings…")) { Permissions.allow(.bluetooth) }
+                            .buttonStyle(AuriculaSmallButtonStyle())
+                    } label: {
+                        Text(Loc.t("Bluetooth is not allowed: the earbuds settings cannot be read."))
+                    }
+                }
+            }
             detectionSection
             if let race = controller.race { raceSections(race) }
             if let nothing = controller.nothing { nothingSections(nothing) }
@@ -52,7 +66,7 @@ struct EarbudsSections: View {
                 Button(Loc.t("Re-detect")) { controller.autoDetect() }.disabled(controller.busy)
             } label: {
                 Text(controller.deviceName ?? Loc.t("No earbuds detected"))
-                Text(statusLine).foregroundStyle(Color.primary)
+                Text(statusLine).font(.footnote).foregroundStyle(Color.primary)
             }
             if readOnly { Label(Loc.t("Read-only"), systemImage: "lock") }
             if controller.race != nil, !controller.raceReadOnly {
@@ -85,27 +99,36 @@ struct EarbudsSections: View {
                 }
                 if let error = controller.renameError {
                     // The words keep the text colour: red text on a card is too faint to read.
-                    Label { Text(error) } icon: {
+                    Label {
+                        Text(error)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
                         Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
                     }
                     .accessibilityIdentifier("auricula.earbuds.renameError")
+                    .id(Self.renameErrorID)
                 }
             }
         } footer: {
-            Text(helpText).foregroundStyle(Color.primary)
+            Text(helpText).font(.footnote).foregroundStyle(Color.primary)
         }
     }
 
     private var helpText: String {
-        var text = Loc.t("Looking changes nothing. After each change, Auricula checks that it was applied.")
-        if let fw = controller.race?.firmwareVersion ?? controller.nothing?.firmware { text += "\n" + Loc.t("Firmware %@", fw) }
+        var text = Loc.t("Viewing changes nothing. After each change, Auricula checks that it was applied.")
+        // The firmware is a reading, not the end of a sentence: it gets its own paragraph.
+        if let fw = controller.race?.firmwareVersion ?? controller.nothing?.firmware { text += "\n\n" + Loc.t("Firmware %@", fw) }
         return text
     }
 
     private var statusLine: String {
         if let race = controller.race, let line = batteryLine(race) { return line }
         if let n = controller.nothing, !n.battery.isEmpty {
-            return n.battery.map { "\(partName($0)) \(pct($0.percent))" }.joined(separator: " · ")
+            // The case gets its own line: a wrapped line would end on a lone separator.
+            let part = { (e: NothingBatteryEntry) in "\(partName(e)) \(pct(e.percent))" }
+            let buds = legend(n.battery.filter { $0.part != .caseBox }.map(part))
+            let box = n.battery.filter { $0.part == .caseBox }.map(part)
+            return ([buds] + box).filter { !$0.isEmpty }.joined(separator: "\n")
         }
         return controller.status
     }
@@ -115,7 +138,7 @@ struct EarbudsSections: View {
     private static let soundSettings: [YFYSetting] = [.ancMode, .ancScene, .eqPreset, .gameMode, .windNoise, .headTracking]
     private static let leftControls: [YFYSetting] = [.doubleTapLeft, .tripleTapLeft, .fiveTapLeft, .longPressLeft]
     private static let rightControls: [YFYSetting] = [.doubleTapRight, .tripleTapRight, .fiveTapRight, .longPressRight]
-    private static let stackedSettings: Set<YFYSetting> = [.longPressLeft, .longPressRight, .tripleTapLeft, .tripleTapRight]
+    private static let stackedSettings: Set<YFYSetting> = [.eqPreset, .longPressLeft, .longPressRight, .tripleTapLeft, .tripleTapRight]
     private static let connectionSettings: [YFYSetting] = [.multipoint, .popup, .earDetection]
 
     @ViewBuilder private func raceSections(_ s: RaceDeviceState) -> some View {
@@ -137,12 +160,13 @@ struct EarbudsSections: View {
             }
             if !present(Self.leftControls + Self.rightControls).isEmpty {
                 Section(Loc.t("Controls")) {
-                    Picker(Loc.t("Controls"), selection: $rightSide) {
+                    // "Left | Right" alone did not say what it chooses: the two segments pick the
+                    // earbud whose gestures the rows below change.
+                    Picker(Loc.t("Earbud"), selection: $rightSide) {
                         Text(Loc.t("Left")).tag(false)
                         Text(Loc.t("Right")).tag(true)
                     }
                     .pickerStyle(.segmented)
-                    .labelsHidden()
                     ForEach(controls, id: \.rawValue) { setting in settingRow(setting, settings: settings, projectId: s.checkDevice?.projectId) }
                 }
             }
@@ -164,7 +188,16 @@ struct EarbudsSections: View {
 
     private func batteryLine(_ s: RaceDeviceState) -> String? {
         guard let b = s.battery else { return nil }
-        return Loc.t("Left %@ · Right %@ · Case %@", pct(b.left?.percent), pct(b.right?.percent), pct(b.caseLevel?.percent))
+        // Three numbers under the name of the device said nothing: no word for what they measure,
+        // and the second line started with a dot because a line may break before it. Now one
+        // sentence names the readings, the dot is gone, and a line may only break after a comma.
+        var parts: [String] = []
+        if let l = b.left?.percent { parts.append("\(Loc.t("left")) \(pct(l))") }
+        if let r = b.right?.percent { parts.append("\(Loc.t("right")) \(pct(r))") }
+        if let c = b.caseLevel?.percent { parts.append("\(Loc.t("case")) \(pct(c))") }
+        guard !parts.isEmpty else { return nil }
+        let line = parts.map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: ", ")
+        return Loc.t("Battery: %@", line)
     }
 
     /// Two-state settings: (value when on, value when off).
@@ -215,7 +248,10 @@ struct EarbudsSections: View {
             options = RaceModelCatalog.sceneLabels(projectId: p).enumerated().map { (UInt16($0.offset + 1), $0.element) }
         }
         if setting == .eqPreset {
-            options = (0..<YFYEqPreset(byte: raw).count).map { (UInt16($0), String($0 + 1)) }
+            // "1" alone said nothing: the presets have no name from the device, so the row says
+            // which one it is out of how many.
+            let count = YFYEqPreset(byte: raw).count
+            options = (0..<count).map { (UInt16($0), Loc.t("Preset %@ of %@", String($0 + 1), String(count))) }
         }
         if !options.contains(where: { $0.0 == value }) { options.append((value, Loc.t("Value %@", String(value)))) }
         return setting == .eqPreset ? options : options.map { ($0.0, Loc.t($0.1)) }
@@ -233,7 +269,7 @@ struct EarbudsSections: View {
                                Binding(get: { ancMode(s.anc) }, set: { m in controller.nothingAction { try await $0.setANC(m) } }))
                     }
                     if let eq = s.eqIndex {
-                        picker(Loc.t("EQ"), eqOptions(model, eq),
+                        picker(Loc.t("Earbuds equalizer"), eqOptions(model, eq),
                                Binding(get: { eq }, set: { i in controller.nothingAction { try await $0.setEQ(i) } }))
                     }
                     if let ll = s.lowLatency {
@@ -279,5 +315,11 @@ struct EarbudsSections: View {
     /// Percentage with the local convention (a no-break space before "%" in French).
     private func pct(_ v: Int?) -> String {
         v.map { Loc.language == "fr" ? "\($0)\u{00A0}%" : "\($0)%" } ?? "–"
+    }
+
+    /// Battery readings on one line: a line may break between two readings, before the dot, but
+    /// never inside one, and it never ends on the dot alone.
+    private func legend(_ parts: [String]) -> String {
+        parts.map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: Loc.separator)
     }
 }

@@ -114,3 +114,45 @@ final class NothingGuardTests: XCTestCase {
         XCTAssertEqual(fake.writes.count, 2)
     }
 }
+
+final class NothingEqualizerTests: XCTestCase {
+    /// Nothing Ear: four presets, 0 to 3.
+    private let ear = NothingCatalog.model(base: "B171")!
+    /// CMF Buds Pro 2: listening modes, 1 to 5.
+    private let cmf = NothingCatalog.model(base: "B172")!
+
+    func testAKnownPresetIsNamed() {
+        XCTAssertEqual(ear.equalizer(0), .preset(0, "Balanced"))
+        XCTAssertEqual(ear.equalizer(3), .preset(3, "More bass"))
+        XCTAssertEqual(cmf.equalizer(5), .preset(5, "Classical"))
+    }
+
+    func testASettingAuriculaDidNotMakeComesFromThePhoneApp() {
+        // A Nothing Ear knows four presets: nothing else can be set from Auricula.
+        XCTAssertEqual(ear.equalizer(7), .setOutsideAuricula(7))
+        XCTAssertTrue(EqualizerStacking.warns(ear.equalizer(7)))
+        XCTAssertTrue(EqualizerStacking.warns(.setOutsideAuricula(0)))
+    }
+
+    func testNoWarningForAKnownPresetNorBeforeReading() {
+        XCTAssertFalse(EqualizerStacking.warns(ear.equalizer(1)))
+        XCTAssertEqual(ear.equalizer(nil), .unread)
+        XCTAssertFalse(EqualizerStacking.warns(.unread))
+    }
+
+    /// Neutral: Nothing's "Balanced" preset. Non-neutral: every other named preset on both
+    /// families, and a setting left by the phone app. Unread: no value from the device yet.
+    func testEffectIsNeutralNonNeutralOrUnread() {
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(0)), .neutral)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(1)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(2)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(3)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(cmf.equalizer(1)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(cmf.equalizer(5)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(7)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(.setOutsideAuricula(0)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(.unread), .unread)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(nil)), .unread)
+        XCTAssertEqual(EqualizerStacking.effect(cmf.equalizer(nil)), .unread)
+    }
+}

@@ -76,7 +76,7 @@ final class HeadphoneController: ObservableObject {
                 status = model.map { Loc.t("Read OK (%@).", $0.name) } ?? Loc.t("Model not recognised: read-only.")
             } catch {
                 rfcomm = nil
-                status = Loc.t("Read failed: %@", Loc.describe(error))
+                status = Loc.t("Read failed. %@", Loc.describe(error))
             }
         }
     }
@@ -110,7 +110,7 @@ final class HeadphoneController: ObservableObject {
                 status = dev.isReadOnly ? Loc.t(dev.state.readOnlyReason ?? "Read-only.") : Loc.t("Connected.")
             } catch {
                 race = raceDevice?.state
-                status = Loc.t("Read failed: %@", Loc.describe(error))
+                status = Loc.t("Read failed. %@", Loc.describe(error))
             }
         }
     }
@@ -123,7 +123,7 @@ final class HeadphoneController: ObservableObject {
             do {
                 try await dev.write(setting, value: value)
                 status = Loc.t("%@ changed and confirmed.", Loc.t(setting.label))
-            } catch { status = Loc.t("Not changed: %@", Loc.describe(error)) }
+            } catch { status = Loc.t("Not changed. %@", Loc.describe(error)) }
             race = dev.state
         }
     }
@@ -136,7 +136,7 @@ final class HeadphoneController: ObservableObject {
         return Task {
             defer { busy = false }
             do { try await dev.rename(to: name); status = Loc.t("Name changed on both earbuds.") } catch {
-                renameError = Loc.t("Name not changed: %@", Loc.describe(error))
+                renameError = Loc.t("Name not changed. %@", Loc.describe(error))
             }
             race = dev.state
         }
@@ -169,7 +169,7 @@ final class HeadphoneController: ObservableObject {
                 kind = .nothing
                 status = model.map { Loc.t("Read OK (%@).", $0.name) } ?? Loc.t("Model not recognised: read-only.")
             } catch {
-                status = Loc.t("Read failed: %@", Loc.describe(error))
+                status = Loc.t("Read failed. %@", Loc.describe(error))
             }
         }
     }
@@ -179,7 +179,7 @@ final class HeadphoneController: ObservableObject {
         busy = true
         Task {
             defer { busy = false }
-            do { try await action(dev); status = Loc.t("Changed and confirmed.") } catch { status = Loc.t("Not changed: %@", Loc.describe(error)) }
+            do { try await action(dev); status = Loc.t("Changed and confirmed.") } catch { status = Loc.t("Not changed. %@", Loc.describe(error)) }
             nothing = dev.state
         }
     }

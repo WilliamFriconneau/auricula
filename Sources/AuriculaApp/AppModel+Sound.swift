@@ -98,7 +98,7 @@ extension AppModel {
             route = DisplayVolumePolicy.route(ddcResponds: false)
             panelVolume = nil
             panelMuted = false
-            volumeNote = Loc.t("This screen does not accept volume control. Use the screen's buttons.")
+            volumeNote = Loc.t("This screen does not accept volume control. Use the screen’s buttons.")
         }
         updateKeyboard()
     }
@@ -108,6 +108,7 @@ extension AppModel {
         displayCache.removeAll()
         ddcByOutput.removeAll()
         pendingDDCWrites.removeAll()
+        keyStepsWaiting = nil
         refreshVolumeState()
     }
 
@@ -194,6 +195,7 @@ extension AppModel {
     /// The panel just opened: read the screen's own volume again, the only moment the DDC bus
     /// is read outside a device change.
     func panelOpened() {
+        syncKeyboardPermission()
         guard isDisplayOutput, let device = output else { return }
         // A screen given up earlier may answer again.
         if route == .notAdjustable { refreshVolumeState(); return }
@@ -266,13 +268,46 @@ extension AppModel {
     /// Switched by the user: the macOS permission is asked for now, never at launch.
     func toggleKeyboard(_ on: Bool) {
         guard live else { return }
-        guard on else { store.global.keyboardControlForDisplays = false; return }
-        if !KeyboardVolumeController.accessibilityTrusted(prompt: true) {
-            keyboardDenied = true
+        guard on else {
+            // Switched off by the user: a later permission must not switch it back on.
+            publishKeyboardDenied(false)
+            store.global.keyboardOptedOut = true
+            store.global.keyboardControlForDisplays = false
             return
         }
-        keyboardDenied = false
+        store.global.keyboardOptedOut = false
+        if !KeyboardVolumeController.accessibilityTrusted(prompt: true) {
+            publishKeyboardDenied(true)
+            return
+        }
+        publishKeyboardDenied(false)
         store.global.keyboardControlForDisplays = true
+    }
+
+    /// The permission can be given or withdrawn in System Settings while the app runs. The pane
+    /// reads it again every second, so only a real change goes out to the views.
+    func syncKeyboardPermission() {
+        guard live else { return }
+        let trusted = KeyboardVolumeController.accessibilityTrusted(prompt: false)
+        let next = KeyboardPermissionPolicy.resolve(trusted: trusted, refused: keyboardDenied,
+                                                    optionOn: store.global.keyboardControlForDisplays,
+                                                    optedOut: store.global.keyboardOptedOut)
+        if !trusted {
+            keyboard.stop()
+            publishKeyboardActive(false)
+        }
+        publishKeyboardDenied(next.refused)
+        if store.global.keyboardControlForDisplays != next.optionOn {
+            store.global.keyboardControlForDisplays = next.optionOn
+        }
+        updateKeyboard()
+    }
+
+    /// Gives the volume keys back to macOS. The stored choice stays, so they come back at the
+    /// next launch.
+    func releaseKeys() {
+        keyboard.stop()
+        publishKeyboardActive(false)
     }
 
     func updateKeyboard() {
@@ -280,12 +315,31 @@ extension AppModel {
         keyboard.update(enabled: want, mute: ddcMuteSupported)
         guard live else { return }
         if want && !keyboard.isOn {
-            if keyboard.start() { keyboardActive = true } else { keyboardDenied = true; keyboardActive = false }
+            if keyboard.start() {
+                publishKeyboardActive(true)
+            } else {
+                publishKeyboardDenied(true)
+                publishKeyboardActive(false)
+            }
         } else if !want && keyboard.isOn {
             keyboard.stop()
-            keyboardActive = false
+            publishKeyboardActive(false)
         } else {
-            keyboardActive = want && keyboard.isOn
+            publishKeyboardActive(want && keyboard.isOn)
+        }
+    }
+
+    /// Only a changed keyboard state is published: a once-a-second reading that gives the same
+    /// answer must not redraw the window.
+    private func publishKeyboardDenied(_ value: Bool) {
+        if let changed = PermissionPublication.changed(from: keyboardDenied, to: value) {
+            keyboardDenied = changed
+        }
+    }
+
+    private func publishKeyboardActive(_ value: Bool) {
+        if let changed = PermissionPublication.changed(from: keyboardActive, to: value) {
+            keyboardActive = changed
         }
     }
 
@@ -293,10 +347,52 @@ extension AppModel {
     func applyMediaKey(_ action: MediaKeyAction, shift: Bool = false) {
         switch action {
         case .step(let delta):
-            // One sixteenth per press, like macOS. No read back: it would make the slider bounce.
-            if let v = panelVolume { setPanelVolume(min(1, max(0, v + (delta > 0 ? 1.0 : -1.0) / 16))) }
-            playVolumeFeedback(shift: shift)
+            // One sixteenth per press, like macOS.
+            let step = (delta > 0 ? 1.0 : -1.0) / 16
+            if isDisplayOutput, route == .ddc, let uid = output?.uid, let ddc = ddcByOutput[uid] {
+                stepScreenVolume(step, shift: shift, ddc: ddc, uid: uid)
+            } else {
+                moveVolume(by: step, shift: shift)
+            }
         case .toggleMute: toggleMute()
+        }
+    }
+
+    private func moveVolume(by step: Double, shift: Bool) {
+        if let v = panelVolume { setPanelVolume(min(1, max(0, v + step))) }
+        playVolumeFeedback(shift: shift)
+    }
+
+    /// The screen's own buttons may have moved its volume since the last read, so the first key
+    /// of a burst starts from what the screen says now. The next ones are not read back: it
+    /// would make the slider bounce.
+    private func stepScreenVolume(_ step: Double, shift: Bool, ddc: DDCVolumeControlling, uid: String) {
+        if keyStepsWaiting?.uid == uid {
+            keyStepsWaiting?.steps.append((step, shift))
+            return
+        }
+        if Date().timeIntervalSince(lastKeyStepAt) < 1 {
+            lastKeyStepAt = Date()
+            moveVolume(by: step, shift: shift)
+            return
+        }
+        keyStepsWaiting = (uid, [(step, shift)])
+        ddcWorkQueue.async { [weak self] in
+            let reply = ddc.readVolume()
+            DispatchQueue.main.async {
+                guard let self, let waiting = self.keyStepsWaiting, waiting.uid == uid else { return }
+                self.keyStepsWaiting = nil
+                guard self.output?.uid == uid, self.route == .ddc else { return }
+                guard case .value(let current, let max)? = reply, max > 0 else {
+                    self.screenStoppedAnswering(uid: uid)
+                    return
+                }
+                self.ddcMaximum = max
+                self.displayCache[uid]?.noteVolume(current)
+                self.panelVolume = DDC.normalizedVolume(current: current, maximum: max)
+                self.lastKeyStepAt = Date()
+                for press in waiting.steps { self.moveVolume(by: press.step, shift: press.shift) }
+            }
         }
     }
 
@@ -316,15 +412,25 @@ extension AppModel {
 
     // MARK: Bar icon
 
+    /// What the menu bar icon follows: the active output, its kind and the volume.
+    private var barIconInput: (name: String, transport: OutputTransport, isHeadphone: Bool) {
+        guard let device = output else { return ("", .unknown, false) }
+        return (device.name, OutputTransport(rawValue: device.transport),
+                store.output(device.key)?.isHeadphone ?? false)
+    }
+
     /// The menu bar icon follows the active output, the volume and the mute.
     var barSymbol: String {
-        guard let device = output else {
-            return BarIconPolicy.symbol(name: "", transport: .unknown, isHeadphone: false,
-                                        volume: panelVolume, muted: panelMuted)
-        }
-        return BarIconPolicy.symbol(name: device.name, transport: OutputTransport(rawValue: device.transport),
-                                    isHeadphone: store.output(device.key)?.isHeadphone ?? false,
-                                    volume: panelVolume, muted: panelMuted)
+        let input = barIconInput
+        return BarIconPolicy.symbol(name: input.name, transport: input.transport,
+                                    isHeadphone: input.isHeadphone, volume: panelVolume, muted: panelMuted)
+    }
+
+    /// What VoiceOver reads for the icon: the same state as its symbol, named.
+    var barSpeech: UserMessage {
+        let input = barIconInput
+        return BarIconPolicy.speech(name: input.name, transport: input.transport,
+                                    isHeadphone: input.isHeadphone, volume: panelVolume, muted: panelMuted)
     }
 
     // MARK: What a screen answered

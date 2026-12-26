@@ -75,11 +75,11 @@ enum LimiterMode: Equatable {
         case .volumeCap: return Loc.t("Volume cap active")
         case .failed(let why): return Loc.t("Signal limiter unavailable (%@). Volume cap active.", Loc.t(why))
         case .unprotected(let why?):
-            return Loc.t("No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output's volume. Lower the volume on the device itself.", Loc.t(why))
+            return Loc.t("No limit is applied: precise mode is unavailable (%@) and the Mac cannot set this output’s volume. Lower the volume on the device itself.", Loc.t(why))
         case .unprotected(nil):
             return LimiterController.signalLimiterAvailable
-                ? Loc.t("No limit is applied: the Mac cannot set this output's volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.")
-                : Loc.t("No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.")
+                ? Loc.t("No limit is applied: the Mac cannot set this output’s volume. Choose Precise in Settings → Limiter, or lower the volume on the device itself.")
+                : Loc.t("No limit is applied: the Mac cannot set this output’s volume. Lower the volume on the device itself.")
         }
     }
 }
@@ -98,6 +98,11 @@ final class LimiterController {
     private let readQueue = DispatchQueue(label: "auricula.limiter.read", qos: .utility)
     private var device: AudioDevice?
     private var plan: LimiterPlan?
+    private var equalizer: EqualizerCurve?
+    /// The plan asks for the signal itself to be limited, not only the volume position.
+    private var limitsSignal = false
+    /// A curve is asked for and could not be applied.
+    private(set) var equalizerFailed = false
     private var silentTicks = 0
     private var capHolds = true
     var onChange: ((LimiterMode) -> Void)?
@@ -107,40 +112,76 @@ final class LimiterController {
         return false
     }
 
-    /// `plan` is nil unless the user asked for a limit on this output (headphone limiter or speaker maximum).
-    func update(device: AudioDevice?, plan: LimiterPlan?) {
+    /// `plan` is nil unless the user asked for a limit on this output (headphone limiter or speaker
+    /// maximum), `equalizer` is nil unless a curve must be applied to it. The process tap runs for
+    /// either one; with neither, the sound is left alone.
+    func update(device: AudioDevice?, plan: LimiterPlan?, equalizer: EqualizerCurve? = nil) {
         let deviceChanged = device?.uid != self.device?.uid
+        let limitedBefore = limitsSignal
         self.device = device
         self.plan = plan
-        guard let device, device.hasOutput, let plan else { stopAll(); report(); return }
-        let settings = plan
+        self.equalizer = equalizer
+        equalizerFailed = false
+        guard let device, device.hasOutput, plan != nil || equalizer != nil else { stopAll(); report(); return }
 
-        let wantSignal = !settings.useVolumeCap && LimiterController.signalLimiterAvailable
-        if wantSignal {
+        let available = LimiterController.signalLimiterAvailable
+        let wantCap = plan.map { $0.useVolumeCap || !available } ?? false
+        limitsSignal = plan != nil && !wantCap
+
+        if wantCap {
+            mode = .volumeCap
+            startVolumeCap(device)
+        } else {
             stopVolumeCap()
+            if plan == nil { mode = .off }
+        }
+
+        if available, limitsSignal || equalizer != nil {
             if #available(macOS 14.2, *) {
                 let t = (tap as? TapLimiter) ?? TapLimiter()
                 tap = t
+                let restart = deviceChanged || !t.isRunning || t.outputUID != device.uid
                 // The volume is not read yet: assume it is at its maximum, so nothing is
-                // louder than the limit before the first measurement (start, output change).
-                if deviceChanged || !t.isRunning || t.outputUID != device.uid {
-                    t.shared.ceilingDBFS = LimiterController.ceilingDBFS(for: settings, volumeDB: nil)
+                // louder than the limit before the first measurement (start, output change,
+                // limit switched on while the equalizer was already running).
+                if let plan, limitsSignal {
+                    if restart || !limitedBefore {
+                        t.shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: nil)
+                    }
+                } else {
+                    t.shared.ceilingDBFS = 0
                 }
-                if deviceChanged || !t.isRunning || t.outputUID != device.uid {
-                    do { try t.start(outputUID: device.uid); mode = .signalLimiter; silentTicks = 0 } catch {
-                        t.stop(); mode = .failed((error as? UserFacingError)?.message ?? UserMessage("%@", Loc.describe(error)))
-                        startVolumeCap(device)
+                t.setEqualizer(equalizer ?? EqualizerCurve())
+                if restart {
+                    do { try t.start(outputUID: device.uid); silentTicks = 0 } catch {
+                        t.stop()
+                        tapFailed(UserMessage("%@", Loc.describe(error)), why: (error as? UserFacingError)?.message, device: device)
                     }
                 }
+                if limitsSignal && t.isRunning { mode = .signalLimiter }
             }
         } else {
             stopTap()
-            mode = .volumeCap
-            startVolumeCap(device)
+            equalizerFailed = equalizer != nil
         }
         watchCeiling(device)
         startTimer()
         tick()
+    }
+
+    private func tapFailed(_ described: UserMessage, why: UserMessage?, device: AudioDevice) {
+        equalizerFailed = equalizer != nil
+        guard limitsSignal else { return }
+        mode = .failed(why ?? described)
+        startVolumeCap(device)
+    }
+
+    /// Estimated level sent to the headphone right now; nil unless the signal limiter runs.
+    func liveLevelDB() -> Double? {
+        guard #available(macOS 14.2, *), case .signalLimiter = mode, let t = tap as? TapLimiter, t.isRunning,
+              let plan else { return nil }
+        return LimiterDisplay.liveLevelDB(outputPeak: t.shared.outputPeak, volumeDB: Double(t.shared.volumeDB),
+                                          calibratedMaxDB: plan.calibratedMaxDB)
     }
 
     /// Ceiling for a device volume; nil (unknown) counts as full volume.
@@ -152,9 +193,15 @@ final class LimiterController {
     /// Reads the volume and sets the tap ceiling. Only ever runs on `readQueue`, so an older
     /// reading cannot overwrite a newer one.
     private func ceilingRefresh(_ id: AudioObjectID) -> (() -> Void)? {
-        guard #available(macOS 14.2, *), let t = tap as? TapLimiter, let plan else { return nil }
+        guard #available(macOS 14.2, *), let t = tap as? TapLimiter else { return nil }
         let shared = t.shared
-        return { shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: CA.volumeDB(id)) }
+        // With the equalizer alone there is no limit to follow.
+        guard let plan, limitsSignal else { return nil }
+        return {
+            let volume = CA.volumeDB(id)
+            shared.volumeDB = Float(volume ?? 0)
+            shared.ceilingDBFS = LimiterController.ceilingDBFS(for: plan, volumeDB: volume)
+        }
     }
 
     /// The ceiling follows the volume at once, not only at the next timer tick.
@@ -170,6 +217,8 @@ final class LimiterController {
     private func startVolumeCap(_ device: AudioDevice) {
         if case .failed = mode {} else { mode = .volumeCap }
         guard let plan else { return }
+        // Never the Mac's volume on a screen: said as not protected.
+        if plan.screen { stopVolumeCap(); capHolds = false; return }
         let id = device.id
         // Known at once: an output without a settable volume is never shown as capped.
         capHolds = CA.canSetVolume(id)
@@ -202,7 +251,7 @@ final class LimiterController {
 
     /// The volume is read on a background queue; the main thread only updates the display.
     private func tick() {
-        guard let device, plan != nil else { report(); return }
+        guard let device, plan != nil || equalizer != nil else { report(); return }
         report()
         let refresh = ceilingRefresh(device.id)
         // No notification may come if the volume was raised again before we looked.
@@ -220,15 +269,15 @@ final class LimiterController {
     }
 
     private func finishTick(device current: AudioDevice) {
-        guard let device, device.id == current.id, plan != nil else { return }
+        guard let device, device.id == current.id, plan != nil || equalizer != nil else { return }
         if #available(macOS 14.2, *), let t = tap as? TapLimiter, t.isRunning {
             // Safety: if other apps play but the tap only delivers digital silence, the capture
             // permission was probably refused. Fall back so the user is not left muted.
             if otherProcessIsPlaying() && t.shared.inputPeak == 0 { silentTicks += 1 } else { silentTicks = 0 }
             if silentTicks >= 16 {
                 t.stop()
-                mode = .failed("no sound received; is system audio recording allowed?")
-                startVolumeCap(device)
+                silentTicks = 0
+                tapFailed(UserMessage("no sound received; is system audio recording allowed?"), why: nil, device: device)
             }
         }
         report()

@@ -29,6 +29,56 @@ public struct NothingModel: Equatable, Sendable {
     }
 }
 
+/// Where the equalizer a Nothing device reports comes from.
+public enum NothingEqualizer: Equatable, Sendable {
+    /// One of the presets this model knows: Auricula can set it and name it.
+    case preset(UInt8, String)
+    /// A setting Auricula did not make, so the phone app keeps it: "Personal Sound", or a profile
+    /// of its own. Whether Personal Sound is on cannot be asked to the earbuds: this is the only
+    /// trace of it that Auricula can read.
+    case setOutsideAuricula(UInt8)
+    /// Not read yet.
+    case unread
+}
+
+extension NothingModel {
+    public func equalizer(_ index: UInt8?) -> NothingEqualizer {
+        guard let index else { return .unread }
+        guard let preset = eqPresets.first(where: { $0.0 == index }) else { return .setOutsideAuricula(index) }
+        return .preset(preset.0, preset.1)
+    }
+}
+
+public enum EqualizerStacking {
+    /// What the equalizer stored on the earbuds does to the sound they play.
+    public enum Effect: Equatable, Sendable {
+        /// The earphones' equalizer leaves the sound as it is: "Balanced" on Nothing models.
+        case neutral
+        /// The earbuds' equalizer shapes the sound: every other named preset, and a setting the
+        /// phone app left behind. Two equalizers then add up.
+        case modifiesSound
+        /// Not read yet, so nothing can be said.
+        case unread
+    }
+
+    /// Reads the effect from the presets the model knows: "Balanced" (index 0) is the neutral one;
+    /// the other Nothing presets, every CMF preset (indices 1 to 5) and a value outside the list
+    /// (set by the phone app) change the sound.
+    public static func effect(_ equalizer: NothingEqualizer) -> Effect {
+        switch equalizer {
+        case .unread: return .unread
+        case .preset(let index, _): return index == 0 ? .neutral : .modifiesSound
+        case .setOutsideAuricula: return .modifiesSound
+        }
+    }
+
+    /// True only when the earbuds hold an equalizer the phone app set, which the note names.
+    public static func warns(_ equalizer: NothingEqualizer) -> Bool {
+        if case .setOutsideAuricula = equalizer { return true }
+        return false
+    }
+}
+
 /// Model table keyed by the Fast Pair model id (3 bytes, upper-case hex).
 public enum NothingCatalog {
     static let cmfListening: Set<String> = ["B172", "B195", "B168", "B179", "B197", "B184", "B185", "B175", "B189"]

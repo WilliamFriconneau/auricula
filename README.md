@@ -167,6 +167,11 @@ The interface follows Apple's Human Interface Guidelines for macOS: a
 for the menu bar extra, a [Settings window](https://developer.apple.com/design/human-interface-guidelines/settings)
 with a toolbar of panes and grouped forms, and only system controls, fonts, colours and materials.
 
+One defect is accepted rather than worked around: the knob of a system slider measures 1,03:1
+against its own track (19 × 16 pt). It is the cursor of macOS 26, not a shape this app draws, and
+replacing it would cost the window its native behaviour, its keyboard and its coherence with the
+rest of the system. It follows Apple's improvement the day Apple makes one.
+
 ## Checking the interface without hardware
 
 - `Auricula --demo earbuds|speakers|newoutput` runs the app on fictional data: no audio,
@@ -174,4 +179,4 @@ with a toolbar of panes and grouped forms, and only system controls, fonts, colo
 - `scripts/capture-ui.sh <folder>` takes real screen captures of the menu, the Settings panes and
   the About panel, light and dark. It drives the screen and changes the system appearance: CI runs
   it on every pull request and keeps the images as the `captures` artifact.
-- `scripts/render-ui.sh <folder>` renders the Settings panes and the sound panel off screen, French and English, light and dark (64 PNG files). No session or permission needed; it shows neither the menu bar nor a real window. In these renders the footer notes are right-aligned and the long WHO sentence of the Limiter pane is cut: judge alignment and truncation on the screen captures.
+- `scripts/render-ui.sh <folder>` renders the Settings panes and the sound panel off screen, French and English, light and dark (92 PNG files). No session or permission needed; it shows neither the menu bar nor a real window. In these renders the footer notes are right-aligned and the long WHO sentence of the Limiter pane is cut: judge alignment and truncation on the screen captures.

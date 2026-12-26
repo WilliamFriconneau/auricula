@@ -112,7 +112,7 @@ enum HangHandler {
     @MainActor static func showStoppedMessage() {
         let alert = NSAlert()
         alert.messageText = Loc.t("Auricula stopped")
-        alert.informativeText = Loc.t("Auricula froze several times in ten minutes, so it was not started again. Open it again from Applications.")
+        alert.informativeText = Loc.t("Auricula has frozen several times in ten minutes, so it was not started again. Open it again from Applications.")
         NSApplication.shared.activate(ignoringOtherApps: true)
         alert.runModal()
     }

@@ -27,6 +27,21 @@ public enum BarIconPolicy {
         return Symbol.wave3
     }
 
+    /// What VoiceOver reads for the icon: the state the symbol shows, in the same order. Muted
+    /// when the slash is drawn; the name of the output when a device symbol is drawn; otherwise the
+    /// volume as a percentage, or "not readable" when the output gives no value. `%@%%` is filled
+    /// by the app's percent translation, so French keeps its space before the sign.
+    public static func speech(name: String, transport: OutputTransport, isHeadphone: Bool,
+                              volume: Double?, muted: Bool) -> UserMessage {
+        if muted || (volume.map { $0 < 0.005 } ?? false) { return UserMessage("Auricula, muted") }
+        if deviceSymbol(name: name, transport: transport, isHeadphone: isHeadphone) != nil {
+            return UserMessage("Auricula, output: %@", name)
+        }
+        guard let volume else { return UserMessage("Auricula, volume not readable") }
+        let clamped = volume.isFinite ? min(1, max(0, volume)) : 0
+        return UserMessage("Auricula, volume %@%%", String(Int(clamped * 100)))
+    }
+
     /// The symbol of an output that has its own (headphones, AirPods, Bluetooth speaker),
     /// used by the menu bar and by the list of outputs. Nil for speakers and screens.
     public static func deviceSymbol(name: String, transport: OutputTransport, isHeadphone: Bool) -> String? {

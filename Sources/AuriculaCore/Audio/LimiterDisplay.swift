@@ -34,6 +34,19 @@ public enum LimiterDisplay {
         return scalar * 100
     }
 
+    /// Estimated level now, from the peak actually sent to the output. Nil on silence.
+    public static func liveLevelDB(outputPeak: Float, volumeDB: Double, calibratedMaxDB: Double) -> Double? {
+        guard outputPeak > 0.00001 else { return nil }
+        return calibratedMaxDB + volumeDB + 20 * log10(Double(outputPeak))
+    }
+
+    /// The tile reached from `index` with an arrow key, in a grid of `columns`. Stays put at an edge.
+    public static func gridIndex(from index: Int, count: Int, columns: Int, dx: Int, dy: Int) -> Int {
+        if dx != 0 { return min(max(index + dx, 0), max(count - 1, 0)) }
+        let next = index + dy * columns
+        return next >= 0 && next < count ? next : index
+    }
+
     /// The risk category for a target dB.
     public static func riskCategory(targetDB: Double) -> RiskCategory {
         if targetDB <= RiskCategory.safeMaxDB { return .safe }

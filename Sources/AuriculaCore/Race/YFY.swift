@@ -158,7 +158,7 @@ public enum YFYSetting: UInt8, CaseIterable, Sendable {
         case .longPressLeft, .longPressRight: return "Press & hold"
         case .ancScene: return "Environment"
         case .ancMode: return "Noise Control"
-        case .eqPreset: return "EQ"
+        case .eqPreset: return "Earbuds equalizer"
         case .gameMode: return "Game Mode"
         case .tripleTapLeft, .tripleTapRight: return "3 taps"
         case .fiveTapLeft, .fiveTapRight: return "5 taps"

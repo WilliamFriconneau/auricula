@@ -7,8 +7,10 @@ import AuriculaCore
 struct EqualizerSettings: View {
     @ObservedObject var model: AppModel
     let output: KnownOutput
-    /// True when the earbuds' own equalizer is set: the two then shape the same sound.
-    let earbudsEqualizerActive: Bool
+    /// What the earbuds' own equalizer does to the sound: only `modifiesSound` adds to this one.
+    let earbudsEqualizerEffect: EqualizerStacking.Effect
+    /// True when that equalizer comes from the phone app, which the note names instead.
+    let earbudsEqualizerFromPhoneApp: Bool
 
     private static let labels = ["100 Hz", "300 Hz", "1 kHz", "3 kHz", "8 kHz"]
     private static var bands: [(frequency: Double, label: String)] {
@@ -34,10 +36,7 @@ struct EqualizerSettings: View {
                 Text(Loc.t("Equalizer"))
                 Text(Loc.t("A comfort setting, not a hearing correction."))
                     .font(.footnote).foregroundStyle(Color.primary)
-                if on && earbudsEqualizerActive {
-                    Text(Loc.t("Both equalizers add up."))
-                        .font(.footnote).foregroundStyle(Color.primary)
-                }
+                if on { earbudsEqualizerNotice }
             }
             .disabled(!LimiterController.signalLimiterAvailable)
             .accessibilityIdentifier("auricula.output.equalizer")
@@ -56,6 +55,22 @@ struct EqualizerSettings: View {
         } footer: {
             if let note {
                 Text(note).font(.footnote).foregroundStyle(Color.primary)
+            }
+        }
+    }
+
+    /// One phrase at most: the earbuds' equalizer shapes the sound only when its effect says so.
+    /// A setting from the phone app keeps its own sentence; any other active preset gets the short one.
+    @ViewBuilder private var earbudsEqualizerNotice: some View {
+        if earbudsEqualizerEffect == .modifiesSound {
+            if earbudsEqualizerFromPhoneApp {
+                Text(Loc.t("This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up."))
+                    .font(.footnote).foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("auricula.earbuds.equalizerWarning")
+            } else {
+                Text(Loc.t("Both equalizers add up."))
+                    .font(.footnote).foregroundStyle(Color.primary)
             }
         }
     }

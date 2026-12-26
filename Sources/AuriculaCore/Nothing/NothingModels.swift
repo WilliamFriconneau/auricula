@@ -50,9 +50,29 @@ extension NothingModel {
 }
 
 public enum EqualizerStacking {
-    /// Two equalizers add up, so the user has to know that one already shapes the sound on the
-    /// device. Only an equalizer the phone app left behind can be read, so that is what the
-    /// warning stands on.
+    /// What the equalizer stored on the earbuds does to the sound they play.
+    public enum Effect: Equatable, Sendable {
+        /// The earphones' equalizer leaves the sound as it is: "Balanced" on Nothing models.
+        case neutral
+        /// The earbuds' equalizer shapes the sound: every other named preset, and a setting the
+        /// phone app left behind. Two equalizers then add up.
+        case modifiesSound
+        /// Not read yet, so nothing can be said.
+        case unread
+    }
+
+    /// Reads the effect from the presets the model knows: "Balanced" (index 0) is the neutral one;
+    /// the other Nothing presets, every CMF preset (indices 1 to 5) and a value outside the list
+    /// (set by the phone app) change the sound.
+    public static func effect(_ equalizer: NothingEqualizer) -> Effect {
+        switch equalizer {
+        case .unread: return .unread
+        case .preset(let index, _): return index == 0 ? .neutral : .modifiesSound
+        case .setOutsideAuricula: return .modifiesSound
+        }
+    }
+
+    /// True only when the earbuds hold an equalizer the phone app set, which the note names.
     public static func warns(_ equalizer: NothingEqualizer) -> Bool {
         if case .setOutsideAuricula = equalizer { return true }
         return false

@@ -182,12 +182,14 @@ private struct OutputInspector: View {
         return controller.deviceName == output.name || (output.key == model.outputKey && output.isHeadphone)
     }
 
-    /// The equalizer stored on the earbuds themselves. It shapes the same sound as Auricula's
-    /// equalizer, so when both are on their settings add up.
-    private var earbudsEqualizerActive: Bool {
-        guard showsEarbuds else { return false }
-        if controller.race?.settings?[YFYSetting.eqPreset.rawValue] != nil { return true }
-        return controller.nothing?.eqIndex != nil
+    /// What the earbuds' own equalizer does to the sound, and whether it comes from the phone app.
+    /// A RACE/YFY device reports only a preset index and a count, with no name and no documented
+    /// neutral value, so nothing is said for it.
+    private var earbudsEqualizer: (effect: EqualizerStacking.Effect, fromPhoneApp: Bool) {
+        guard showsEarbuds, let nothing = controller.nothing, let model = nothing.model,
+              let eq = nothing.eqIndex else { return (.unread, false) }
+        let equalizer = model.equalizer(eq)
+        return (EqualizerStacking.effect(equalizer), EqualizerStacking.warns(equalizer))
     }
 
     var body: some View {
@@ -208,7 +210,8 @@ private struct OutputInspector: View {
     }
 
     private var form: some View {
-        Form {
+        let earbuds = earbudsEqualizer
+        return Form {
             Section {
                 LabeledContent(Loc.t("Type")) { Text(output.typeName).foregroundStyle(Color.primary) }
                 if let other = model.sameHeadphone(as: output.key) {
@@ -238,7 +241,9 @@ private struct OutputInspector: View {
             } else if output.canTakeSpeakerLimit {
                 speakerLimit
             }
-            EqualizerSettings(model: model, output: output, earbudsEqualizerActive: earbudsEqualizerActive)
+            EqualizerSettings(model: model, output: output,
+                              earbudsEqualizerEffect: earbuds.effect,
+                              earbudsEqualizerFromPhoneApp: earbuds.fromPhoneApp)
             if showsEarbuds { EarbudsSections(controller: controller) }
             // Not for the current output, nor for the ones that are always there.
             if model.canForget(output.key) {

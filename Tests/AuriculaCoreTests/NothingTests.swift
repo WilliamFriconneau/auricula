@@ -139,4 +139,20 @@ final class NothingEqualizerTests: XCTestCase {
         XCTAssertEqual(ear.equalizer(nil), .unread)
         XCTAssertFalse(EqualizerStacking.warns(.unread))
     }
+
+    /// Neutral: Nothing's "Balanced" preset. Non-neutral: every other named preset on both
+    /// families, and a setting left by the phone app. Unread: no value from the device yet.
+    func testEffectIsNeutralNonNeutralOrUnread() {
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(0)), .neutral)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(1)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(2)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(3)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(cmf.equalizer(1)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(cmf.equalizer(5)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(7)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(.setOutsideAuricula(0)), .modifiesSound)
+        XCTAssertEqual(EqualizerStacking.effect(.unread), .unread)
+        XCTAssertEqual(EqualizerStacking.effect(ear.equalizer(nil)), .unread)
+        XCTAssertEqual(EqualizerStacking.effect(cmf.equalizer(nil)), .unread)
+    }
 }

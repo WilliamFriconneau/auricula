@@ -46,10 +46,10 @@ struct EqualizerSettings: View {
                 Text(Loc.t("Equalizer"))
                 Text(Loc.t("A comfort setting, not a hearing correction."))
                     .font(.footnote).foregroundStyle(Color.primary)
-                if on { earbudsEqualizerNotice }
             }
             .disabled(!LimiterController.signalLimiterAvailable)
             .accessibilityIdentifier("auricula.output.equalizer")
+            if on { earbudsEqualizerNotice }
             if output.isHeadphone && output.canBeHeadphone && LimiterController.signalLimiterAvailable {
                 suggestionRow
             }
@@ -77,10 +77,13 @@ struct EqualizerSettings: View {
                 Text(Loc.t("This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up."))
                     .font(.footnote).foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("auricula.earbuds.equalizerWarning")
             } else {
                 Text(Loc.t("Both equalizers add up."))
                     .font(.footnote).foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

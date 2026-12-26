@@ -40,6 +40,27 @@ final class BarIconPolicyTests: XCTestCase {
         XCTAssertEqual(icon("Screen", .display, volume: 0.9), "speaker.wave.3.fill")
     }
 
+    /// An output marked as a headphone shows a headphone in its tile, AirReps included, even
+    /// when its name or its Bluetooth transport alone would draw a speaker.
+    func testTileShowsAHeadphoneForAnOutputMarkedAsHeadphone() {
+        XCTAssertEqual(BarIconPolicy.tileSymbol(name: "AirReps (0xAF project)", transport: .bluetooth,
+                                                 isHeadphone: true, canBeHeadphone: true), "headphones")
+        XCTAssertEqual(BarIconPolicy.tileSymbol(name: "USB headset", transport: .usb,
+                                                 isHeadphone: true, canBeHeadphone: true), "headphones")
+        XCTAssertEqual(BarIconPolicy.tileSymbol(name: "AirPods Pro", transport: .bluetooth,
+                                                 isHeadphone: true, canBeHeadphone: true), "airpodspro")
+    }
+
+    /// A real speaker keeps its speaker: marking a headphone never turns a speaker into one.
+    func testTileKeepsTheSpeakerOfARealSpeaker() {
+        XCTAssertEqual(BarIconPolicy.tileSymbol(name: "Living Room", transport: .bluetooth,
+                                                 isHeadphone: false, canBeHeadphone: true), "hifispeaker.2.fill")
+        XCTAssertEqual(BarIconPolicy.tileSymbol(name: "USB DAC", transport: .usb,
+                                                 isHeadphone: false, canBeHeadphone: true), "cable.connector")
+        XCTAssertEqual(BarIconPolicy.tileSymbol(name: "Screen", transport: .display,
+                                                 isHeadphone: false, canBeHeadphone: false), "display")
+    }
+
     func testSilent() {
         XCTAssertEqual(icon("Screen", .display, muted: true), "speaker.slash.fill")
         XCTAssertEqual(icon("AirPods", .bluetooth, volume: 0), "speaker.slash.fill")

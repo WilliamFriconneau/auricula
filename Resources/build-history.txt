@@ -1,0 +1,20 @@
+# Numéros de build d'Auricula
+#
+# Un numéro par version publiée, dans l'ordre, jamais réutilisé. C'est le seul endroit du
+# dépôt où le numéro de build fait référence : Resources/Info.plist doit recopier la
+# dernière ligne, et scripts/build-app.sh refuse de construire si ce n'est pas le cas, ou si
+# le numéro apparaît déjà ailleurs. Tests/AuriculaAppTests/BuildNumberTests.swift vérifie
+# les mêmes règles sans lancer de compilation.
+#
+# Format : version, numéro de build, puis « ancien » ou « courant ».
+# « ancien »  : sorti avant la règle du 26/12/2026, qui n'imposait rien.
+# « courant » : depuis la règle. Un numéro « courant » ne peut pas répéter un numéro déjà
+#               utilisé, ni celui d'une autre version, et il doit être plus grand que le
+#               précédent.
+#
+# Ce fichier ne vaut que pour la suite : la 0.2.9 déjà publiée reste la build 12, telle quelle,
+# et rien ici ne la change.
+0.2.8 12 ancien
+0.2.9 12 ancien
+0.2.9 14 ancien
+0.2.10 15 courant

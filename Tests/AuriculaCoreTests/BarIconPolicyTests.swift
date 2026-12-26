@@ -45,4 +45,56 @@ final class BarIconPolicyTests: XCTestCase {
         XCTAssertEqual(icon("AirPods", .bluetooth, volume: 0), "speaker.slash.fill")
         XCTAssertEqual(icon("External Headphones", .builtIn, muted: true), "speaker.slash.fill")
     }
+
+    private func speech(_ name: String, _ transport: OutputTransport, headphone: Bool = false,
+                        volume: Double? = 0.5, muted: Bool = false) -> String {
+        BarIconPolicy.speech(name: name, transport: transport, isHeadphone: headphone,
+                             volume: volume, muted: muted).description
+    }
+
+    /// VoiceOver hears the same state the symbol draws: muted, the output by name, or the volume.
+    func testSpeechNamesMutedFirst() {
+        XCTAssertEqual(speech("AirPods Pro", .bluetooth, headphone: true, muted: true), "Auricula, muted")
+        XCTAssertEqual(speech("External Headphones", .builtIn, volume: 0), "Auricula, muted")
+        XCTAssertEqual(speech("", .unknown, volume: nil), "Auricula, volume not readable")
+    }
+
+    func testSpeechNamesTheOutputOfADeviceSymbol() {
+        XCTAssertEqual(speech("AirPods Pro", .bluetooth, headphone: true),
+                       "Auricula, output: AirPods Pro")
+        XCTAssertEqual(speech("External Headphones", .builtIn), "Auricula, output: External Headphones")
+        XCTAssertEqual(speech("Living Room", .bluetooth), "Auricula, output: Living Room")
+    }
+
+    func testSpeechGivesTheVolumeOrSaysItIsUnreadable() {
+        XCTAssertEqual(speech("MacBook Pro Speakers", .builtIn, volume: 0.2), "Auricula, volume 20%")
+        XCTAssertEqual(speech("MacBook Pro Speakers", .builtIn, volume: 0.55), "Auricula, volume 55%")
+        XCTAssertEqual(speech("MacBook Pro Speakers", .builtIn, volume: 0.9), "Auricula, volume 90%")
+        XCTAssertEqual(speech("MacBook Pro Speakers", .builtIn, volume: 1), "Auricula, volume 100%")
+        // A screen that gives no volume is not a silent screen.
+        XCTAssertEqual(speech("Screen", .display, volume: nil), "Auricula, volume not readable")
+    }
+
+    /// The spoken state is chosen from the same inputs as the symbol, so the two never disagree.
+    func testSpeechAndSymbolTellTheSameState() {
+        let volumes: [Double?] = [nil, 0, 0.004, 0.005, 0.2, 0.33, 0.55, 0.66, 0.9, 1]
+        let outputs: [(String, OutputTransport, Bool)] = [
+            ("AirPods Pro", .bluetooth, true), ("External Headphones", .builtIn, true),
+            ("Living Room", .bluetooth, false), ("MacBook Pro Speakers", .builtIn, false),
+            ("Screen", .display, false), ("", .unknown, false),
+        ]
+        for (name, transport, headphone) in outputs {
+            for volume in volumes {
+                for muted in [false, true] {
+                    let symbol = icon(name, transport, headphone: headphone, volume: volume, muted: muted)
+                    let said = speech(name, transport, headphone: headphone, volume: volume, muted: muted)
+                    if symbol == "speaker.slash.fill" {
+                        XCTAssertEqual(said, "Auricula, muted", "\(name) \(String(describing: volume)) muted=\(muted)")
+                    } else if said == "Auricula, muted" {
+                        XCTFail("\(name) \(String(describing: volume)) muted=\(muted): speech says muted, symbol is \(symbol)")
+                    }
+                }
+            }
+        }
+    }
 }

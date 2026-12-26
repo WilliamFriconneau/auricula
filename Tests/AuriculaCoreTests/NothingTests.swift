@@ -114,3 +114,29 @@ final class NothingGuardTests: XCTestCase {
         XCTAssertEqual(fake.writes.count, 2)
     }
 }
+
+final class NothingEqualizerTests: XCTestCase {
+    /// Nothing Ear: four presets, 0 to 3.
+    private let ear = NothingCatalog.model(base: "B171")!
+    /// CMF Buds Pro 2: listening modes, 1 to 5.
+    private let cmf = NothingCatalog.model(base: "B172")!
+
+    func testAKnownPresetIsNamed() {
+        XCTAssertEqual(ear.equalizer(0), .preset(0, "Balanced"))
+        XCTAssertEqual(ear.equalizer(3), .preset(3, "More bass"))
+        XCTAssertEqual(cmf.equalizer(5), .preset(5, "Classical"))
+    }
+
+    func testASettingAuriculaDidNotMakeComesFromThePhoneApp() {
+        // A Nothing Ear knows four presets: nothing else can be set from Auricula.
+        XCTAssertEqual(ear.equalizer(7), .setOutsideAuricula(7))
+        XCTAssertTrue(EqualizerStacking.warns(ear.equalizer(7)))
+        XCTAssertTrue(EqualizerStacking.warns(.setOutsideAuricula(0)))
+    }
+
+    func testNoWarningForAKnownPresetNorBeforeReading() {
+        XCTAssertFalse(EqualizerStacking.warns(ear.equalizer(1)))
+        XCTAssertEqual(ear.equalizer(nil), .unread)
+        XCTAssertFalse(EqualizerStacking.warns(.unread))
+    }
+}

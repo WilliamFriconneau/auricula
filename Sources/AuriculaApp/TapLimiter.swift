@@ -12,6 +12,8 @@ import AuriculaCore
 /// Shared between the main thread and the real-time IO thread. 32-bit aligned values only.
 final class LimiterShared {
     var ceilingDBFS: Float = 0
+    /// Output volume last read, for the level display.
+    var volumeDB: Float = 0
     var inputPeak: Float = 0
     var outputPeak: Float = 0
     var minGain: Float = 1
@@ -38,6 +40,13 @@ final class TapLimiter {
     private let ioQueue = DispatchQueue(label: "auricula.limiter.io", qos: .userInteractive)
     let shared = LimiterShared()
     private(set) var outputUID: String?
+    /// The equalizer curve. The IO block runs on `ioQueue`, so it is read and changed there only.
+    private final class CurveBox { var curve = EqualizerCurve() }
+    private let box = CurveBox()
+
+    func setEqualizer(_ new: EqualizerCurve) {
+        ioQueue.async { [box] in box.curve = new }
+    }
 
     var isRunning: Bool { procID != nil }
 
@@ -89,22 +98,23 @@ final class TapLimiter {
         aggregateID = agg
 
         let rate = CA.get(agg, CA.address(kAudioDevicePropertyNominalSampleRate), Float64(48_000)) ?? 48_000
-        var limiter = PeakLimiter(sampleRate: rate, releaseSeconds: 0.15)
+        var limiter = EqualizedLimiter(sampleRate: rate, releaseSeconds: 0.15)
         let shared = self.shared
         var appliedCeiling: Float = 1
 
         var proc: AudioDeviceIOProcID?
-        st = AudioDeviceCreateIOProcIDWithBlock(&proc, agg, ioQueue) { _, inInput, _, outOutput, _ in
+        st = AudioDeviceCreateIOProcIDWithBlock(&proc, agg, ioQueue) { [box] _, inInput, _, outOutput, _ in
             let input = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inInput))
             let output = UnsafeMutableAudioBufferListPointer(outOutput)
             if shared.ceilingDBFS != appliedCeiling {
                 appliedCeiling = shared.ceilingDBFS
-                limiter.setCeiling(dbfs: Double(appliedCeiling))
+                limiter.limiter.setCeiling(dbfs: Double(appliedCeiling))
             }
+            if limiter.curve != box.curve { limiter.setCurve(box.curve) }
             TapLimiter.render(input: input, output: output, limiter: &limiter)
-            shared.inputPeak = limiter.lastInputPeak
-            shared.outputPeak = limiter.lastOutputPeak
-            shared.minGain = limiter.lastMinGain
+            shared.inputPeak = limiter.limiter.lastInputPeak
+            shared.outputPeak = limiter.limiter.lastOutputPeak
+            shared.minGain = limiter.limiter.lastMinGain
             shared.callbacks &+= 1
         }
         guard st == noErr, let proc else { stop(); throw TapLimiterError.status("AudioDeviceCreateIOProcID", st) }
@@ -118,7 +128,7 @@ final class TapLimiter {
     /// Copies the tap (the last input channels of the aggregate) through the limiter into
     /// every output channel. Real-time safe: no allocation.
     static func render(input: UnsafeMutableAudioBufferListPointer, output: UnsafeMutableAudioBufferListPointer,
-                       limiter: inout PeakLimiter) {
+                       limiter: inout EqualizedLimiter) {
         // Tap stream: last input buffer (stereo interleaved) or last two mono buffers.
         var srcA: UnsafeMutablePointer<Float>?, srcB: UnsafeMutablePointer<Float>?
         var srcStride = 1, srcFrames = 0, srcChannels = 0
@@ -136,6 +146,9 @@ final class TapLimiter {
                 } else { srcA = srcB }
             }
         }
+        // The filters keep a memory of what they played: they must run once per block, so with an
+        // equalizer the other output streams get a copy of the first one, or silence.
+        var first: AudioBuffer?
         for buffer in output {
             guard let data = buffer.mData else { continue }
             let ch = max(1, Int(buffer.mNumberChannels))
@@ -144,6 +157,16 @@ final class TapLimiter {
             guard let a = srcA, let b = srcB, srcChannels > 0 else {
                 memset(data, 0, Int(buffer.mDataByteSize)); continue
             }
+            if !limiter.curve.isFlat, let done = first {
+                if done.mNumberChannels == buffer.mNumberChannels && done.mDataByteSize == buffer.mDataByteSize,
+                   let source = done.mData {
+                    memcpy(data, source, Int(buffer.mDataByteSize))
+                } else {
+                    memset(data, 0, Int(buffer.mDataByteSize))
+                }
+                continue
+            }
+            first = buffer
             let n = min(frames, srcFrames)
             limiter.process(frames: n, channels: 2,
                             input: { f, c in c == 0 ? a[f * srcStride] : b[f * srcStride] },

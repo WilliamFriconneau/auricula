@@ -50,6 +50,17 @@ final class CalibrationPerOutputTests: XCTestCase {
         XCTAssertNil(again.output(b)?.calibratedMaxDB)
     }
 
+    /// The former global value is no longer a common setting: a headphone nobody adjusted stays
+    /// at the 100 dB estimate, whatever that old value says.
+    func testTheOldGlobalValueNoLongerReachesANewHeadphone() {
+        var s = store(global: 108)
+        let c = DeviceKey(rawValue: "bt:c")
+        s.noteSeen(key: c, name: c.rawValue, kind: .bluetooth)
+        s.setHeadphone(c, true)
+        XCTAssertNil(s.output(c)?.calibratedMaxDB)
+        XCTAssertEqual(s.plan(for: c)?.calibratedMaxDB, AudioSettings.defaultCalibration)
+    }
+
     func testGoingBackNeverRaisesALimit() throws {
         var s = store(global: 100)
         s.setCalibration(a, 90)

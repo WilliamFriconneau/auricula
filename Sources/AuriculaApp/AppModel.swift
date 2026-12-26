@@ -6,18 +6,29 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.7"
+    public static let version = "0.2.10"
 }
 
 @MainActor
 public final class AppModel: ObservableObject {
     @Published var store: SettingsStore {
-        didSet { if live { persist(); applySettings() } }
+        didSet {
+            guard live else { return }
+            // What another Mac wrote keeps its own dates.
+            if applyingSync { persist(); applySettings(); return }
+            var dated = store
+            dated.stamp(since: oldValue)
+            if dated != store { store = dated }
+            persist()
+            applySettings()
+            syncSoon()
+        }
     }
     @Published var output: AudioDevice?
     @Published var input: AudioDevice?
     @Published var micMessage: String?
     @Published var limiterMode: LimiterMode = .off
+    @Published var equalizerFailed = false
     /// A headset microphone is present: the "Block headset microphone" switch can matter.
     @Published var headsetMicPresent = false
     // MARK: Sound panel state
@@ -40,9 +51,25 @@ public final class AppModel: ObservableObject {
     @Published var keyboardDenied = false
     /// The keyboard volume keys now control the active display.
     @Published var keyboardActive = false
+    /// A quick level test asked for from the panel: the Settings window shows its sheet.
+    @Published var thresholdRequest: ThresholdTestRequest?
+    // MARK: iCloud Drive (behaviour in AppModel+Sync.swift)
+    @Published var syncStatus: SyncStatus = .waiting
+    @Published var syncPending: [LooserChange] = []
+    @Published var differentHeadphones: Set<DeviceKey> = []
+    var applyingSync = false
+    var syncTimer: Timer?
+    var pendingSync: DispatchWorkItem?
+    let syncQueue = DispatchQueue(label: "auricula.sync", qos: .utility)
     let headphones = HeadphoneController()
     /// Hardware keys for display volume (started only with the user's permission).
     let keyboard = KeyboardVolumeController()
+
+    /// The level now, and nothing else: `nil` when no sound plays, and the meter then keeps an
+    /// empty track. There is deliberately no way to hand it a made-up value, not even for a render:
+    /// a number on that line reads as a measurement of the room, so an invented one has no place
+    /// in a version that ships.
+    func liveLevelDB() -> Double? { limiter.liveLevelDB() }
     var feedback = VolumeFeedback()
     var pendingFeedback: DispatchWorkItem?
     /// DDC/CI controllers by output device UID (demo screens included).
@@ -55,14 +82,20 @@ public final class AppModel: ObservableObject {
     var displayCache: [String: DisplayProbe] = [:]
     var lastDDCWriteAt = Date.distantPast
     var pendingDDCWrites: [String: UInt16] = [:]
+    /// Volume keys pressed while the screen is being asked for its volume.
+    var keyStepsWaiting: (uid: String, steps: [(step: Double, shift: Bool)])?
+    var lastKeyStepAt = Date.distantPast
     var boundVolumeDeviceID: AudioObjectID?
 
     let live: Bool
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private static let storeKey = "settings.v2"
     private static let legacyStoreKey = "settings.v1"
     private let micGuard = MicGuard()
     private let limiter = LimiterController()
+    /// Reads the Accessibility permission while the app runs: a box ticked or unticked in
+    /// System Settings is noticed without a relaunch, and leaves a dated line in the log.
+    private let permissionWatch = PermissionWatch()
     private var listeners: [CA.Listener] = []
 
     /// `safeMode`: list devices, but never change the input, the volume or start a tap.
@@ -88,6 +121,11 @@ public final class AppModel: ObservableObject {
             CA.Listener(CA.system, CA.address(kAudioHardwarePropertyDevices), h),
         ].compactMap { $0 }
         guard self.live else { micMessage = Loc.t("Safe mode: nothing is changed."); return }
+        // The volume keys go back to macOS when the app stops.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.releaseKeys() }
+        }
         micGuard.settings = { [weak self] in self?.store ?? SettingsStore() }
         micGuard.onAction = { [weak self] msg in self?.micMessage = msg }
         micGuard.onConflict = { [weak self] in self?.micConflict = true }
@@ -102,10 +140,25 @@ public final class AppModel: ObservableObject {
         limiter.onChange = { [weak self] mode in
             // Publish only real changes: the 4 Hz refresh must not re-layout the menu for nothing.
             if self?.limiterMode != mode { self?.limiterMode = mode }
+            let failed = self?.limiter.equalizerFailed ?? false
+            if self?.equalizerFailed != failed { self?.equalizerFailed = failed }
         }
         applySettings()
         // Automatically detect connected earbuds (read-only).
         headphones.autoDetect()
+        syncKeyboardPermission()
+        permissionWatch.start { [weak self] _ in self?.syncKeyboardPermission() }
+        startSync()
+        // At first launch, and once after the update that brought the sync.
+        if !store.global.permissionsIntroShown || !syncChoice.answered {
+            let welcome = !store.global.permissionsIntroShown
+            // After launch: the window needs a running application.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.store.global.permissionsIntroShown = true
+                PermissionsWindow.show(model: self, permissions: welcome)
+            }
+        }
     }
 
     /// Fixed demonstration data, used to render the views. No system access.
@@ -119,7 +172,6 @@ public final class AppModel: ObservableObject {
         let buds = DeviceKey(rawValue: "demo:earbuds")
         st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now)
         st.setHeadphone(buds, true)
-        st.setTarget(buds, 80)
         let speakers = DeviceKey(rawValue: "demo:speakers")
         st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now.addingTimeInterval(-day))
         let wireless = DeviceKey(rawValue: "demo:bluetooth")
@@ -188,7 +240,6 @@ public final class AppModel: ObservableObject {
         let buds = DeviceKey(rawValue: "demo:earbuds")
         st.noteSeen(key: buds, name: Loc.t("AirReps (0xAF project)"), kind: .bluetooth, now: now.addingTimeInterval(-2 * day))
         st.setHeadphone(buds, true)
-        st.setTarget(buds, 80)
         let speakers = DeviceKey(rawValue: "demo:speakers")
         st.noteSeen(key: speakers, name: Loc.t("MacBook Pro Speakers"), kind: .builtIn, now: now.addingTimeInterval(-day))
         let wireless = DeviceKey(rawValue: "demo:bluetooth")
@@ -218,7 +269,7 @@ public final class AppModel: ObservableObject {
         var st = SettingsStore()
         st.global.appleSoundHintShown = true
         m.store = st
-        let screenName = Loc.t("Demo HDMI screen")
+        let screenName = Loc.t("HDMI screen")
         let speakers = AudioDevice(id: 1, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
                                     transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
                                     demoKey: DeviceKey(rawValue: "demo:speakers"))
@@ -239,7 +290,7 @@ public final class AppModel: ObservableObject {
         } else {
             m.route = .notAdjustable
             m.panelVolume = nil
-            m.volumeNote = Loc.t("This screen does not accept volume control. Use the screen's buttons.")
+            m.volumeNote = Loc.t("This screen does not accept volume control. Use the screen’s buttons.")
         }
         return m
     }
@@ -286,16 +337,73 @@ public final class AppModel: ObservableObject {
             return m
         case "renamefailed":
             let m = demoEarbuds()
-            m.headphones.renameError = Loc.t("Name not changed: %@", Loc.t("The device rejected the new name."))
+            m.headphones.renameError = Loc.t("Name not changed. %@", Loc.t("The device rejected the new name."))
+            return m
+        case "limiton":
+            // A switch drawn in its on state. No other scenario puts a limit on, and without one the
+            // pictures cannot show what "on" looks like next to "off".
+            let m = demoEarbuds()
+            m.store.setLimiter(DeviceKey(rawValue: "demo:earbuds"), true)
             return m
         case "speakers": return demoSpeakers()
+        case "equalizer":
+            let m = demoSpeakers()
+            if let key = m.outputKey {
+                m.store.setEqualizer(key, .comfort(gains: [4, 0, -2, 1, 3]))
+                m.store.setEqualizerOn(key, true)
+            }
+            return m
+        case "equalizer-suggestion":
+            let m = demoEarbuds()
+            if let key = m.outputKey {
+                _ = m.store.recordThresholds(key, [1000: -80, 250: -68, 500: -77, 2000: -83, 4000: -84, 8000: -62])
+            }
+            return m
         case "newoutput": return demoNewOutput()
         case "display-ddc": return demoDisplay(ddcResponds: true)
         case "display-plain": return demoDisplay(ddcResponds: false)
         case "micconflict": return demoMicConflict()
         case "firstlaunch": return demoFirstLaunch()
+        case "sync": return demoSync(available: true)
+        case "sync-noicloud": return demoSync(available: false)
+        case "samephones": return demoSameHeadphone()
+        case "nokeyboard":
+            let m = demoDisplay(ddcResponds: true)
+            m.store.global.keyboardControlForDisplays = false
+            m.keyboardDenied = true
+            return m
+        case "screen-headphone":
+            let m = demoDisplay(ddcResponds: true)
+            let screen = DeviceKey(rawValue: "demo:screen")
+            m.store.noteSeen(key: screen, name: Loc.t("HDMI screen"), kind: .display)
+            m.store.setScreenHeadphone(screen, true)
+            m.limiterMode = .signalLimiter
+            return m
+        case "welcome", "welcome-update":
+            let m = demoSpeakers()
+            // After launch: the window needs a running application.
+            DispatchQueue.main.async { PermissionsWindow.show(model: m, permissions: scenario == "welcome") }
+            return m
         default: return demoEarbuds()
         }
+    }
+
+    /// iCloud section with a change waiting for an answer.
+    public static func demoSync(available: Bool) -> AppModel {
+        let m = demo()
+        m.syncStatus = available ? .synced(Date(timeIntervalSince1970: 1_798_000_000)) : .noICloud
+        if available { m.syncPending = [.sharedLimit(90)] }
+        return m
+    }
+
+    /// A headphone another Mac knows under another identifier.
+    public static func demoSameHeadphone() -> AppModel {
+        let m = demoNewOutput()
+        let other = DeviceKey(rawValue: "demo:othermac")
+        m.store.noteSeen(key: other, name: Loc.t("Bluetooth speaker"), kind: .bluetooth,
+                         now: Date().addingTimeInterval(-86_400))
+        m.store.setHeadphone(other, true)
+        return m
     }
 
     /// Demo with a 0xAF earbuds detected (menus active).
@@ -361,7 +469,8 @@ public final class AppModel: ObservableObject {
     }
 
     private func applySettings() {
-        limiter.update(device: output, plan: store.plan(for: outputKey))
+        limiter.update(device: output, plan: store.plan(for: outputKey),
+                       equalizer: store.activeEqualizer(for: outputKey))
         micGuard.evaluate()
         updateKeyboard()
     }
@@ -371,7 +480,7 @@ public final class AppModel: ObservableObject {
         guard key == outputKey else { return nil }
         // A speaker maximum has no "precise" mode to suggest.
         if store.output(key)?.isSpeakerLimited == true, case .unprotected = limiterMode {
-            return Loc.t("No limit is applied: the Mac cannot set this output's volume. Lower the volume on the device itself.")
+            return Loc.t("No limit is applied: the Mac cannot set this output’s volume. Lower the volume on the device itself.")
         }
         switch limiterMode {
         case .failed, .unprotected: return limiterMode.label
@@ -380,8 +489,14 @@ public final class AppModel: ObservableObject {
     }
 
     func setHeadphone(_ key: DeviceKey, _ value: Bool) { store.setHeadphone(key, value) }
+    func setScreenHeadphone(_ key: DeviceKey, _ value: Bool) { store.setScreenHeadphone(key, value) }
     func setLimiter(_ key: DeviceKey, _ value: Bool) { store.setLimiter(key, value) }
     func setTarget(_ key: DeviceKey, _ value: Double) { store.setTarget(key, value) }
+    func useSharedTarget(_ key: DeviceKey) { store.useSharedTarget(key) }
+    var sharedTarget: Binding<Double> {
+        Binding(get: { [unowned self] in store.global.defaultTargetDB },
+                set: { [unowned self] in store.setSharedTarget($0) })
+    }
     func setSpeakerLimit(_ key: DeviceKey, _ value: Bool) { store.setSpeakerLimit(key, value) }
     func setSpeakerPercent(_ key: DeviceKey, _ value: Int) { store.setSpeakerPercent(key, value) }
     /// False only for a connected output whose volume the Mac cannot set: no switch is shown for it.
@@ -389,8 +504,27 @@ public final class AppModel: ObservableObject {
         guard live, let device = outputs.first(where: { $0.key == key }) else { return true }
         return CA.canSetVolume(device.id)
     }
+    func setEqualizerOn(_ key: DeviceKey, _ value: Bool) { store.setEqualizerOn(key, value) }
+    func setEqualizer(_ key: DeviceKey, _ curve: EqualizerCurve) { store.setEqualizer(key, curve) }
+    func applyEqualizerSuggestion(_ key: DeviceKey) -> EqualizerUndo? { store.applyEqualizerSuggestion(key) }
+    func undoEqualizer(_ undo: EqualizerUndo) { store.undo(undo) }
     func setCalibration(_ key: DeviceKey, _ value: Double) { store.setCalibration(key, value) }
     func forget(_ key: DeviceKey) { store.forget(key) }
+    /// The Core Audio device of this output, only when it is the one playing now.
+    func currentDevice(for key: DeviceKey) -> AudioObjectID? {
+        guard live, let device = outputs.first(where: { $0.key == key }),
+              device.id == CA.defaultDevice(input: false) else { return nil }
+        return device.id
+    }
+    func recordThresholds(_ key: DeviceKey, _ gains: [Int: Double]) -> CalibrationOutcome {
+        store.recordThresholds(key, gains)
+    }
+    /// The test proposed in the panel: the Settings window opens on its sheet, nothing starts alone.
+    func requestThresholdTest(_ key: DeviceKey) {
+        guard let known = store.output(key) else { return }
+        thresholdRequest = ThresholdTestRequest(output: known)
+    }
+    func declineThresholdTest(_ key: DeviceKey) { store.declineThresholdTest(key) }
     func answer(_ key: DeviceKey, isHeadphone: Bool) { store.answer(key, isHeadphone: isHeadphone) }
 
     func binding<T>(_ field: WritableKeyPath<AudioSettings, T>) -> Binding<T> {

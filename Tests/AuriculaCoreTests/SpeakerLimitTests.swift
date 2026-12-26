@@ -31,6 +31,15 @@ final class SpeakerLimitTests: XCTestCase {
         XCTAssertNil(s.plan(for: key))
     }
 
+    /// A speaker is limited as a share of its own volume: no dB of the person's calibration
+    /// reaches it, whatever the old global value says.
+    func testSpeakerTakesNoDecibelOfTheCalibration() {
+        var s = store(.builtIn, name: "MacBook Pro Speakers")
+        s.setSpeakerLimit(key, true)
+        s.global.calibratedMaxDB = 96
+        XCTAssertEqual(s.plan(for: key)?.calibratedMaxDB, AudioSettings.defaultCalibration)
+    }
+
     func testScreenTakesNoSpeakerLimit() {
         var s = store(.display)
         s.setSpeakerLimit(key, true)

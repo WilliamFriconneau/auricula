@@ -2,6 +2,25 @@
 # Builds Auricula.app (universal when possible), signs it ad hoc and zips it.
 set -eu
 cd "$(dirname "$0")/.."
+
+# The build number lives in Resources/build-history.txt, and Resources/Info.plist copies its last
+# line. Refusing to build when they disagree is what makes a forgotten number impossible: 0.2.8 and
+# 0.2.9 both went out as build 12, and nothing could tell their two binaries apart.
+HISTORY=Resources/build-history.txt
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)"
+LAST="$(grep -v '^[[:space:]]*#' "$HISTORY" | grep -v '^[[:space:]]*$' | tail -1 \
+  | sed 's/[[:space:]]\{1,\}/ /g; s/ $//')"
+if [ "$LAST" != "$VERSION $BUILD courant" ]; then
+  echo "build-history: Resources/Info.plist says $VERSION build $BUILD, the file ends with [$LAST]" >&2
+  exit 1
+fi
+USES="$(grep -v '^[[:space:]]*#' "$HISTORY" | awk -v b="$BUILD" '$2 == b { n++ } END { print n + 0 }')"
+if [ "$USES" != "1" ]; then
+  echo "build-history: build $BUILD appears $USES times, one version carries it" >&2
+  exit 1
+fi
+
 OUT=dist
 APP="$OUT/Auricula.app"
 rm -rf "$OUT"

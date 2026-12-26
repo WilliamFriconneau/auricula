@@ -2,7 +2,7 @@
 # Renders the Settings panes and the sound panel with demonstration data, in French and English,
 # light and dark, into <output-directory>/fr and /en: the three panes for the earbuds and speakers
 # scenarios, the Outputs pane with the equalizer on and with a curve suggested from a level test, for a new output, while renaming and after a
-# failed rename, the iCloud states and the same-headphone question, and the panel for nine scenarios. 50 PNG files per language. No audio or
+# failed rename, the iCloud states and the same-headphone question, and the panel for nine scenarios. 52 PNG files per language. No audio or
 # Bluetooth access, no open session and no permission needed.
 # These are renders, not screen captures: they show neither the menu bar nor a real window
 # (title bar, translucency, focus). scripts/capture-ui.sh takes those.
@@ -26,6 +26,8 @@ for lang in fr en; do
   done
   "$BIN" --render-tab casques "$OUT/$lang/casques-equalizer.png" --scenario equalizer -AppleLanguages "($lang)"
   "$BIN" --render-tab casques "$OUT/$lang/casques-equalizer-suggestion.png" --scenario equalizer-suggestion -AppleLanguages "($lang)"
+  "$BIN" --render-tab casques "$OUT/$lang/casques-equalizer-both.png" --scenario equalizer-both -AppleLanguages "($lang)"
+  "$BIN" --render-tab casques "$OUT/$lang/casques-equalizer-nothing.png" --scenario equalizer-nothing -AppleLanguages "($lang)"
   "$BIN" --render-tab casques "$OUT/$lang/casques-newoutput.png" --scenario newoutput -AppleLanguages "($lang)"
   for scenario in renaming renamefailed; do
     "$BIN" --render-tab casques "$OUT/$lang/ecouteurs-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
@@ -39,6 +41,6 @@ for lang in fr en; do
     "$BIN" --render-panel "$OUT/$lang/panneau-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
   done
   COUNT="$(ls "$OUT/$lang"/*.png | wc -l | tr -d ' ')"
-  [ "$COUNT" = "50" ] || { echo "expected 50 images in $lang, found $COUNT" >&2; exit 1; }
+  [ "$COUNT" = "52" ] || { echo "expected 52 images in $lang, found $COUNT" >&2; exit 1; }
 done
-echo "rendered 100 images in $OUT"
+echo "rendered 104 images in $OUT"

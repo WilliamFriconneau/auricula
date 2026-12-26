@@ -48,6 +48,17 @@ public struct NothingDeviceState: Equatable, Sendable {
     public var eqIndex: UInt8?
     public var lowLatency: Bool?
     public var inEar: Bool?
+
+    public init(model: NothingModel? = nil, firmware: String? = nil, battery: [NothingBatteryEntry] = [],
+                anc: NothingANCState? = nil, eqIndex: UInt8? = nil, lowLatency: Bool? = nil, inEar: Bool? = nil) {
+        self.model = model
+        self.firmware = firmware
+        self.battery = battery
+        self.anc = anc
+        self.eqIndex = eqIndex
+        self.lowLatency = lowLatency
+        self.inEar = inEar
+    }
 }
 
 public final class NothingDevice: @unchecked Sendable {

@@ -328,6 +328,44 @@ public final class AppModel: ObservableObject {
         return m
     }
 
+    /// Demonstration with a Nothing Ear headset connected and Auricula's equalizer on. `eqIndex`
+    /// is the equalizer stored on the earbuds: 1 is the known "More voice" preset, 7 is a value
+    /// outside the list, left by the phone app.
+    private static func demoNothing(eqIndex: UInt8) -> AppModel {
+        let m = AppModel(live: false, defaults: UserDefaults(suiteName: "auricula.demo.nothing") ?? .standard)
+        let name = "Nothing Ear"
+        var st = SettingsStore()
+        st.global.appleSoundHintShown = true
+        let buds = DeviceKey(rawValue: "demo:earbuds")
+        st.noteSeen(key: buds, name: name, kind: .bluetooth, now: Date())
+        st.setHeadphone(buds, true)
+        st.setEqualizer(buds, .comfort(gains: [4, 0, -2, 1, 3]))
+        st.setEqualizerOn(buds, true)
+        m.store = st
+        let earbuds = AudioDevice(id: 1, uid: "demo-nothing", name: name,
+                                  transport: kAudioDeviceTransportTypeBluetooth, hasOutput: true, hasInput: false,
+                                  demoKey: buds)
+        let speakers = AudioDevice(id: 3, uid: "demo-speakers", name: Loc.t("MacBook Pro Speakers"),
+                                   transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: true, hasInput: false,
+                                   demoKey: DeviceKey(rawValue: "demo:speakers"))
+        m.outputs = [earbuds, speakers]
+        m.output = earbuds
+        m.inputs = [AudioDevice(id: 2, uid: "demo-input", name: Loc.t("Built-in microphone"),
+                                 transport: kAudioDeviceTransportTypeBuiltIn, hasOutput: false, hasInput: true)]
+        m.input = m.inputs.first
+        m.route = .coreAudio
+        m.panelVolume = 0.55
+        m.limiterMode = .off
+        if let model = NothingCatalog.model(base: "B171") {
+            m.headphones.kind = .nothing
+            m.headphones.nothing = NothingDeviceState(model: model, firmware: "1.0.1", battery: [],
+                                                       anc: nil, eqIndex: eqIndex, lowLatency: false, inEar: true)
+            m.headphones.deviceName = name
+            m.headphones.status = Loc.t("Read OK (%@).", model.name)
+        }
+        return m
+    }
+
     /// Demo model for a scenario (earbuds, renaming, renamefailed, speakers, newoutput, display, conflict).
     public static func demo(scenario: String) -> AppModel {
         switch scenario {
@@ -359,6 +397,8 @@ public final class AppModel: ObservableObject {
                 _ = m.store.recordThresholds(key, [1000: -80, 250: -68, 500: -77, 2000: -83, 4000: -84, 8000: -62])
             }
             return m
+        case "equalizer-both": return demoNothing(eqIndex: 1)
+        case "equalizer-nothing": return demoNothing(eqIndex: 7)
         case "newoutput": return demoNewOutput()
         case "display-ddc": return demoDisplay(ddcResponds: true)
         case "display-plain": return demoDisplay(ddcResponds: false)

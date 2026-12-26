@@ -9,6 +9,10 @@
 #       offline, adds a synthetic app extension and test entitlements, then
 #       verifies every binary. Nothing is sent to Apple and no key leaves the
 #       temporary workspace. OUTDIR receives the signed app and a report.
+#   check APP
+#       Checks that nested resource bundles (no executable) are not signed on
+#       their own and that every one of their files is sealed by the parent
+#       bundle's CodeResources. Apple's strict verification rejects otherwise.
 #   sign --cert FILE [--password-file FILE] [--entitlement REL=PATH]...
 #        [--team-name NAME] [--offline] INPUT.app OUTPUT.app
 #       Release signing uses --for-notarization and Apple's timestamp server,
@@ -135,6 +139,94 @@ copy_entitlements() {
   ENT_ARGS+=("--entitlements-xml-file" "$rel:$dest")
 }
 
+list_resource_bundles() {
+  # Prints, relative to APP, every nested bundle that has no executable:
+  # such a resource bundle must be sealed by its parent, not signed alone.
+  python3 - "$1" <<'PY'
+import os, plistlib, sys
+root = os.path.abspath(sys.argv[1])
+for dirpath, dirnames, filenames in os.walk(root):
+    if os.path.basename(dirpath) != 'Contents' or 'Info.plist' not in filenames:
+        continue
+    bundle = os.path.dirname(dirpath)
+    if bundle == root:
+        continue
+    try:
+        with open(os.path.join(dirpath, 'Info.plist'), 'rb') as f:
+            p = plistlib.load(f)
+    except Exception:
+        continue
+    exe = p.get('CFBundleExecutable')
+    if exe and os.path.isfile(os.path.join(dirpath, 'MacOS', exe)):
+        continue
+    print(os.path.relpath(bundle, root))
+PY
+}
+
+collect_resource_excludes() {
+  RESOURCE_EXCLUDES=()
+  local rel
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    RESOURCE_EXCLUDES+=(--exclude "$rel")
+  done < <(list_resource_bundles "$1")
+}
+
+assert_resource_sealing() {
+  # Apple's codesign --verify --deep --strict rejects a resource bundle that got
+  # its own _CodeSignature (file added) or files the parent CodeResources misses.
+  local app="$1"
+  python3 - "$app" <<'PY'
+import os, plistlib, sys
+root = os.path.abspath(sys.argv[1])
+bundles = []
+for dirpath, dirnames, filenames in os.walk(root):
+    if os.path.basename(dirpath) != 'Contents' or 'Info.plist' not in filenames:
+        continue
+    bundle = os.path.dirname(dirpath)
+    if bundle == root:
+        continue
+    try:
+        with open(os.path.join(dirpath, 'Info.plist'), 'rb') as f:
+            p = plistlib.load(f)
+    except Exception:
+        continue
+    exe = p.get('CFBundleExecutable')
+    if exe and os.path.isfile(os.path.join(dirpath, 'MacOS', exe)):
+        continue
+    bundles.append(bundle)
+if not bundles:
+    print('rcodesign resource sealing: aucun bundle de ressources')
+    raise SystemExit(0)
+parent = os.path.join(root, 'Contents', '_CodeSignature', 'CodeResources')
+if not os.path.isfile(parent):
+    raise SystemExit('resource sealing: CodeResources du parent introuvable: ' + parent)
+with open(parent, 'rb') as f:
+    data = plistlib.load(f)
+keys = set(data.get('files', {})) | set(data.get('files2', {}))
+contents = os.path.join(root, 'Contents')
+errors, sealed = [], 0
+for bundle in bundles:
+    relbundle = os.path.relpath(bundle, root)
+    own = os.path.join(bundle, 'Contents', '_CodeSignature')
+    if os.path.exists(own):
+        errors.append(f'{relbundle}: signature interne interdite (Contents/_CodeSignature)')
+    for dirpath, dirnames, filenames in os.walk(bundle):
+        for name in filenames:
+            path = os.path.join(dirpath, name)
+            rel = os.path.relpath(path, contents).replace(os.sep, '/')
+            sealed += 1
+            if rel not in keys:
+                errors.append(f'{relbundle}: fichier absent du CodeResources parent: {rel}')
+if errors:
+    print('rcodesign resource sealing: ECHEC', file=sys.stderr)
+    for e in errors:
+        print('  ' + e, file=sys.stderr)
+    raise SystemExit(1)
+print(f'rcodesign resource sealing: {sealed} fichier(s) dans {len(bundles)} bundle(s) de ressources scelles par le parent, aucun _CodeSignature interne')
+PY
+}
+
 verify_binaries() {
   # Verifies each Mach-O main executable in the signed bundle with rcodesign.
   local app="$ROOT/work/Output.app" n=0
@@ -171,6 +263,7 @@ PY
 )
   [ "$n" -gt 0 ] || fail "aucun exécutable trouvé dans le paquet signé"
   say "rcodesign verify: $n binaire(s) sans problème"
+  assert_resource_sealing "$app"
 }
 
 write_report() {
@@ -209,6 +302,9 @@ for dirpath, dirnames, filenames in os.walk(root):
             seen.add(rel); print(rel)
 PY
 )
+    echo
+    echo "== scellement des bundles de ressources =="
+    assert_resource_sealing "$app"
     echo
     echo "== signatures (extraits publics) =="
     # Detailed public signature fields for every executable, without any key.
@@ -309,6 +405,7 @@ PLIST
 </dict></plist>
 PLIST
   chmod 600 "$ROOT/certs/main.entitlements" "$ROOT/certs/extension.entitlements"
+  collect_resource_excludes "$ROOT/work/Input.app"
   in_container 1 /rcodesign generate-self-signed-certificate \
     --person-name "Auricula Pilot" --profile developer-id-application \
     --team-id PILOTTEAM --validity-days 1 \
@@ -321,6 +418,7 @@ PLIST
     --code-signature-flags "$ext_rel/Contents/MacOS/AuriculaPilot:runtime" \
     --entitlements-xml-file "Contents/MacOS/$exe:/certs/main.entitlements" \
     --entitlements-xml-file "$ext_rel/Contents/MacOS/AuriculaPilot:/certs/extension.entitlements" \
+    ${RESOURCE_EXCLUDES[@]+"${RESOURCE_EXCLUDES[@]}"} \
     /work/Input.app /work/Output.app >"$ROOT/sign.log" 2>&1 || \
     { cat "$ROOT/sign.log" >&2; fail "signature impossible"; }
   verify_binaries
@@ -335,6 +433,12 @@ PLIST
   say "Archive pour la machine virtuelle: $out/pilot-signed.tar.gz"
   say "Rapport (sans clé): $out/pilot-report.txt"
   say "Aucun octet envoyé à Apple (espace réseau isolé)."
+}
+
+check_cmd() {
+  [ $# -eq 1 ] || fail "check: APP attendu"
+  [ -d "$1" ] || fail "paquet introuvable: $1"
+  assert_resource_sealing "$1"
 }
 
 entitlement_specs=()
@@ -397,6 +501,7 @@ PY
     chmod 600 "$ROOT/certs/signing.pem"
   fi
   ENT_ARGS=()
+  collect_resource_excludes "$ROOT/work/Input.app"
   local n=0 spec rel src
   for spec in ${entitlement_specs[@]+"${entitlement_specs[@]}"}; do
     case "$spec" in
@@ -419,6 +524,7 @@ PY
     args+=(--for-notarization)
   fi
   args+=(${ENT_ARGS[@]+"${ENT_ARGS[@]}"})
+  args+=(${RESOURCE_EXCLUDES[@]+"${RESOURCE_EXCLUDES[@]}"})
   args+=(/work/Input.app /work/Output.app)
   in_container "$offline" "${args[@]}" >"$ROOT/sign.log" 2>&1 || \
     { cat "$ROOT/sign.log" >&2; fail "signature impossible"; }
@@ -490,6 +596,7 @@ encode_key_cmd() {
 case "${1:-}" in
   self-test) shift; run_self_test "$@" ;;
   sign) shift; sign_cmd "$@" ;;
+  check) shift; check_cmd "$@" ;;
   notarize) shift; notarize_cmd "$@" ;;
   staple) shift; staple_cmd "$@" ;;
   encode-api-key) shift; encode_key_cmd "$@" ;;

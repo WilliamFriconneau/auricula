@@ -26,7 +26,7 @@ Sur le serveur, la trousse Swift 6.4.4 vit dans `tools/swift/x`, avec un sysroot
 sh tools/linux-swift/run-core-tests.sh /chemin/vers/auricula-next
 ```
 
-## Mesures du 26/12/2026 (branche `linux-offload`, base `49b5959`)
+## Mesures du 26/12/2026 (branche `linux-offload`, base `0bf8a50`)
 
 | Essai | Mac (machine virtuelle, run CI 51983298232) | Linux (serveur) |
 |---|---|---|

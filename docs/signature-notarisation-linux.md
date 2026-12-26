@@ -34,8 +34,13 @@ Le mode `self-test` :
   (`AuriculaPilot.appex`) et deux fichiers de droits de test ;
 - signe l'application, l'extension et leurs droits avec l'option runtime
   durci, sans horodatage Apple et sans réseau ;
-- vérifie chaque binaire avec `rcodesign verify` et écrit un rapport public
-  (sans aucune clé) dans le dossier de sortie.
+- exclut de la signature les bundles de ressources sans exécutable
+  (`Auricula_AuriculaApp.bundle` par exemple) : ils restent des ressources de
+  l'application et chaque fichier qu'ils contiennent est scellé par le
+  `CodeResources` parent, sans signature interne ;
+- vérifie chaque binaire avec `rcodesign verify`, vérifie le scellement des
+  bundles de ressources et écrit un rapport public (sans aucune clé) dans le
+  dossier de sortie.
 
 Il produit `Auricula-pilot-signed.app`, `pilot-signed.tar.gz` et
 `pilot-report.txt`. Le certificat jetable n'est jamais copié dans la sortie
@@ -51,7 +56,22 @@ codesign -d --entitlements - Auricula-pilot-signed.app/Contents/PlugIns/Auricula
 ```
 
 `rcodesign verify` affiche lui-même un avertissement : il ne remplace pas
-`codesign` pour un paquet destiné à la distribution.
+`codesign` pour un paquet destiné à la distribution. En particulier, il ne
+voit pas une signature interne ajoutée dans un bundle de ressources : Apple
+refuse alors le paquet (`a sealed resource is missing or invalid / file added:
+.../_CodeSignature/CodeResources`). Le script évite ce cas et la commande
+suivante contrôle un paquet sans le modifier :
+
+```
+scripts/sign-macos-linux.sh check APP.app
+```
+
+Elle échoue si un bundle de ressources sans exécutable possède son propre
+`_CodeSignature` ou si l'un de ses fichiers manque dans le `CodeResources` du
+parent. Contrôle Apple effectué le 26/12/2026 sur le paquet d'essai :
+`codesign --verify --deep --strict --verbose=2` sort 0 et affiche `valid on
+disk` et `satisfies its Designated Requirement` (app, extension synthétique,
+droits et runtime durci).
 
 ## Signature réelle (certificat Developer ID Application)
 

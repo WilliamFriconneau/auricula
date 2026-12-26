@@ -74,7 +74,7 @@ struct EqualizerSettings: View {
     @ViewBuilder private var earbudsEqualizerNotice: some View {
         if earbudsEqualizerEffect == .modifiesSound {
             if earbudsEqualizerFromPhoneApp {
-                Text(Loc.t("This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up."))
+                Text(Loc.t("This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep one equalizer: two add up."))
                     .font(.footnote).foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)

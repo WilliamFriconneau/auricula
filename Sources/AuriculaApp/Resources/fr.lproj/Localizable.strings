@@ -358,7 +358,7 @@
 "Waiting for the other sound to stop." = "Le test attend la fin de l’autre son.";
 "Beep %@ of %@ · %@ Hz" = "Bip %@ sur %@ · %@ Hz";
 "Later" = "Plus tard";
-"This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up." = "Cet égaliseur vient de l’app Nothing (Personal Sound, ou un profil). Gardez un seul égaliseur : deux s’additionnent.";
+"This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep one equalizer: two add up." = "Cet égaliseur vient de l’app Nothing (Personal Sound, ou un profil). Gardez un seul égaliseur : deux s’additionnent.";
 "Battery: %@" = "Batterie : %@";
 "left" = "gauche";
 "right" = "droite";

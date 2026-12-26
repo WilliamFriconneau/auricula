@@ -144,6 +144,7 @@ public final class AppModel: ObservableObject {
             if self?.equalizerFailed != failed { self?.equalizerFailed = failed }
         }
         applySettings()
+        Updater.shared.start()
         // Automatically detect connected earbuds (read-only).
         headphones.autoDetect()
         syncKeyboardPermission()

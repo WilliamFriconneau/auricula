@@ -379,3 +379,7 @@
 "No suggestion: the last level test calls for no change." = "No suggestion: the last level test calls for no change.";
 "A starting point to adjust by ear, at most 6 dB per band." = "A starting point to adjust by ear, at most 6 dB per band.";
 "Both equalizers add up." = "Both equalizers add up.";
+"Updates" = "Updates";
+"Check for updates automatically" = "Check for updates automatically";
+"Check for Updates…" = "Check for Updates…";
+"An update is installed only when no sound is playing and no microphone is in use." = "An update is installed only when no sound is playing and no microphone is in use.";

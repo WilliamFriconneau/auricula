@@ -544,6 +544,20 @@ private struct SafeListeningChart: View {
 
 // MARK: - General
 
+private struct UpdateSection: View {
+    @ObservedObject var updater: Updater
+    var body: some View {
+        Section(Loc.t("Updates")) {
+            Toggle(Loc.t("Check for updates automatically"),
+                   isOn: Binding(get: { updater.checksAutomatically }, set: { updater.checksAutomatically = $0 }))
+            Button(Loc.t("Check for Updates…")) { updater.checkNow() }
+            Text(Loc.t("An update is installed only when no sound is playing and no microphone is in use."))
+                .font(.footnote).foregroundStyle(Color.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 private struct GeneralPage: View {
     @ObservedObject var model: AppModel
     var body: some View {
@@ -569,6 +583,7 @@ private struct GeneralPage: View {
                 Toggle(Loc.t("Scroll on the menu bar icon to change the volume"), isOn: model.binding(\.scrollOnIcon))
             }
             SyncSection(model: model)
+            if Updater.shared.isAvailable { UpdateSection(updater: .shared) }
             Section(Loc.t("System audio")) {
                 LabeledContent(Loc.t("Precise limiter")) { Text(systemAudioState).foregroundStyle(Color.primary) }
                 Text(Loc.t("macOS does not let Auricula read this permission: this shows what the limiter is doing."))

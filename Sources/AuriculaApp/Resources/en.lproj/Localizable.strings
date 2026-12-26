@@ -307,6 +307,7 @@
 "The sound output changed: the test was stopped." = "The sound output changed: the test was stopped.";
 "Test…" = "Test…";
 "Compares this headphone with your reference headphone." = "Compares this headphone with your reference headphone.";
+"Measures this headphone again, with no comparison: it stays the reference for the others." = "Measures this headphone again, with no comparison: it stays the reference for the others.";
 "I hear nothing" = "I hear nothing";
 "Last test: %@" = "Last test: %@";
 "Off: settings stay on this Mac." = "Off: settings stay on this Mac.";

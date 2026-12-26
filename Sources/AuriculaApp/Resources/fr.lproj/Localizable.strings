@@ -307,6 +307,7 @@
 "The sound output changed: the test was stopped." = "La sortie son a changé : le test est arrêté.";
 "Test…" = "Tester…";
 "Compares this headphone with your reference headphone." = "Compare ce casque à votre casque repère.";
+"Measures this headphone again, with no comparison: it stays the reference for the others." = "Mesure à nouveau ce casque, sans comparaison : il reste le repère des autres.";
 "I hear nothing" = "Je n’entends rien";
 "Last test: %@" = "Dernier test : %@";
 "Off: settings stay on this Mac." = "Désactivée : les réglages restent sur ce Mac.";

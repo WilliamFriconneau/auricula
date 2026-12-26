@@ -298,7 +298,10 @@ private struct OutputInspector: View {
             Button(Loc.t("Test…")) { testing = true }
         } label: {
             Text(Loc.t("Quick level test"))
-            Text(Loc.t("Compares this headphone with your reference headphone.")).font(.footnote).foregroundStyle(Color.primary)
+            Text(output.key == model.store.calibrationReference
+                 ? Loc.t("Measures this headphone again, with no comparison: it stays the reference for the others.")
+                 : Loc.t("Compares this headphone with your reference headphone."))
+                .font(.footnote).foregroundStyle(Color.primary)
             if let last = output.latestAudiogram {
                 Text(Loc.t("Last test: %@", Loc.date(last.date))).font(.footnote).foregroundStyle(Color.primary)
             }

@@ -42,6 +42,22 @@ public enum BarIconPolicy {
         return UserMessage("Auricula, volume %@%%", String(Int(clamped * 100)))
     }
 
+    /// The symbol of an output in its tile and its inspector. An output the user marked as a
+    /// headphone shows a headphone (or its AirPods symbol), never a speaker; a real speaker keeps
+    /// its own symbol. The transport alone only decides for an output not marked as a headphone.
+    public static func tileSymbol(name: String, transport: OutputTransport, isHeadphone: Bool,
+                                  canBeHeadphone: Bool) -> String {
+        if let own = deviceSymbol(name: name, transport: transport, isHeadphone: isHeadphone) { return own }
+        let symbol: String
+        switch transport {
+        case .usb: symbol = "cable.connector"
+        case .builtIn: symbol = canBeHeadphone ? Symbol.headphones : "laptopcomputer"
+        case .display: symbol = "display"
+        default: symbol = "speaker.wave.2"
+        }
+        return symbol
+    }
+
     /// The symbol of an output that has its own (headphones, AirPods, Bluetooth speaker),
     /// used by the menu bar and by the list of outputs. Nil for speakers and screens.
     public static func deviceSymbol(name: String, transport: OutputTransport, isHeadphone: Bool) -> String? {

@@ -358,7 +358,7 @@
 "Waiting for the other sound to stop." = "Le test attend la fin de l’autre son.";
 "Beep %@ of %@ · %@ Hz" = "Bip %@ sur %@ · %@ Hz";
 "Later" = "Plus tard";
-"This equalizer comes from the Nothing app (Personal Sound, or a profile). Keep a single equalizer: two add up." = "Cet égaliseur vient de l’app Nothing (Personal Sound, ou un profil). Gardez un seul égaliseur : deux s’additionnent.";
+"Your earbuds already have an equalizer set in the Nothing app. Keep only one: the two add up." = "Vos écouteurs ont déjà un égaliseur réglé dans l’app Nothing. Gardez-en un seul : les deux s’additionnent.";
 "Battery: %@" = "Batterie : %@";
 "left" = "gauche";
 "right" = "droite";
@@ -379,3 +379,7 @@
 "No suggestion: the last level test calls for no change." = "Pas de proposition : le dernier test de niveau n’appelle aucun changement.";
 "A starting point to adjust by ear, at most 6 dB per band." = "Un point de départ à ajuster à l’oreille, 6 dB au plus par bande.";
 "Both equalizers add up." = "Les deux égaliseurs s’additionnent.";
+"Updates" = "Mises à jour";
+"Check for updates automatically" = "Rechercher automatiquement les mises à jour";
+"Check for Updates…" = "Rechercher une mise à jour…";
+"An update is installed only when no sound is playing and no microphone is in use." = "Une mise à jour s’installe seulement quand aucun son ne joue et qu’aucun micro n’est utilisé.";

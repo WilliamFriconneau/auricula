@@ -55,6 +55,11 @@ for lproj in Resources/*.lproj; do cp -R "$lproj" "$APP/Contents/Resources/"; do
 # SwiftPM resource bundle (interface translations). Bundle.module looks in Contents/Resources.
 cp -R "$BIN_DIR/Auricula_AuriculaApp.bundle" "$APP/Contents/Resources/"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
+# Sparkle: keep its symbolic links (cp -R), and let the binary find it.
+SPARKLE_DIR="${BIN_ARM:-$BIN_DIR}/Sparkle.framework"
+[ -d "$SPARKLE_DIR" ] || { echo "Sparkle.framework not found in $SPARKLE_DIR" >&2; exit 1; }
+mkdir -p "$APP/Contents/Frameworks"
+cp -R "$SPARKLE_DIR" "$APP/Contents/Frameworks/"
 # The recorded SDK must be the one installed, never the deployment target.
 SDK="$(xcrun --sdk macosx --show-sdk-version)"
 # Some SwiftPM versions record the deployment target as the SDK, even one architecture at a time,
@@ -72,8 +77,16 @@ vtool -show-build "$APP/Contents/MacOS/Auricula" | awk -v want="${SDK%%.*}" '
 vtool -show-build "$APP/Contents/MacOS/Auricula" | awk '
   $1 == "minos" { n++; print "minimum macOS " $2; if ($2 + 0 > 13) bad = 1 }
   END { exit (n == 0 || bad) }' || { echo "the binary requires a newer macOS than 13" >&2; exit 1; }
-codesign --force --deep --sign - "$APP"
-codesign --verify --verbose "$APP"
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Auricula"
+# Inside out and without --deep, as Sparkle asks: the downloader keeps its entitlements.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+codesign -f -s - "$SPARKLE/Versions/B/XPCServices/Installer.xpc"
+codesign -f -s - --preserve-metadata=entitlements "$SPARKLE/Versions/B/XPCServices/Downloader.xpc"
+codesign -f -s - "$SPARKLE/Versions/B/Autoupdate"
+codesign -f -s - "$SPARKLE/Versions/B/Updater.app"
+codesign -f -s - "$SPARKLE"
+codesign --force --sign - "$APP"
+codesign --verify --deep --strict --verbose "$APP"
 # Packaging check: the translations must load from inside the app.
 FR="$("$APP/Contents/MacOS/Auricula" --l10n-probe 'Quit Auricula' -AppleLanguages '(fr)')"
 EN="$("$APP/Contents/MacOS/Auricula" --l10n-probe 'Quit Auricula' -AppleLanguages '(en)')"

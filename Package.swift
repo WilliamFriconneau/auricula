@@ -9,13 +9,16 @@ let package = Package(
         .executable(name: "Auricula", targets: ["Auricula"]),
         .library(name: "AuriculaCore", targets: ["AuriculaCore"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1"),
+    ],
     targets: [
         // Pure logic: protocols, settings, dB math, DSP. Foundation only, fully unit tested.
         .target(name: "AuriculaCore"),
         // App layer: Core Audio, CoreBluetooth, IOBluetooth, SwiftUI views.
         .target(
             name: "AuriculaApp",
-            dependencies: ["AuriculaCore"],
+            dependencies: ["AuriculaCore", .product(name: "Sparkle", package: "Sparkle")],
             resources: [.process("Resources")],
             linkerSettings: [
                 .linkedFramework("CoreAudio"),

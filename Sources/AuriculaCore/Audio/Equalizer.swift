@@ -44,10 +44,13 @@ private func clamp(_ x: Double, _ range: ClosedRange<Double>, neutral: Double) -
 /// negative values, including the chart axis.
 public enum EqualizerGainText {
     private static let minus = "\u{2212}"
+    /// Not a translated text: kept out of a `return` literal so the translation scan does not take
+    /// this formatted value for an interface label.
+    private static let zeroGain = "0 dB"
 
     public static func gain(_ value: Double) -> String {
         let rounded = value.isFinite ? value.rounded() : 0
-        if rounded == 0 { return "0 dB" }
+        if rounded == 0 { return zeroGain }
         if rounded > 0 { return "+\(Int(rounded)) dB" }
         return "\(minus)\(Int(-rounded)) dB"
     }

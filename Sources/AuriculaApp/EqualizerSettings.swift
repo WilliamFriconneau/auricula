@@ -7,6 +7,7 @@ import AuriculaCore
 struct EqualizerSettings: View {
     @ObservedObject var model: AppModel
     let output: KnownOutput
+    @Environment(\.colorScheme) private var colorScheme
     /// What the earbuds' own equalizer does to the sound: only `modifiesSound` adds to this one.
     let earbudsEqualizerEffect: EqualizerStacking.Effect
     /// True when that equalizer comes from the phone app, which the note names instead.
@@ -29,6 +30,15 @@ struct EqualizerSettings: View {
 
     /// Where the maximum is a volume position, a boost would pass it: only cuts are applied.
     private var cutsOnly: Bool { model.store.plan(for: output.key)?.useVolumeCap == true }
+
+    /// Grey of the chart axis labels and the five gain values: the secondary grey of the light
+    /// appearance read 3,90:1 on the card, under the 4,5:1 that text this size needs. #707070 holds
+    /// 4,62:1 on the light card; #9D9D9D holds 5,65:1 on the dark one.
+    private var axisText: Color {
+        colorScheme == .dark
+            ? Color(red: 0x9D / 255, green: 0x9D / 255, blue: 0x9D / 255)
+            : Color(red: 0x70 / 255, green: 0x70 / 255, blue: 0x70 / 255)
+    }
 
     var body: some View {
         Section {
@@ -115,7 +125,11 @@ struct EqualizerSettings: View {
         case .noTest: return Loc.t("No suggestion: run the quick level test on this headphone first.")
         case .incompleteTest: return Loc.t("No suggestion: the last level test is incomplete.")
         case .noChange: return Loc.t("No suggestion: the last level test calls for no change.")
-        case .curve: return Loc.t("A starting point to adjust by ear, at most 6 dB per band.")
+        case .curve:
+            // Keep the number and its unit together, and "au plus" in French: a line may not break them.
+            return Loc.t("A starting point to adjust by ear, at most 6 dB per band.")
+                .replacingOccurrences(of: "6 dB", with: "6\u{00A0}dB")
+                .replacingOccurrences(of: "au plus", with: "au\u{00A0}plus")
         }
     }
 
@@ -127,13 +141,22 @@ struct EqualizerSettings: View {
                 .foregroundStyle(AuriculaAccent.switchOn)
         }
         .chartYScale(domain: EqualizerBand.gainRange)
+        .chartXAxis {
+            AxisMarks { value in
+                AxisValueLabel {
+                    if let label = value.as(String.self) {
+                        Text(label).foregroundStyle(axisText)
+                    }
+                }
+            }
+        }
         .chartYAxis {
             AxisMarks(values: [-10, -5, 0, 5, 10]) { value in
                 AxisGridLine()
                 AxisTick()
                 AxisValueLabel {
                     if let tick = value.as(Double.self) {
-                        Text(EqualizerGainText.axisTick(tick))
+                        Text(EqualizerGainText.axisTick(tick)).foregroundStyle(axisText)
                     }
                 }
             }
@@ -155,7 +178,7 @@ struct EqualizerSettings: View {
             }), in: EqualizerBand.gainRange) { Text(label) }
                 .labelsHidden()
                 .accessibilityValue(shown)
-            Text(shown).monospacedDigit().frame(width: 56, alignment: .trailing)
+            Text(shown).monospacedDigit().foregroundStyle(axisText).frame(width: 56, alignment: .trailing)
         }
     }
 }

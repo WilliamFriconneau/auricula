@@ -138,7 +138,7 @@ struct EarbudsSections: View {
     private static let soundSettings: [YFYSetting] = [.ancMode, .ancScene, .eqPreset, .gameMode, .windNoise, .headTracking]
     private static let leftControls: [YFYSetting] = [.doubleTapLeft, .tripleTapLeft, .fiveTapLeft, .longPressLeft]
     private static let rightControls: [YFYSetting] = [.doubleTapRight, .tripleTapRight, .fiveTapRight, .longPressRight]
-    private static let stackedSettings: Set<YFYSetting> = [.longPressLeft, .longPressRight, .tripleTapLeft, .tripleTapRight]
+    private static let stackedSettings: Set<YFYSetting> = [.eqPreset, .longPressLeft, .longPressRight, .tripleTapLeft, .tripleTapRight]
     private static let connectionSettings: [YFYSetting] = [.multipoint, .popup, .earDetection]
 
     @ViewBuilder private func raceSections(_ s: RaceDeviceState) -> some View {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
 import SwiftUI
 import AuriculaCore
 
@@ -331,16 +332,18 @@ private struct OutputInspector: View {
     /// makes it the reference for the others and keeps its 100 dB estimate), or a test that has
     /// not given a usable value yet.
     private func calibrationNote(_ output: KnownOutput) -> String {
+        let note: String
         if output.calibratedMaxDB != nil {
-            return Loc.t("The level this headphone is estimated to reach at full volume.")
+            note = Loc.t("The level this headphone is estimated to reach at full volume.")
+        } else if output.latestAudiogram == nil {
+            note = Loc.t("Estimate, not a measurement. 100 dB until a level test is run.")
+        } else if model.store.calibrationReference == output.key {
+            note = Loc.t("Estimate, not a measurement. 100 dB: this headphone is the reference for the others.")
+        } else {
+            note = Loc.t("Estimate, not a measurement. 100 dB until a level test gives a value.")
         }
-        guard output.latestAudiogram != nil else {
-            return Loc.t("Estimate, not a measurement. 100 dB until a level test is run.")
-        }
-        if model.store.calibrationReference == output.key {
-            return Loc.t("Estimate, not a measurement. 100 dB: this headphone is the reference for the others.")
-        }
-        return Loc.t("Estimate, not a measurement. 100 dB until a level test gives a value.")
+        // Keep the number and its unit on the same line in the narrow inspector.
+        return note.replacingOccurrences(of: "100 dB", with: "100\u{00A0}dB")
     }
 
     @ViewBuilder private var speakerLimit: some View {

@@ -26,16 +26,22 @@ Sur le serveur, la trousse Swift 6.4.4 vit dans `tools/swift/x`, avec un sysroot
 sh tools/linux-swift/run-core-tests.sh /chemin/vers/auricula-next
 ```
 
-## Mesures du 26/12/2026 (branche `linux-offload`, base `0bf8a50`)
+## Mesures du 26/12/2026 (base `0bf8a50`)
 
-| Essai | Mac (machine virtuelle, run CI 51983298232) | Linux (serveur) |
+| Essai | Mac (machine virtuelle, run CI 51968217666) | Linux (serveur) |
 |---|---|---|
-| `AuriculaCoreTests` | 257 essais, 0 échec, 5,68 s | 257 essais, 0 échec, 7,75 s |
-| `AuriculaAppTests` | 18 essais, 0 échec, 2,72 s | reste sur Mac (cible SwiftUI/AppKit) |
+| `AuriculaCoreTests` | 250 essais, 0 échec, 5,89 s | 250 essais, 0 échec, 7,54 s |
+| `AuriculaAppTests` | 18 essais, 0 échec, 2,97 s | reste sur Mac (cible SwiftUI/AppKit) |
 | Étape `swift test` complète | 13 s | — |
-| `scripts/test-core-linux.sh` à froid | — | 18 s (copie, compilation, essais) |
+| `scripts/test-core-linux.sh` à froid | — | 20 à 32 s (copie, compilation, essais) |
+
+Temps actif de la machine virtuelle par version (run 51968217666) : 2 min 25 s (checkout 2 s,
+build 10 s, tests 13 s, e2e 115 s, envois 5 s), sans compter la file d'attente du runner. Après
+déplacement des tests du cœur sur Linux, le même run ferait environ 2 min 17 s (étape de tests
+ramenée de 13 s à environ 5 s pour les 18 essais de l'app) ; à confirmer au prochain run CI.
 
 Ce qui reste sur le Mac ne dépend pas de ce dépôt : construction universelle de l'app, essais de
-la cible `AuriculaApp`, rendu des 108 images, sonde de localisation du binaire, signature ad hoc
-et `ditto`. La signature et la notarisation sont pilotées sous Linux par `scripts/sign-macos-linux.sh`
-(voir `docs/signature-notarisation-linux.md`) et attendent le certificat Developer ID.
+la cible `AuriculaApp`, rendu des images, sonde de localisation du binaire, signature ad hoc et
+`ditto`. La signature et la notarisation sont pilotées sous Linux par
+`scripts/sign-macos-linux.sh` (voir `docs/signature-notarisation-linux.md`) et attendent le
+certificat Developer ID.

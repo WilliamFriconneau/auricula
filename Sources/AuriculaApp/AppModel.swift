@@ -55,7 +55,7 @@ public final class AppModel: ObservableObject {
     @Published var thresholdRequest: ThresholdTestRequest?
     /// The volume HUD snapshot last shown for a change made outside the panel (keys, scrolling
     /// the icon). Nil before the first such change.
-    @Published private(set) var volumeHUD: VolumeHUDContent?
+    @Published var volumeHUD: VolumeHUDContent?
     // MARK: iCloud Drive (behaviour in AppModel+Sync.swift)
     @Published var syncStatus: SyncStatus = .waiting
     @Published var syncPending: [LooserChange] = []

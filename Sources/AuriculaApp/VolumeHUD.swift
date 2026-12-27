@@ -132,7 +132,7 @@ struct VolumeHUDView: View {
         .padding(.leading, 20)
         .padding(.trailing, 30)
         .frame(width: 308, height: 64)
-        .background(VolumeHUDMaterial().clipShape(Capsule()))
+        .background(VolumeHUDMaterial().overlay(Color.black.opacity(0.20)).clipShape(Capsule()))
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.45), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(content.speech)

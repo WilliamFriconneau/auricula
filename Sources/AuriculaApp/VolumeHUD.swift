@@ -88,8 +88,6 @@ final class VolumeHUDController {
         panel.hidesOnDeactivate = false
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
-        // Like the system HUD, a dark glass: white symbol and bar keep their contrast in light mode.
-        panel.appearance = NSAppearance(named: .darkAqua)
         panel.contentView = host
         self.panel = panel
         return panel

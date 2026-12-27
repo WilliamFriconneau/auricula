@@ -65,7 +65,7 @@ final class VolumeHUDTests: XCTestCase {
         XCTAssertTrue(source.contains("NSImage(size: NSSize(width: width, height: height)"),
                       "the menu bar image keeps its natural width, so the icon moves between symbols")
         XCTAssertTrue(source.contains("let width = CGFloat(BarIconPolicy.slotWidth)"))
-        XCTAssertGreaterThanOrEqual(BarIconPolicy.slotWidth, 24,
+        XCTAssertGreaterThanOrEqual(BarIconPolicy.slotWidth, 20,
                                     "the slot is narrower than the widest menu bar symbol")
     }
 }

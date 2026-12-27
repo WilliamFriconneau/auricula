@@ -120,6 +120,10 @@ public final class AppModel: ObservableObject {
         }
         // Created in demo mode too so the HUD can be pictured; its panel is only built on show.
         volumeHUDController = VolumeHUDController()
+        if !live, ProcessInfo.processInfo.arguments.contains("--demo") {
+            // Demo captures scroll over the icon and expect the same HUD as the live app.
+            watchIconScroll()
+        }
         guard live else { return }
         if self.live { MainThreadWatchdog.shared.start() }
         refreshDevices()

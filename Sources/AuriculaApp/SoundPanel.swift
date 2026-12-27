@@ -637,7 +637,7 @@ public struct BarIcon: View {
     static func fixedImage(symbol: String) -> NSImage {
         let width = CGFloat(BarIconPolicy.slotWidth)
         let height: CGFloat = 18
-        let configuration = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
+        let configuration = NSImage.SymbolConfiguration(pointSize: 16, weight: .regular)
         let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(configuration)
         let canvas = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in

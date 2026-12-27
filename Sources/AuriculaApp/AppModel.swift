@@ -118,6 +118,8 @@ public final class AppModel: ObservableObject {
         } else {
             store = SettingsStore()
         }
+        // Created in demo mode too so the HUD can be pictured; its panel is only built on show.
+        volumeHUDController = VolumeHUDController()
         guard live else { return }
         if self.live { MainThreadWatchdog.shared.start() }
         refreshDevices()
@@ -128,7 +130,6 @@ public final class AppModel: ObservableObject {
             CA.Listener(CA.system, CA.address(kAudioHardwarePropertyDevices), h),
         ].compactMap { $0 }
         guard self.live else { micMessage = Loc.t("Safe mode: nothing is changed."); return }
-        volumeHUDController = VolumeHUDController()
         // The volume keys go back to macOS when the app stops.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
                                                object: nil, queue: .main) { [weak self] _ in

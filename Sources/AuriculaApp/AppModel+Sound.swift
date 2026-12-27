@@ -156,6 +156,19 @@ extension AppModel {
 
     func toggleMute() { setPanelMuted(!panelMuted) }
 
+    /// Draws the HUD for a change made outside the panel: the keys taken from macOS and scrolling
+    /// over the menu bar icon. A panel slider is already on screen; it shows its own value.
+    func showVolumeHUD() {
+        guard let volume = panelVolume else { return }
+        let content = VolumeHUDContent(symbol: barSymbol,
+                                       fraction: VolumeHUDPolicy.fraction(volume: volume, muted: panelMuted),
+                                       muted: panelMuted,
+                                       speech: Loc.t(barSpeech))
+        volumeHUD = content
+        volumeHUDController?.show(content)
+        volumeHUDObserver?(content)
+    }
+
     /// DDC writes go through a monitor's slow bus: at most one write per 120 ms and a single
     /// trailing write. A value waiting to be sent stays bound to the screen it was meant for.
     private func scheduleDDCWrite(_ raw: UInt16, uid: String) {
@@ -354,12 +367,18 @@ extension AppModel {
             } else {
                 moveVolume(by: step, shift: shift)
             }
-        case .toggleMute: toggleMute()
+        case .toggleMute:
+            let wasMuted = panelMuted
+            toggleMute()
+            if panelMuted != wasMuted { showVolumeHUD() }
         }
     }
 
     private func moveVolume(by step: Double, shift: Bool) {
-        if let v = panelVolume { setPanelVolume(min(1, max(0, v + step))) }
+        if let v = panelVolume {
+            setPanelVolume(min(1, max(0, v + step)))
+            showVolumeHUD()
+        }
         playVolumeFeedback(shift: shift)
     }
 

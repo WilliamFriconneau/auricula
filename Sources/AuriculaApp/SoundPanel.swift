@@ -629,6 +629,7 @@ public struct BarIcon: View {
 
     public var body: some View {
         Image(systemName: model.barSymbol)
+            .frame(width: CGFloat(BarIconPolicy.slotWidth))
             .accessibilityLabel(Loc.t(model.barSpeech))
     }
 }

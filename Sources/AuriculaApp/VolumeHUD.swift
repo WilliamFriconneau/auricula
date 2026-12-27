@@ -121,7 +121,7 @@ struct VolumeHUDView: View {
     var body: some View {
         HStack(spacing: 17) {
             Image(systemName: content.symbol)
-                .font(.system(size: 28, weight: .medium)) // not text: fixed HUD glyph
+                .font(.system(size: 20, weight: .medium)) // not text: fixed HUD glyph
                 .foregroundStyle(.white)
                 .frame(width: 26, height: 32)
                 .accessibilityHidden(true)

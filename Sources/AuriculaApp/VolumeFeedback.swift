@@ -78,8 +78,8 @@ extension AppModel {
         let unmutes = delta > 0 && panelMuted
         if unmutes { setPanelMuted(false) }
         let next = min(1, max(0, volume + delta))
-        guard next != volume else { return }
-        setPanelVolume(next)
-        playVolumeFeedback()
+        if next != volume { setPanelVolume(next) }
+        showVolumeHUD()
+        if next != volume { playVolumeFeedback() }
     }
 }

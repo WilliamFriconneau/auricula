@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.12"
+    public static let version = "0.2.13"
 }
 
 @MainActor
@@ -53,6 +53,9 @@ public final class AppModel: ObservableObject {
     @Published var keyboardActive = false
     /// A quick level test asked for from the panel: the Settings window shows its sheet.
     @Published var thresholdRequest: ThresholdTestRequest?
+    /// The volume HUD snapshot last shown for a change made outside the panel (keys, scrolling
+    /// the icon). Nil before the first such change.
+    @Published var volumeHUD: VolumeHUDContent?
     // MARK: iCloud Drive (behaviour in AppModel+Sync.swift)
     @Published var syncStatus: SyncStatus = .waiting
     @Published var syncPending: [LooserChange] = []
@@ -72,6 +75,10 @@ public final class AppModel: ObservableObject {
     func liveLevelDB() -> Double? { limiter.liveLevelDB() }
     var feedback = VolumeFeedback()
     var pendingFeedback: DispatchWorkItem?
+    /// The panel that draws the HUD; created only in the live app, never for a render or a demo.
+    var volumeHUDController: VolumeHUDController?
+    /// Test hook: called whenever the HUD is shown, after its state is published.
+    var volumeHUDObserver: ((VolumeHUDContent) -> Void)?
     /// DDC/CI controllers by output device UID (demo screens included).
     var ddcByOutput: [String: DDCVolumeControlling] = [:]
     /// The DDC maximum the active screen reported (raw DDC scale).
@@ -110,6 +117,12 @@ public final class AppModel: ObservableObject {
             if let data = try? store.encoded() { defaults.set(data, forKey: AppModel.storeKey) }
         } else {
             store = SettingsStore()
+        }
+        // Created in demo mode too so the HUD can be pictured; its panel is only built on show.
+        volumeHUDController = VolumeHUDController()
+        if !live, ProcessInfo.processInfo.arguments.contains("--demo") {
+            // Demo captures scroll over the icon and expect the same HUD as the live app.
+            watchIconScroll()
         }
         guard live else { return }
         if self.live { MainThreadWatchdog.shared.start() }

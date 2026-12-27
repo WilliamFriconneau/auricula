@@ -3,6 +3,10 @@ import Foundation
 
 /// The SF Symbol of the menu bar icon: it follows the active output, then the volume.
 public enum BarIconPolicy {
+    /// The fixed width of the menu bar image slot, in points. The symbols of the outputs and
+    /// of the volume waves have different natural widths; without one slot the item moves.
+    public static let slotWidth: Double = 22
+
     /// Symbol names, never shown as text.
     private enum Symbol {
         static let slashed = "speaker.slash.fill"

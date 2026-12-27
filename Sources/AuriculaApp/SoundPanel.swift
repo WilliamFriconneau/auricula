@@ -628,8 +628,32 @@ public struct BarIcon: View {
     public init(model: AppModel) { self.model = model }
 
     public var body: some View {
-        Image(systemName: model.barSymbol)
+        Image(nsImage: Self.fixedImage(symbol: model.barSymbol))
             .accessibilityLabel(Loc.t(model.barSpeech))
+    }
+
+    /// Draws the symbol in a fixed-width transparent canvas: the status item takes the canvas size,
+    /// so the item keeps the same width for every output symbol and every volume level.
+    static func fixedImage(symbol: String) -> NSImage {
+        let width = CGFloat(BarIconPolicy.slotWidth)
+        let height: CGFloat = 18
+        let configuration = NSImage.SymbolConfiguration(pointSize: 16, weight: .regular)
+        let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration)
+        let canvas = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
+            if let glyph {
+                let size = glyph.size
+                let scale = min(1, min((width - 2) / max(size.width, 1),
+                                       (height - 2) / max(size.height, 1)))
+                let drawn = NSSize(width: size.width * scale, height: size.height * scale)
+                let rect = NSRect(x: (width - drawn.width) / 2, y: (height - drawn.height) / 2,
+                                  width: drawn.width, height: drawn.height)
+                glyph.draw(in: rect)
+            }
+            return true
+        }
+        canvas.isTemplate = true
+        return canvas
     }
 }
 

@@ -16,13 +16,13 @@ public enum PaneRenderer {
             // Taller than the tallest inspector of the Outputs pane: at 1400 pt a failed rename,
             // whose row sits low in the form, was cut in the middle of the Connection card, and a
             // render that continues past its frame cannot be judged whole.
-            return SettingsPane(tab: tab, model: model, height: tab == .casques ? 1800 : 700)
+            return SettingsPane(tab: tab, model: model, height: tab == .outputs ? 1800 : 700)
                 .background(Color(nsColor: .windowBackgroundColor))
         }
     }
 
     /// Renders the quick level test sheet on a beep, without a sound device: the words, the two
-    /// tinted capsules and the "BIP 1 SUR 6 · 1 000 Hz" line.
+    /// tinted capsules and the "Beep 1 of 6 · 1,000 Hz" line.
     ///
     /// No accessibility text size here: a dynamic type size on an off-screen host renders the very
     /// same image, so a "large text" picture would say something untrue. Large text is its own

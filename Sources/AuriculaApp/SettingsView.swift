@@ -5,13 +5,13 @@ import AuriculaCore
 
 /// The panes of the Settings window, in toolbar order.
 public enum SettingsTab: String, CaseIterable, Identifiable {
-    case casques, limiteur, general, permissions
+    case outputs, limiter, general, permissions
     public var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .casques: return Loc.t("Outputs")
-        case .limiteur: return Loc.t("Limiter")
+        case .outputs: return Loc.t("Outputs")
+        case .limiter: return Loc.t("Limiter")
         case .general: return Loc.t("General")
         case .permissions: return Loc.t("Permissions")
         }
@@ -20,8 +20,8 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
     var symbol: String {
         let s: String
         switch self {
-        case .casques: s = "hifispeaker"
-        case .limiteur: s = "ear"
+        case .outputs: s = "hifispeaker"
+        case .limiter: s = "ear"
         case .general: s = "gearshape"
         case .permissions: s = "hand.raised"
         }
@@ -42,7 +42,7 @@ enum SettingsWindowLayout {
 /// reopens on the last pane used.
 public struct SettingsView: View {
     let model: AppModel
-    @AppStorage("settings.pane") private var pane: SettingsTab = .casques
+    @AppStorage("settings.pane") private var pane: SettingsTab = .outputs
 
     public init(model: AppModel) { self.model = model }
 
@@ -116,8 +116,8 @@ struct SettingsPane: View {
     @ViewBuilder private var pane: some View {
         switch tab {
         // Grows with the outputs and the earbuds: the tiles and the inspector scroll inside it.
-        case .casques: OutputsPage(model: model).formStyle(.grouped)
-        case .limiteur: LimiterPage(model: model).formStyle(.grouped)
+        case .outputs: OutputsPage(model: model).formStyle(.grouped)
+        case .limiter: LimiterPage(model: model).formStyle(.grouped)
         case .general: GeneralPage(model: model).formStyle(.grouped)
         case .permissions: PermissionsPage(model: model).formStyle(.grouped)
         }
@@ -127,7 +127,7 @@ struct SettingsPane: View {
         Group {
             if fillsWindow {
                 pane.frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if tab == .casques {
+            } else if tab == .outputs {
                 pane.frame(width: OutputsPage.width, height: height)
             } else {
                 pane.frame(width: Self.width).fixedSize(horizontal: false, vertical: true)

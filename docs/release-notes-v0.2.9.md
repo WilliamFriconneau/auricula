@@ -1,29 +1,5 @@
 # Auricula 0.2.9
 
-## Français
-
-- **Chaque sortie a sa limite** : dans le panneau, chaque sortie porte son propre interrupteur, et
-  le menu dit en clair ce qu'elle fait (« Volume non limité », « Volume limité à environ 80 dB »).
-  Un casque peut garder sa valeur quand les autres suivent la limite commune.
-
-- **Une limite commune** : un curseur commun déplace toutes les sorties d'un coup. Une sortie peut
-  garder sa propre valeur, et la migration d'une version à l'autre ne bouge aucune limite.
-
-- **L'onglet du limiteur se lit d'un coup d'œil** : le niveau actuel est une barre qui se remplit
-  avec le son, vide quand rien ne joue, le nombre à côté. Les temps d'écoute de l'OMS deviennent
-  cinq barres, une par niveau, avec les temps en clair. Une note dit que les couleurs sont un choix
-  d'Auricula et pas une règle de l'OMS.
-
-- **Étalonner chaque nouveau casque** : un casque jamais réglé reçoit une ligne discrète sous sa
-  sortie, « Pas encore réglé » puis « Régler ». Rien ne s'ouvre tout seul, l'interrupteur reste
-  libre et rien n'est obligatoire. La feuille de test dit ce qui va se passer : bips très faibles,
-  entendre ou non et pas « entendre bien », ce n'est pas un test d'audition, le volume est mis à un
-  niveau sûr, et si un autre son joue le test attend. Chaque bip est annoncé (« Bip 2 sur 6 ·
-  1 000 Hz »). « Plus tard » ne change aucun réglage et la ligne disparaît pour de bon ; le test
-  reste dans Sorties.
-
-## English
-
 - **Every output keeps its own limit**: each output in the panel has its switch, and the menu says
   what it does in plain words ("Volume not limited", "Volume limited to about 80 dB"). One headphone
   can keep its own value while the others follow the shared limit.
@@ -43,11 +19,11 @@
   sound plays. Each beep is announced ("Beep 2 of 6 · 1,000 Hz"). "Later" changes no setting and the
   line goes away for good; the test stays in Outputs.
 
+## Not in this version
 
-## Ce qui n'entre pas dans cette version
-
-- La fenêtre de réglages v2.
-- La synchronisation iCloud, et la sauvegarde dans iCloud Drive.
-- La sauvegarde locale des réglages : son moteur est écrit et testé, mais rien ne l'appelle encore et son écran de restauration n'existe pas. Elle ne monte pas.
-- Les grands caractères : lot à part, pour toutes les fenêtres à la fois.
-- La mise à jour automatique : elle demande un flux publié et une clé de signature.
+- The v2 Settings window.
+- iCloud sync, and backup to iCloud Drive.
+- Local backup of the settings: its engine is written and tested, but nothing calls it yet and its
+  restore screen does not exist. It does not ship.
+- Large text: a separate batch, for every window at once.
+- Automatic updates: they need a published feed and a signing key.

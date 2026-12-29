@@ -1,16 +1,6 @@
 # Auricula 0.2.13
 
-Build 18. Elle suit la 0.2.12 (build 17) et corrige deux défauts du volume et de l'icône.
-
-## Français
-
-- **Le volume s'affiche à la volée** : quand Auricula prend les touches de volume d'un écran
-  DDC/CI ou que le volume change en faisant défiler l'icône, un HUD apparaît comme celui de macOS :
-  symbole, niveau, muet, puis s'efface seul. Le panneau de son garde son propre curseur.
-- **L'icône de la barre ne bouge plus** : elle occupe toujours la même largeur, que le volume change
-  ou que la sortie soit un casque, des écouteurs ou des haut-parleurs.
-
-## English
+Build 18. Follows 0.2.12 (build 17) and fixes two faults, in the volume and in the icon.
 
 - **Volume shows on the fly**: when Auricula handles a DDC/CI screen's volume keys or the volume
   changes by scrolling over the icon, a HUD appears like macOS's own: symbol, level, muted, then
@@ -18,7 +8,7 @@ Build 18. Elle suit la 0.2.12 (build 17) et corrige deux défauts du volume et d
 - **The menu bar icon no longer shifts**: it always takes the same width, whether the volume
   changes or the output is headphones, earbuds or speakers.
 
-## Ce qui n'entre pas dans cette version
+## Not in this version
 
-La mise à jour automatique reste hors de cette version : elle n'est active que lorsque l'app
-porte son adresse de flux et sa clé publique.
+Automatic updates stay out of this version: they are only active when the app carries its feed
+address and its public key.

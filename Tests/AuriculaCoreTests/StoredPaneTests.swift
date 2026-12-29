@@ -4,14 +4,17 @@ import XCTest
 
 final class StoredPaneTests: XCTestCase {
     func testKeepsPanesThatStillExist() {
-        for name in ["casques", "limiteur", "general", "permissions"] {
+        for name in ["outputs", "limiter", "general", "permissions"] {
             XCTAssertEqual(StoredPane.current(name), name)
         }
     }
 
     func testMapsPanesOfEarlierVersions() {
         XCTAssertEqual(StoredPane.current("micro"), "general")
-        XCTAssertEqual(StoredPane.current("ecouteurs"), "casques")
-        XCTAssertEqual(StoredPane.current(nil), "casques")
+        // Names saved by earlier versions, kept as they were written on disk.
+        XCTAssertEqual(StoredPane.current("limiteur"), "limiter")
+        XCTAssertEqual(StoredPane.current("casques"), "outputs")
+        XCTAssertEqual(StoredPane.current("ecouteurs"), "outputs")
+        XCTAssertEqual(StoredPane.current(nil), "outputs")
     }
 }

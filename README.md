@@ -21,8 +21,8 @@ A small, free macOS menu bar app that replaces the system Sound button.
   in silence.
 - **Earbud controls** for AirReps (Airoha chip) earbuds and Nothing / CMF earbuds:
   battery, firmware version, and the settings in three groups (sound, controls, connection),
-  name. Everything else is in the Settings window (panes: Outputs, Limiter, Microphone,
-  Earbuds).
+  name. Everything else is in the Settings window (panes: Outputs, Limiter, General,
+  Permissions).
 
 ![The sound panel (screen capture with demonstration data)](docs/panel-render.png)
 

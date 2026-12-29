@@ -28,7 +28,8 @@ A small, free macOS menu bar app that replaces the system Sound button.
 
 Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later. DDC/CI works on
 Apple Silicon Macs (see the limits below).
-Licence: GPL-3.0-or-later. Settings are stored only on your Mac.
+Licence: GPL-3.0-or-later. Settings are kept on your Mac and can sync through
+[iCloud Drive](#settings-and-icloud-drive-sync).
 
 ## Languages
 
@@ -120,6 +121,19 @@ blocker act again; the choice is never undone in silence.
 **Known limit:** an app that opens the headset microphone directly (some call or
 meeting apps let you pick the device) still switches the headphones to call mode.
 Choose the built-in microphone in that app's settings.
+
+### Settings and iCloud Drive sync
+
+Settings are kept on your Mac and synced through your own iCloud Drive (folder `Auricula`),
+to follow you on your other Macs.
+
+- Nothing is sent before you press **Continue** in the welcome window. Sync then stays on
+  until you switch off **Sync with iCloud Drive** in Settings > General > iCloud.
+- Level test results are health data and have their own switch, **Include level tests**, on by
+  default: turn it off in the welcome window or in the same section.
+- Permissions, the keyboard volume keys option and built-in outputs stay specific to each Mac.
+- A change from another Mac that would protect less waits for your answer.
+- Without iCloud Drive, settings stay on your Mac and the app says so.
 
 ### Earbud controls
 

@@ -11,13 +11,13 @@ final class TestToneTests: XCTestCase {
         var gate = TestToneGate()
         XCTAssertFalse(gate.mayPlay(otherSoundPlaying: true, now: t0))
         XCTAssertFalse(gate.mayPlay(otherSoundPlaying: true, now: t0.addingTimeInterval(30)),
-                       "un son qui joue bloque le bip, même longtemps")
+                       "a playing sound holds the beep back, however long")
     }
 
     func testToneOpensAfterTheQuietPeriod() {
         var gate = TestToneGate()
         XCTAssertFalse(gate.mayPlay(otherSoundPlaying: false, now: t0),
-                       "le premier appel démarre le compte, il n'ouvre pas tout de suite")
+                       "the first call starts the count, it does not open at once")
         XCTAssertFalse(gate.mayPlay(otherSoundPlaying: false, now: t0.addingTimeInterval(1)))
         XCTAssertTrue(gate.mayPlay(otherSoundPlaying: false, now: t0.addingTimeInterval(TestToneGate.quietPeriod)))
     }
@@ -25,7 +25,7 @@ final class TestToneTests: XCTestCase {
     func testUnknownAnswerLetsTheToneThrough() {
         var gate = TestToneGate()
         XCTAssertTrue(gate.mayPlay(otherSoundPlaying: nil, now: t0),
-                      "macOS ne dit rien : un bip de notre cru ne gêne personne")
+                      "macOS says nothing: a beep of our own bothers nobody")
     }
 
     func testQuietCountRestartsWhenASoundComesBack() {
@@ -34,14 +34,14 @@ final class TestToneTests: XCTestCase {
         XCTAssertFalse(gate.mayPlay(otherSoundPlaying: false, now: t0.addingTimeInterval(1.5)))
         XCTAssertFalse(gate.mayPlay(otherSoundPlaying: true, now: t0.addingTimeInterval(2)))
         XCTAssertFalse(gate.mayPlay(otherSoundPlaying: false, now: t0.addingTimeInterval(3)),
-                       "le silence repart de zéro après l'autre son")
+                       "the silence starts from zero again after the other sound")
         XCTAssertTrue(gate.mayPlay(otherSoundPlaying: false,
                                    now: t0.addingTimeInterval(3 + TestToneGate.quietPeriod)))
     }
 
     func testFrequencyTakesTheThousandsSeparator() {
         // A no-break space, not the thin one: the capture showed a thin space reading as none.
-        // French: a no-break space. English: a comma, the same number.
+        // French interface: a no-break space. English: a comma, the same number.
         XCTAssertEqual(ThresholdCalibration.frequencyLabel(1000, thousandsSeparator: "\u{00A0}"), "1\u{00A0}000")
         XCTAssertEqual(ThresholdCalibration.frequencyLabel(2000, thousandsSeparator: "\u{00A0}"), "2\u{00A0}000")
         XCTAssertEqual(ThresholdCalibration.frequencyLabel(8000, thousandsSeparator: "\u{00A0}"), "8\u{00A0}000")

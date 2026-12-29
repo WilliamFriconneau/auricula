@@ -58,7 +58,7 @@ say() { printf '%s\n' "$*"; }
 
 need_rcodesign() {
   [ -n "$RCODESIGN" ] && [ -x "$RCODESIGN" ] || \
-    fail "rcodesign introuvable: posez RCODESIGN=/chemin/vers/rcodesign (version 0.29.0 attendue)"
+    fail "rcodesign not found: set RCODESIGN=/path/to/rcodesign (version 0.29.0 expected)"
 }
 
 usage() {
@@ -74,8 +74,8 @@ make_workspace() {
   local unshare chroot_cmd
   unshare="$(command -v unshare || true)"
   chroot_cmd="$(command -v chroot || true)"
-  [ -n "$unshare" ] || fail "unshare est requis (util-linux)"
-  [ -n "$chroot_cmd" ] || fail "chroot est requis"
+  [ -n "$unshare" ] || fail "unshare is required (util-linux)"
+  [ -n "$chroot_cmd" ] || fail "chroot is required"
   umask 077
   WORK="$(mktemp -d "${TMPDIR:-/tmp}/sign-macos-linux.XXXXXXXX")"
   chmod 700 "$WORK"
@@ -130,8 +130,8 @@ PY
 copy_entitlements() {
   # Copies one host plist into the private chroot; sets ENT_ARGS entry.
   local rel="$1" src="$2" n="$3"
-  [ -f "$src" ] || fail "droits introuvables: $src"
-  case "$rel" in /*|*..*) fail "chemin de droits invalide (relatif, sans ..): $rel" ;; esac
+  [ -f "$src" ] || fail "entitlements not found: $src"
+  case "$rel" in /*|*..*) fail "invalid entitlement path (relative, without ..): $rel" ;; esac
   local dest="/certs/entitlements/$n.plist"
   mkdir -p "$ROOT/certs/entitlements"
   cp "$src" "$ROOT$dest"
@@ -196,11 +196,11 @@ for dirpath, dirnames, filenames in os.walk(root):
         continue
     bundles.append(bundle)
 if not bundles:
-    print('rcodesign resource sealing: aucun bundle de ressources')
+    print('rcodesign resource sealing: no resource bundle')
     raise SystemExit(0)
 parent = os.path.join(root, 'Contents', '_CodeSignature', 'CodeResources')
 if not os.path.isfile(parent):
-    raise SystemExit('resource sealing: CodeResources du parent introuvable: ' + parent)
+    raise SystemExit('resource sealing: parent CodeResources not found: ' + parent)
 with open(parent, 'rb') as f:
     data = plistlib.load(f)
 keys = set(data.get('files', {})) | set(data.get('files2', {}))
@@ -210,20 +210,20 @@ for bundle in bundles:
     relbundle = os.path.relpath(bundle, root)
     own = os.path.join(bundle, 'Contents', '_CodeSignature')
     if os.path.exists(own):
-        errors.append(f'{relbundle}: signature interne interdite (Contents/_CodeSignature)')
+        errors.append(f'{relbundle}: inner signature not allowed (Contents/_CodeSignature)')
     for dirpath, dirnames, filenames in os.walk(bundle):
         for name in filenames:
             path = os.path.join(dirpath, name)
             rel = os.path.relpath(path, contents).replace(os.sep, '/')
             sealed += 1
             if rel not in keys:
-                errors.append(f'{relbundle}: fichier absent du CodeResources parent: {rel}')
+                errors.append(f'{relbundle}: file missing from the parent CodeResources: {rel}')
 if errors:
-    print('rcodesign resource sealing: ECHEC', file=sys.stderr)
+    print('rcodesign resource sealing: FAILED', file=sys.stderr)
     for e in errors:
         print('  ' + e, file=sys.stderr)
     raise SystemExit(1)
-print(f'rcodesign resource sealing: {sealed} fichier(s) dans {len(bundles)} bundle(s) de ressources scelles par le parent, aucun _CodeSignature interne')
+print(f'rcodesign resource sealing: {sealed} file(s) in {len(bundles)} resource bundle(s) sealed by the parent, no inner _CodeSignature')
 PY
 }
 
@@ -261,8 +261,8 @@ for dirpath, dirnames, filenames in os.walk(root):
         print(rel)
 PY
 )
-  [ "$n" -gt 0 ] || fail "aucun exécutable trouvé dans le paquet signé"
-  say "rcodesign verify: $n binaire(s) sans problème"
+  [ "$n" -gt 0 ] || fail "no executable found in the signed bundle"
+  say "rcodesign verify: $n binary(ies) without problem"
   assert_resource_sealing "$app"
 }
 
@@ -270,7 +270,7 @@ write_report() {
   local report="$1" label="$2"
   local app="$ROOT/work/Output.app"
   {
-    echo "Essai de signature macOS sous Linux, $label"
+    echo "macOS signing trial on Linux, $label"
     echo "rcodesign: $("$RCODESIGN" --version)"
     echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo
@@ -303,10 +303,10 @@ for dirpath, dirnames, filenames in os.walk(root):
 PY
 )
     echo
-    echo "== scellement des bundles de ressources =="
+    echo "== resource bundle sealing =="
     assert_resource_sealing "$app"
     echo
-    echo "== signatures (extraits publics) =="
+    echo "== signatures (public excerpts) =="
     # Detailed public signature fields for every executable, without any key.
     python3 - "$app" "$RCODESIGN" <<'PY'
 import os, plistlib, subprocess, sys
@@ -353,23 +353,23 @@ for dirpath, dirnames, filenames in os.walk(root):
                 seen.add(s); print(s)
 PY
     echo
-    echo "== fichiers =="
+    echo "== files =="
     find "$app" -maxdepth 4 -type f -print | sed "s|$app/||" | sort
   } > "$report"
 }
 
 run_self_test() {
   local app="${1:-dist/Auricula.app}" out="${2:-pilot-sign-test}"
-  [ -d "$app" ] || fail "paquet introuvable: $app"
+  [ -d "$app" ] || fail "bundle not found: $app"
   app="$(cd "$app" && pwd)"
   make_workspace
-  say "Essai hors réseau dans un espace isolé (certificat auto-signé jetable)..."
+  say "Offline trial in an isolated space (disposable self-signed certificate)..."
   cp -a "$app" "$ROOT/work/Input.app"
   local exe bid
   exe="$(bundle_info "$ROOT/work/Input.app/Contents/Info.plist" | sed -n '1p')"
   bid="$(bundle_info "$ROOT/work/Input.app/Contents/Info.plist" | sed -n '2p')"
   [ -x "$ROOT/work/Input.app/Contents/MacOS/$exe" ] || \
-    fail "exécutable principal introuvable: Contents/MacOS/$exe"
+    fail "main executable not found: Contents/MacOS/$exe"
   # Synthetic extension and test entitlements: they live only in this
   # disposable copy and only prove that nested signing and rights work.
   local ext_rel="Contents/PlugIns/AuriculaPilot.appex"
@@ -410,7 +410,7 @@ PLIST
     --person-name "Auricula Pilot" --profile developer-id-application \
     --team-id PILOTTEAM --validity-days 1 \
     --pem-unified-file /certs/pilot.pem >"$ROOT/generate.log" 2>&1 || \
-    { cat "$ROOT/generate.log" >&2; fail "génération du certificat jetable impossible"; }
+    { cat "$ROOT/generate.log" >&2; fail "could not generate the disposable certificate"; }
   in_container 1 /rcodesign sign \
     --pem-file /certs/pilot.pem --timestamp-url none --team-name PILOTTEAM \
     --code-signature-flags runtime \
@@ -420,24 +420,24 @@ PLIST
     --entitlements-xml-file "$ext_rel/Contents/MacOS/AuriculaPilot:/certs/extension.entitlements" \
     ${RESOURCE_EXCLUDES[@]+"${RESOURCE_EXCLUDES[@]}"} \
     /work/Input.app /work/Output.app >"$ROOT/sign.log" 2>&1 || \
-    { cat "$ROOT/sign.log" >&2; fail "signature impossible"; }
+    { cat "$ROOT/sign.log" >&2; fail "signing failed"; }
   verify_binaries
   [ -d "$out" ] || mkdir -p "$out"
   out="$(cd "$out" && pwd)"
   local signed="$out/Auricula-pilot-signed.app"
-  [ ! -e "$signed" ] || fail "sortie déjà présente: $signed (choisissez un autre dossier)"
+  [ ! -e "$signed" ] || fail "output already exists: $signed (choose another folder)"
   cp -a "$ROOT/work/Output.app" "$signed"
-  write_report "$out/pilot-report.txt" "certificat auto-signé jetable"
+  write_report "$out/pilot-report.txt" "disposable self-signed certificate"
   tar -czf "$out/pilot-signed.tar.gz" -C "$out" "Auricula-pilot-signed.app"
-  say "Signé et vérifié: $signed"
-  say "Archive pour la machine virtuelle: $out/pilot-signed.tar.gz"
-  say "Rapport (sans clé): $out/pilot-report.txt"
-  say "Aucun octet envoyé à Apple (espace réseau isolé)."
+  say "Signed and verified: $signed"
+  say "Archive for the virtual machine: $out/pilot-signed.tar.gz"
+  say "Report (no key): $out/pilot-report.txt"
+  say "Nothing was sent to Apple (isolated network namespace)."
 }
 
 check_cmd() {
-  [ $# -eq 1 ] || fail "check: APP attendu"
-  [ -d "$1" ] || fail "paquet introuvable: $1"
+  [ $# -eq 1 ] || fail "check: APP expected"
+  [ -d "$1" ] || fail "bundle not found: $1"
   assert_resource_sealing "$1"
 }
 
@@ -453,15 +453,15 @@ sign_cmd() {
       --team-name) team_name="${2:-}"; shift 2 ;;
       --offline) offline=1; shift ;;
       -h|--help) usage; exit 0 ;;
-      --*) fail "option inconnue pour sign: $1" ;;
-      *) if [ -z "$input" ]; then input="$1"; elif [ -z "$output" ]; then output="$1"; else fail "argument en trop: $1"; fi; shift ;;
+      --*) fail "unknown option for sign: $1" ;;
+      *) if [ -z "$input" ]; then input="$1"; elif [ -z "$output" ]; then output="$1"; else fail "unexpected argument: $1"; fi; shift ;;
     esac
   done
-  [ -n "$cert" ] || fail "sign: --cert FILE est requis"
-  [ -n "$input" ] && [ -n "$output" ] || fail "sign: INPUT.app OUTPUT.app attendus"
-  [ -d "$input" ] || fail "paquet introuvable: $input"
+  [ -n "$cert" ] || fail "sign: --cert FILE is required"
+  [ -n "$input" ] && [ -n "$output" ] || fail "sign: INPUT.app OUTPUT.app expected"
+  [ -d "$input" ] || fail "bundle not found: $input"
   input="$(cd "$input" && pwd)"
-  [ ! -e "$output" ] || fail "la sortie existe déjà: $output"
+  [ ! -e "$output" ] || fail "output already exists: $output"
   output="$(python3 - "$output" <<'PY'
 import os, sys
 p = os.path.abspath(sys.argv[1])
@@ -470,24 +470,24 @@ os.makedirs(d, exist_ok=True)
 print(os.path.join(os.path.realpath(d), os.path.basename(p)))
 PY
 )"
-  [ -f "$cert" ] || fail "certificat introuvable: $cert"
+  [ -f "$cert" ] || fail "certificate not found: $cert"
   local case_cert
   case "${cert,,}" in
     *.p12|*.pfx) case_cert=p12 ;;
     *.pem) case_cert=pem ;;
-    *) fail "certificat: fournir un .p12/.pfx ou un PEM unifié (certificat + clé)" ;;
+    *) fail "certificate: provide a .p12/.pfx or a unified PEM (certificate + key)" ;;
   esac
   if [ "$case_cert" = p12 ]; then
     [ -n "$password_file" ] && [ -f "$password_file" ] || \
-      fail "un .p12 exige --password-file FILE (le mot de passe n'est jamais passé en argument)"
+      fail "a .p12 needs --password-file FILE (the password is never passed as an argument)"
   elif [ -n "$password_file" ]; then
-    fail "--password-file ne sert qu'avec un .p12/.pfx"
+    fail "--password-file is only used with a .p12/.pfx"
   fi
   make_workspace
   if [ "$offline" = 1 ]; then
-    say "Signature hors réseau (certificat de test uniquement, aucun envoi à Apple)..."
+    say "Offline signing (test certificate only, nothing sent to Apple)..."
   else
-    say "Signature de version avec --for-notarization (horodatage Apple requis)..."
+    say "Release signing with --for-notarization (Apple timestamp required)..."
     copy_net_config_for_online
   fi
   cp -a "$input" "$ROOT/work/Input.app"
@@ -506,7 +506,7 @@ PY
   for spec in ${entitlement_specs[@]+"${entitlement_specs[@]}"}; do
     case "$spec" in
       *=*) rel="${spec%%=*}"; src="${spec#*=}" ;;
-      *) fail "--entitlement attend REL_PATH=FICHIER: $spec" ;;
+      *) fail "--entitlement expects REL_PATH=FILE: $spec" ;;
     esac
     n=$((n + 1))
     copy_entitlements "$rel" "$src" "$n"
@@ -527,10 +527,10 @@ PY
   args+=(${RESOURCE_EXCLUDES[@]+"${RESOURCE_EXCLUDES[@]}"})
   args+=(/work/Input.app /work/Output.app)
   in_container "$offline" "${args[@]}" >"$ROOT/sign.log" 2>&1 || \
-    { cat "$ROOT/sign.log" >&2; fail "signature impossible"; }
+    { cat "$ROOT/sign.log" >&2; fail "signing failed"; }
   verify_binaries
   cp -a "$ROOT/work/Output.app" "$output"
-  say "Paquet signé: $output"
+  say "Signed bundle: $output"
 }
 
 notarize_cmd() {
@@ -542,28 +542,28 @@ notarize_cmd() {
       --staple) staple=1; shift ;;
       --dry-run) dry=1; shift ;;
       -h|--help) usage; exit 0 ;;
-      --*) fail "option inconnue pour notarize: $1" ;;
-      *) [ -z "$path" ] || fail "un seul chemin attendu"; path="$1"; shift ;;
+      --*) fail "unknown option for notarize: $1" ;;
+      *) [ -z "$path" ] || fail "only one path expected"; path="$1"; shift ;;
     esac
   done
-  [ -n "$key" ] && [ -f "$key" ] || fail "notarize: --api-key-file JSON requis"
-  [ -n "$path" ] && [ -e "$path" ] || fail "notarize: chemin introuvable"
+  [ -n "$key" ] && [ -f "$key" ] || fail "notarize: --api-key-file JSON required"
+  [ -n "$path" ] && [ -e "$path" ] || fail "notarize: path not found"
   if git -C "${PWD:-/}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     local top key_abs
     top="$(git -C "$PWD" rev-parse --show-toplevel)"
     key_abs="$(realpath "$key")"
-    case "$key_abs" in "$top"/*) fail "la clé API ne doit pas être dans le dépôt" ;; esac
+    case "$key_abs" in "$top"/*) fail "the API key must not be inside the repository" ;; esac
   fi
   need_rcodesign
   local -a args=("$RCODESIGN" notary-submit --api-key-file "$key")
   if [ "$staple" = 1 ]; then args+=(--staple); elif [ "$wait" = 1 ]; then args+=(--wait); fi
   args+=("$path")
   if [ "$dry" = 1 ]; then
-    printf 'commande prévue (aucun envoi): '
+    printf 'planned command (nothing sent): '
     printf '%q ' "${args[@]}"; printf '\n'
     return 0
   fi
-  say "Envoi à Apple pour notarisation: $path"
+  say "Sending to Apple for notarization: $path"
   "${args[@]}"
 }
 staple_cmd() {
@@ -572,25 +572,25 @@ staple_cmd() {
     case "$1" in
       --dry-run) dry=1; shift ;;
       -h|--help) usage; exit 0 ;;
-      --*) fail "option inconnue pour staple: $1" ;;
-      *) [ -z "$path" ] || fail "un seul chemin attendu"; path="$1"; shift ;;
+      --*) fail "unknown option for staple: $1" ;;
+      *) [ -z "$path" ] || fail "only one path expected"; path="$1"; shift ;;
     esac
   done
-  [ -n "$path" ] && [ -e "$path" ] || fail "staple: chemin introuvable"
+  [ -n "$path" ] && [ -e "$path" ] || fail "staple: path not found"
   need_rcodesign
-  if [ "$dry" = 1 ]; then printf 'commande prévue (aucun envoi): %q staple %q\n' "$RCODESIGN" "$path"; return 0; fi
+  if [ "$dry" = 1 ]; then printf 'planned command (nothing sent): %q staple %q\n' "$RCODESIGN" "$path"; return 0; fi
   "$RCODESIGN" staple "$path"
 }
 encode_key_cmd() {
   local issuer="${1:-}" key_id="${2:-}" p8="${3:-}" out="${4:-}"
   [ -n "$issuer" ] && [ -n "$key_id" ] && [ -f "$p8" ] && [ -n "$out" ] || \
     fail "encode-api-key: ISSUER_ID KEY_ID PRIVATE_KEY_P8 OUTPUT_JSON"
-  [ ! -e "$out" ] || fail "sortie déjà présente: $out"
+  [ ! -e "$out" ] || fail "output already exists: $out"
   need_rcodesign
   umask 077
   "$RCODESIGN" encode-app-store-connect-api-key --output-path "$out" "$issuer" "$key_id" "$p8"
   chmod 600 "$out"
-  say "Clé API encodée: $out (mode 600, à garder hors du dépôt)"
+  say "API key encoded: $out (mode 600, keep it outside the repository)"
 }
 
 case "${1:-}" in

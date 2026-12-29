@@ -43,41 +43,41 @@ final class BuildNumberTests: XCTestCase {
 
     func testTwoVersionsCannotShareABuildNumber() {
         let text = """
-        0.2.10 13 courant
-        0.2.11 13 courant
+        0.2.10 13 current
+        0.2.11 13 current
         """
         let problems = BuildHistory.problems(text, version: "0.2.11", build: 13)
-        XCTAssertTrue(problems.contains { $0.contains("même numéro") }, "\(problems)")
+        XCTAssertTrue(problems.contains { $0.contains("same number") }, "\(problems)")
     }
 
     func testABuildNumberMustRise() {
         let text = """
-        0.2.10 14 courant
-        0.2.11 13 courant
+        0.2.10 14 current
+        0.2.11 13 current
         """
         let problems = BuildHistory.problems(text, version: "0.2.11", build: 13)
-        XCTAssertTrue(problems.contains { $0.contains("ne monte pas") }, "\(problems)")
+        XCTAssertTrue(problems.contains { $0.contains("does not rise") }, "\(problems)")
     }
 
     func testABuildNumberFromBeforeTheRuleCannotComeBack() {
         let text = """
-        0.2.8 12 ancien
-        0.2.9 12 ancien
-        0.2.10 12 courant
+        0.2.8 12 old
+        0.2.9 12 old
+        0.2.10 12 current
         """
         let problems = BuildHistory.problems(text, version: "0.2.10", build: 12)
-        XCTAssertTrue(problems.contains { $0.contains("déjà utilisé avant la règle") }, "\(problems)")
+        XCTAssertTrue(problems.contains { $0.contains("already used before the rule") }, "\(problems)")
     }
 
     func testAVersionThatWasNotRecordedIsRefused() throws {
         let (version, build) = try versionAndBuild
         // The file as it is, asked about the next version: the last line no longer matches.
         let problems = BuildHistory.problems(try history, version: version + "-next", build: build + 1)
-        XCTAssertTrue(problems.contains { $0.contains("dernière ligne") }, "\(problems)")
+        XCTAssertTrue(problems.contains { $0.contains("last line") }, "\(problems)")
     }
 
     func testAnEmptyHistoryIsRefused() {
-        let problems = BuildHistory.problems("# rien\n", version: "0.2.10", build: 13)
-        XCTAssertEqual(problems, ["build-history: aucune version lisible"])
+        let problems = BuildHistory.problems("# nothing\n", version: "0.2.10", build: 13)
+        XCTAssertEqual(problems, ["build-history: no readable version"])
     }
 }

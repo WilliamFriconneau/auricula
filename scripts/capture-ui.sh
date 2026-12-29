@@ -163,41 +163,41 @@ bar_icon() { # scenario name
   IFS=, read -r IX IY IW IH <<<"$ITEM"
   screencapture -x -R"$((IX - 40)),$IY,$((IW + 80)),$IH" "$OUT/$2.png"
 }
-bar_icon speakers "icone-$mode"
-bar_icon newoutput "icone-enceinte-bluetooth-$mode"
-bar_icon earbuds "icone-casque-$mode"
+bar_icon speakers "icon-$mode"
+bar_icon newoutput "icon-bluetooth-speaker-$mode"
+bar_icon earbuds "icon-headphones-$mode"
 start speakers fr
 
 # The panel for every scenario, French.
-capture_panel "panneau-speakers-$mode"
-check_text "panneau-speakers-$mode.txt" "Sortie"
+capture_panel "panel-speakers-$mode"
+check_text "panel-speakers-$mode.txt" "Sortie"
 start speakers fr
-capture_panel "panneau-entrees-$mode" "auricula.more"
-check_text "panneau-entrees-$mode.txt" "Entrée"
+capture_panel "panel-inputs-$mode" "auricula.more"
+check_text "panel-inputs-$mode.txt" "Entrée"
 start display-ddc fr
-capture_panel "panneau-ecran-reglable-$mode"
-check_text "panneau-ecran-reglable-$mode.txt" "Sortie"
+capture_panel "panel-screen-adjustable-$mode"
+check_text "panel-screen-adjustable-$mode.txt" "Sortie"
 start display-ddc fr
-capture_panel "sousmenu-ecran-$mode" "auricula.device.disclosure"
-check_text "sousmenu-ecran-$mode.txt" "Touches de volume du clavier"
+capture_panel "submenu-screen-$mode" "auricula.device.disclosure"
+check_text "submenu-screen-$mode.txt" "Touches de volume du clavier"
 start earbuds fr
-capture_panel "sousmenu-ecouteurs-$mode" "auricula.device.disclosure"
+capture_panel "submenu-earbuds-$mode" "auricula.device.disclosure"
 start display-plain fr
-capture_panel "panneau-ecran-non-reglable-$mode"
-check_text "panneau-ecran-non-reglable-$mode.txt" "Cet écran n’accepte pas"
+capture_panel "panel-screen-not-adjustable-$mode"
+check_text "panel-screen-not-adjustable-$mode.txt" "Cet écran n’accepte pas"
 start micconflict fr
-capture_panel "panneau-conflit-$mode"
-check_text "panneau-conflit-$mode.txt" "Bloquer ce micro"
+capture_panel "panel-conflict-$mode"
+check_text "panel-conflict-$mode.txt" "Bloquer ce micro"
 start firstlaunch fr
-capture_panel "panneau-aide-$mode"
-check_text "panneau-aide-$mode.txt" "Remplacer le bouton Son"
+capture_panel "panel-help-$mode"
+check_text "panel-help-$mode.txt" "Remplacer le bouton Son"
 
 start newoutput fr
-capture_panel "panneau-question-casque-$mode"
-check_text "panneau-question-casque-$mode.txt" "C’est un casque"
+capture_panel "panel-headphone-question-$mode"
+check_text "panel-headphone-question-$mode.txt" "C’est un casque"
 start samephones fr
-capture_panel "panneau-meme-casque-$mode"
-check_text "panneau-meme-casque-$mode.txt" "le même casque"
+capture_panel "panel-same-headphone-$mode"
+check_text "panel-same-headphone-$mode.txt" "le même casque"
 
 # The panel once the first-launch help is dismissed: the window must shrink with it. The whole
 # window is pictured, so a height left over shows as blank bands.
@@ -208,8 +208,8 @@ if click_id "auricula.hint.ok" AXButton 2>/dev/null; then
   sleep 1
   after="$(panel_rect)"
   echo "$mode: hint dismissed, window before=$before after=$after"
-  screencapture -x -R"$after" "$OUT/panneau-apres-compris-$mode.png"
-  dump_panel "panneau-apres-compris-$mode"
+  screencapture -x -R"$after" "$OUT/panel-after-got-it-$mode.png"
+  dump_panel "panel-after-got-it-$mode"
 else
   warn "after Got It: button not reached"
 fi
@@ -227,8 +227,8 @@ if click_id "auricula.more"; then
     sleep 0.8
     closed="$(panel_rect)"
     echo "$mode: show more closed, window base=$base opened=$opened closed=$closed"
-    screencapture -x -R"$closed" "$OUT/panneau-entrees-repliees-$mode.png"
-    dump_panel "panneau-entrees-repliees-$mode"
+    screencapture -x -R"$closed" "$OUT/panel-inputs-collapsed-$mode.png"
+    dump_panel "panel-inputs-collapsed-$mode"
   else
     warn "show more: second click not reached"
   fi
@@ -244,7 +244,7 @@ if click_id "auricula.hint.ok" AXButton 2>/dev/null; then
   sleep 1
   rect="$(panel_rect)"
   echo "$mode: hint dismissed (en), window=$rect"
-  screencapture -x -R"$rect" "$OUT/panneau-apres-compris-en-$mode.png"
+  screencapture -x -R"$rect" "$OUT/panel-after-got-it-en-$mode.png"
 else
   warn "after Got It (en): button not reached"
 fi
@@ -255,7 +255,7 @@ if click_id "auricula.more" && { sleep 0.8; click_id "auricula.more"; } 2>/dev/n
   sleep 0.8
   rect="$(panel_rect)"
   echo "$mode: show more closed (en), window=$rect"
-  screencapture -x -R"$rect" "$OUT/panneau-entrees-repliees-en-$mode.png"
+  screencapture -x -R"$rect" "$OUT/panel-inputs-collapsed-en-$mode.png"
 else
   warn "show more closed (en): not reached"
 fi
@@ -263,30 +263,30 @@ ui 'key code 53' >/dev/null 2>&1 || true
 
 # English panel.
 start newoutput en
-capture_panel "panneau-question-casque-en-$mode"
+capture_panel "panel-headphone-question-en-$mode"
 start samephones en
-capture_panel "panneau-meme-casque-en-$mode"
-check_text "panneau-meme-casque-en-$mode.txt" "same headphone"
+capture_panel "panel-same-headphone-en-$mode"
+check_text "panel-same-headphone-en-$mode.txt" "same headphone"
 start speakers en
-capture_panel "panneau-speakers-en-$mode"
-check_text "panneau-speakers-en-$mode.txt" "Output"
+capture_panel "panel-speakers-en-$mode"
+check_text "panel-speakers-en-$mode.txt" "Output"
 start speakers en
-capture_panel "panneau-entrees-en-$mode" "auricula.more"
-check_text "panneau-entrees-en-$mode.txt" "Input"
+capture_panel "panel-inputs-en-$mode" "auricula.more"
+check_text "panel-inputs-en-$mode.txt" "Input"
 start display-plain en
-capture_panel "panneau-ecran-non-reglable-en-$mode"
-check_text "panneau-ecran-non-reglable-en-$mode.txt" "does not accept"
+capture_panel "panel-screen-not-adjustable-en-$mode"
+check_text "panel-screen-not-adjustable-en-$mode.txt" "does not accept"
 start display-ddc en
-capture_panel "sousmenu-ecran-en-$mode" "auricula.device.disclosure"
-check_text "sousmenu-ecran-en-$mode.txt" "Keyboard volume keys"
+capture_panel "submenu-screen-en-$mode" "auricula.device.disclosure"
+check_text "submenu-screen-en-$mode.txt" "Keyboard volume keys"
 start earbuds en
-capture_panel "sousmenu-ecouteurs-en-$mode" "auricula.device.disclosure"
+capture_panel "submenu-earbuds-en-$mode" "auricula.device.disclosure"
 start micconflict en
-capture_panel "panneau-conflit-en-$mode"
-check_text "panneau-conflit-en-$mode.txt" "Use another microphone"
+capture_panel "panel-conflict-en-$mode"
+check_text "panel-conflict-en-$mode.txt" "Use another microphone"
 start firstlaunch en
-capture_panel "panneau-aide-en-$mode"
-check_text "panneau-aide-en-$mode.txt" "Replace Apple’s Sound button"
+capture_panel "panel-help-en-$mode"
+check_text "panel-help-en-$mode.txt" "Replace Apple’s Sound button"
 
 # The Settings window: the two entries of the panel, then the Limiter pane.
 capture_window() { # name window-title
@@ -302,24 +302,24 @@ capture_window() { # name window-title
 }
 
 settings_shots() { # language suffix headphones-title earbuds-title limiter-title
-  start earbuds "$1" -settings.pane casques
+  start earbuds "$1" -settings.pane outputs
   open_panel
   if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
-    capture_window "reglages-auricula$2-$mode" "$3"
+    capture_window "settings-auricula$2-$mode" "$3"
   else
     warn "settings not reached ($1)"
   fi
-  start earbuds "$1" -settings.pane limiteur
+  start earbuds "$1" -settings.pane limiter
   open_panel
   if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
-    capture_window "reglages-limiteur$2-$mode" "$5"
+    capture_window "settings-limiter$2-$mode" "$5"
   else
     warn "limiter settings not reached ($1)"
   fi
   start earbuds "$1"
   open_panel
   if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.device.settings" AXButton; then
-    capture_window "reglages-ecouteurs$2-$mode" "$4"
+    capture_window "settings-earbuds$2-$mode" "$4"
   else
     warn "earbud settings not reached ($1)"
   fi
@@ -374,13 +374,13 @@ return "none"')"
 # Clicking "Rename…" must reveal the name field: this one fails the run, it is a test.
 more_shots() { # language suffix headphones-title earbuds-title microphone-title
   open_settings "$1" general "$5"
-  capture_window "reglages-general$2-$mode" "$5"
-  open_settings "$1" casques "$3"
+  capture_window "settings-general$2-$mode" "$5"
+  open_settings "$1" outputs "$3"
   scroll_bottom "$3"
-  capture_window "reglages-casques-bas$2-$mode" "$3"
-  open_settings "$1" casques "$4"
+  capture_window "settings-outputs-bottom$2-$mode" "$3"
+  open_settings "$1" outputs "$4"
   scroll_bottom "$4"
-  capture_window "reglages-ecouteurs-bas$2-$mode" "$4"
+  capture_window "settings-earbuds-bottom$2-$mode" "$4"
   if has_role AXTextField; then echo "::error::$mode: name field shown before the click ($1)"; exit 1; fi
   click_rename "$1"
   # Escape closes the field; "Rename…" opens it again for the picture.
@@ -394,7 +394,7 @@ key code 53' >/dev/null
   sleep 0.8
   if has_role AXTextField; then echo "::error::$mode: Cancel did not close the name field ($1)"; exit 1; fi
   click_rename "$1"
-  capture_window "reglages-ecouteurs-renommer$2-$mode" "$4"
+  capture_window "settings-earbuds-rename$2-$mode" "$4"
 }
 
 settings_shots fr "" "Sorties" "Sorties" "Limiteur"
@@ -409,7 +409,7 @@ for lang in fr en; do
     start "$scenario" $lang -settings.pane general
     open_panel
     if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
-      capture_window "reglages-$scenario$suffix-$mode" "$general"
+      capture_window "settings-$scenario$suffix-$mode" "$general"
     else
       warn "$scenario settings not reached ($lang)"
     fi
@@ -418,14 +418,14 @@ done
 
 # The optional speaker maximum: submenu off then on, and the Outputs pane with it on.
 speaker_shots() { # language suffix outputs-title
-  start speakers "$1" -settings.pane casques
+  start speakers "$1" -settings.pane outputs
   open_panel
   if click_id "auricula.device.disclosure" && sleep 0.6; then
-    screencapture -x -R"$(panel_rect)" "$OUT/sousmenu-enceintes$2-$mode.png"
+    screencapture -x -R"$(panel_rect)" "$OUT/submenu-speakers$2-$mode.png"
     if click_id "auricula.speaker.limit" && sleep 0.6; then
-      screencapture -x -R"$(panel_rect)" "$OUT/sousmenu-enceintes-limite$2-$mode.png"
+      screencapture -x -R"$(panel_rect)" "$OUT/submenu-speakers-limit$2-$mode.png"
       if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings"; then
-        capture_window "reglages-sorties-enceintes$2-$mode" "$3"
+        capture_window "settings-outputs-speakers$2-$mode" "$3"
       else
         warn "speaker settings not reached ($1)"
       fi
@@ -449,7 +449,7 @@ for lang in fr en; do
   start earbuds $lang
   open_panel
   if click_id "auricula.device.disclosure" && sleep 0.6 && click_id "auricula.level.menu" && sleep 0.8; then
-    whole_screen "menu-niveau$suffix-$mode"
+    whole_screen "menu-level$suffix-$mode"
   else
     warn "level menu not reached ($lang)"
   fi
@@ -463,11 +463,11 @@ for lang in fr en; do
     warn "speaker maximum menu not reached ($lang)"
   fi
 
-  start samephones $lang -settings.pane casques
+  start samephones $lang -settings.pane outputs
   open_panel
   if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$outputs\"" &&
     click_id "auricula.output.other" AXButton && sleep 0.6 && click_id "auricula.output.forget" AXButton && sleep 0.8; then
-    whole_screen "confirmation-oublier$suffix-$mode"
+    whole_screen "confirmation-forget$suffix-$mode"
   else
     warn "forget confirmation not reached ($lang)"
   fi
@@ -476,24 +476,24 @@ for lang in fr en; do
   open_panel
   if click_id "auricula.more" && sleep 0.6 && click_id "auricula.settings" && wait_for "exists window \"$general\"" &&
     click_id "auricula.sync.restore" AXButton && sleep 0.8; then
-    whole_screen "confirmation-restaurer$suffix-$mode"
+    whole_screen "confirmation-restore$suffix-$mode"
   else
     warn "restore confirmation not reached ($lang)"
   fi
 
   start screen-headphone $lang
-  capture_panel "sousmenu-ecran-casque$suffix-$mode" "auricula.device.disclosure"
+  capture_panel "submenu-screen-headphone$suffix-$mode" "auricula.device.disclosure"
 
   permissions="Autorisations"; [ $lang = fr ] || permissions="Permissions"
   start welcome $lang
-  capture_window "accueil$suffix-$mode" "$permissions"
+  capture_window "welcome$suffix-$mode" "$permissions"
   start welcome-update $lang
-  capture_window "accueil-mise-a-jour$suffix-$mode" "iCloud"
+  capture_window "welcome-update$suffix-$mode" "iCloud"
 
   stop
   "$BIN" --hang-stopped -AppleLanguages "($lang)" & disown
   PID=$!
-  wait_for 'exists window 1 of it' && sleep 0.8 && whole_screen "arret$suffix-$mode" ||
+  wait_for 'exists window 1 of it' && sleep 0.8 && whole_screen "stopped$suffix-$mode" ||
     warn "stopped window not reached ($lang)"
 done
 
@@ -503,7 +503,7 @@ open_panel
 if click_id "auricula.more" && sleep 0.6 && click_id "auricula.about"; then
   wait_for 'exists window 1 of it'
   sleep 0.6
-  screencapture -x -R"$(ui 'get {position, size} of window 1' | tr -d ' ')" "$OUT/a-propos-$mode.png"
+  screencapture -x -R"$(ui 'get {position, size} of window 1' | tr -d ' ')" "$OUT/about-$mode.png"
 else
   warn "about panel not reached"
 fi

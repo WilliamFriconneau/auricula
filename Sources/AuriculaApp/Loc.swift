@@ -27,12 +27,12 @@ public enum Loc {
     static func decibels(_ value: Double) -> String { Loc.t("%@ dB", String(Int(value.rounded()))) }
 
     /// A date written in the language of the interface, not in the region of the Mac. A French
-    /// window on a Mac whose region is set elsewhere wrote "le 23 déc. 2026 à 4:26 AM": the month
+    /// window on a Mac whose region is set elsewhere wrote a French date followed by "4:26 AM": the month
     /// came from the language and the clock from the region, and a sentence ended up half English.
     /// French takes the French region with it, which is also what gives a 24-hour clock: without it
-    /// the sentence read "à 4:26", a time with neither morning nor afternoon. `DateFormatter` and not
-    /// `Date.FormatStyle`: measured in the build machine, the format style wrote "à 4:26" for
-    /// "fr_FR" while the formatter wrote "à 04:26", the same hour the rest of the system shows.
+    /// the sentence read "4:26", a time with neither morning nor afternoon. `DateFormatter` and not
+    /// `Date.FormatStyle`: measured in the build machine, the format style wrote "4:26" for
+    /// "fr_FR" while the formatter wrote "04:26", the same hour the rest of the system shows.
     static func date(_ date: Date, withTime: Bool = false) -> String {
         let formatter = DateFormatter()
         formatter.locale = displayLocale

@@ -1,47 +1,39 @@
-# Tests du cœur sous Linux
+# Core tests on Linux
 
-Les essais `AuriculaCoreTests` ne dépendent que de `Foundation` : logique, textes, traductions,
-règles de source (tailles de texte, interrupteur accessible, noms de fichiers). Ils tournent sous
-Linux, sans Xcode, sans Sparkle et sans machine virtuelle Mac. Aucun essai n'est retiré : c'est la
-totalité de la cible `AuriculaCoreTests` qui s'exécute.
+The `AuriculaCoreTests` tests only depend on `Foundation`: logic, texts, translations, source
+rules (text sizes, accessible switch, file names). They run on Linux, without Xcode, without
+Sparkle and without a Mac virtual machine. No test is removed: the whole `AuriculaCoreTests`
+target runs.
 
-## Commande
+## Command
 
-Sur un Linux avec une trousse Swift 5.9 ou plus récente :
+On a Linux with a Swift 5.9 or later toolchain:
 
 ```sh
 scripts/test-core-linux.sh
 ```
 
-Le script recopie `Sources/`, `Tests/AuriculaCoreTests` et `Resources/` dans un dossier temporaire,
-écrit une recette minimale (cibles `AuriculaCore` et `AuriculaCoreTests` seulement), puis lance
-`swift test`. Les essais lisent les sources de l'app et les tables `Localizable.strings` à côté
-d'eux : la copie complète garde ces contrôles sans toucher au Mac. `SWIFT=/chemin/vers/swift`
-choisit la trousse ; les arguments restants passent à `swift test`.
+The script copies `Sources/`, `Tests/AuriculaCoreTests` and `Resources/` into a temporary
+folder, writes a minimal manifest (`AuriculaCore` and `AuriculaCoreTests` targets only), then
+runs `swift test`. The tests read the app sources and the `Localizable.strings` tables next to
+them: the full copy keeps these checks without touching a Mac. `SWIFT=/path/to/swift` picks the
+toolchain; the remaining arguments are passed to `swift test`.
 
-Sur le serveur, la trousse Swift 6.4.4 vit dans `tools/swift/x`, avec un sysroot privé dans
-`tools/sysroot` (pas de root). Le lanceur local est `tools/linux-swift/run-core-tests.sh` :
+## Measurements of 26 December 2026 (base `0bf8a50`)
 
-```sh
-sh tools/linux-swift/run-core-tests.sh /chemin/vers/auricula-next
-```
-
-## Mesures du 26/12/2026 (base `0bf8a50`)
-
-| Essai | Mac (machine virtuelle, run CI 51968217666) | Linux (serveur) |
+| Test | Mac (virtual machine, CI run 51968217666) | Linux |
 |---|---|---|
-| `AuriculaCoreTests` | 250 essais, 0 échec, 5,89 s | 250 essais, 0 échec, 7,54 s |
-| `AuriculaAppTests` | 18 essais, 0 échec, 2,97 s | reste sur Mac (cible SwiftUI/AppKit) |
-| Étape `swift test` complète | 13 s | — |
-| `scripts/test-core-linux.sh` à froid | — | 20 à 32 s (copie, compilation, essais) |
+| `AuriculaCoreTests` | 250 tests, 0 failures, 5.89 s | 250 tests, 0 failures, 7.54 s |
+| `AuriculaAppTests` | 18 tests, 0 failures, 2.97 s | stays on the Mac (SwiftUI/AppKit target) |
+| Full `swift test` step | 13 s | — |
+| `scripts/test-core-linux.sh` from cold | — | 20 to 32 s (copy, build, tests) |
 
-Temps actif de la machine virtuelle par version (run 51968217666) : 2 min 25 s (checkout 2 s,
-build 10 s, tests 13 s, e2e 115 s, envois 5 s), sans compter la file d'attente du runner. Après
-déplacement des tests du cœur sur Linux, le même run ferait environ 2 min 17 s (étape de tests
-ramenée de 13 s à environ 5 s pour les 18 essais de l'app) ; à confirmer au prochain run CI.
+Active time of the virtual machine per version (run 51968217666): 2 min 25 s (checkout 2 s,
+build 10 s, tests 13 s, e2e 115 s, uploads 5 s), not counting the runner queue. With the core
+tests moved to Linux, the same run would take about 2 min 17 s (test step down from 13 s to
+about 5 s for the 18 app tests); to be confirmed on the next CI run.
 
-Ce qui reste sur le Mac ne dépend pas de ce dépôt : construction universelle de l'app, essais de
-la cible `AuriculaApp`, rendu des images, sonde de localisation du binaire, signature ad hoc et
-`ditto`. La signature et la notarisation sont pilotées sous Linux par
-`scripts/sign-macos-linux.sh` (voir `docs/signature-notarisation-linux.md`) et attendent le
-certificat Developer ID.
+What stays on the Mac does not depend on this repository: universal build of the app, tests of
+the `AuriculaApp` target, image renders, localisation probe of the binary, ad hoc signature and
+`ditto`. Signing and notarization are driven from Linux by `scripts/sign-macos-linux.sh` (see
+`docs/signing-notarization-linux.md`) and wait for the Developer ID certificate.

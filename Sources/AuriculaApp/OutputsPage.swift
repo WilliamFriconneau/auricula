@@ -267,7 +267,7 @@ private struct OutputInspector: View {
         return Section {
             Toggle(isOn: Binding(get: { output.limiterEnabled }, set: { model.setLimiter(output.key, $0) })) {
                 // The words of the tile and of the speaker inspector: one switch does not carry two
-                // names, and "Limiteur" alone was also the name of the pane.
+                // names, and "Limiter" alone was also the name of the pane.
                 Text(Loc.t("Limit volume"))
                 Text(model.limiterWarning(for: output.key)
                      ?? Loc.t("Turns the headphone down to aim for the chosen level.")).font(.footnote).foregroundStyle(Color.primary)

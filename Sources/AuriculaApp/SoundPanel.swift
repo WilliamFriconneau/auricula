@@ -367,7 +367,7 @@ public struct SoundPanel: View {
             if isEarbuds {
                 if let battery = legend(batteryParts) { caption(battery) }
                 SettingsButton(before: {
-                    UserDefaults.standard.set(SettingsTab.casques.rawValue, forKey: "settings.pane")
+                    UserDefaults.standard.set(SettingsTab.outputs.rawValue, forKey: "settings.pane")
                 }) { Text(Loc.t("Earbud Settings…")) }
                 .accessibilityIdentifier("auricula.device.earbuds")
             }
@@ -396,7 +396,7 @@ public struct SoundPanel: View {
         }
     }
 
-    /// "Droite 80 %", "Boîtier 40 %", one part per value.
+    /// "Right 80%", "Case 40%", one part per value.
     private var batteryParts: [String] {
         var parts: [String] = []
         if let battery = model.headphones.race?.battery {
@@ -418,7 +418,7 @@ public struct SoundPanel: View {
     }
 
     /// The line under an output name. A line may break between two parts, before the dot, but
-    /// never inside one: "Droite 80 %" and "environ 80 dB" stay whole, and no line ends on a dot.
+    /// never inside one: "Right 80%" and "about 80 dB" stay whole, and no line ends on a dot.
     private func legend(_ parts: [String]) -> String? {
         guard !parts.isEmpty else { return nil }
         return parts

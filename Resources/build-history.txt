@@ -1,23 +1,22 @@
-# Numéros de build d'Auricula
+# Auricula build numbers
 #
-# Un numéro par version publiée, dans l'ordre, jamais réutilisé. C'est le seul endroit du
-# dépôt où le numéro de build fait référence : Resources/Info.plist doit recopier la
-# dernière ligne, et scripts/build-app.sh refuse de construire si ce n'est pas le cas, ou si
-# le numéro apparaît déjà ailleurs. Tests/AuriculaAppTests/BuildNumberTests.swift vérifie
-# les mêmes règles sans lancer de compilation.
+# One number per published version, in order, never reused. This is the only place in the
+# repository where the build number is authoritative: Resources/Info.plist must copy the last
+# line, and scripts/build-app.sh refuses to build if it does not, or if the number already
+# appears elsewhere. Tests/AuriculaCoreTests/BuildNumberTests.swift checks the same rules
+# without compiling the app.
 #
-# Format : version, numéro de build, puis « ancien » ou « courant ».
-# « ancien »  : sorti avant la règle du 26/12/2026, qui n'imposait rien.
-# « courant » : depuis la règle. Un numéro « courant » ne peut pas répéter un numéro déjà
-#               utilisé, ni celui d'une autre version, et il doit être plus grand que le
-#               précédent.
+# Format: version, build number, then "old" or "current".
+# "old"     : released before the rule of 26 December 2026, which required nothing.
+# "current" : since the rule. A "current" number cannot repeat a number already used, nor that
+#             of another version, and it must be greater than the previous one.
 #
-# Ce fichier ne vaut que pour la suite : la 0.2.9 déjà publiée reste la build 12, telle quelle,
-# et rien ici ne la change.
-0.2.8 12 ancien
-0.2.9 12 ancien
-0.2.9 14 ancien
-0.2.10 15 ancien
-0.2.11 16 ancien
-0.2.12 17 courant
-0.2.13 18 courant
+# This file only applies from now on: 0.2.9 as already published stays build 12, as is, and
+# nothing here changes it.
+0.2.8 12 old
+0.2.9 12 old
+0.2.9 14 old
+0.2.10 15 old
+0.2.11 16 old
+0.2.12 17 current
+0.2.13 18 current

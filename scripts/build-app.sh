@@ -11,7 +11,7 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resour
 BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)"
 LAST="$(grep -v '^[[:space:]]*#' "$HISTORY" | grep -v '^[[:space:]]*$' | tail -1 \
   | sed 's/[[:space:]]\{1,\}/ /g; s/ $//')"
-if [ "$LAST" != "$VERSION $BUILD courant" ]; then
+if [ "$LAST" != "$VERSION $BUILD current" ]; then
   echo "build-history: Resources/Info.plist says $VERSION build $BUILD, the file ends with [$LAST]" >&2
   exit 1
 fi

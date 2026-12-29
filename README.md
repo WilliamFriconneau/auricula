@@ -15,6 +15,8 @@ A small, free macOS menu bar app that replaces the system Sound button.
 - **Output limiter in dB.** Keeps the sound below a level you choose, per headphone.
   You tell Auricula which outputs are headphones; speakers, screens and virtual
   outputs never get the headphone limiter (speakers can get an optional volume maximum), and a new Bluetooth output is not limited until you say so.
+- **An equalizer per output.** Five bands from 100 Hz to 8 kHz, off by default. For a
+  headphone, a curve can be suggested from the level test.
 - **Headset microphone blocker.** Never uses the Bluetooth headset microphone, so
   Bluetooth audio stays in high quality instead of dropping to call mode. An input you pick
   yourself always wins: the blocker leaves it alone and says so, it never undoes your choice
@@ -26,8 +28,8 @@ A small, free macOS menu bar app that replaces the system Sound button.
 
 ![The sound panel (screen capture with demonstration data)](docs/panel-render.png)
 
-Requires macOS 13 or later. The signal limiter needs macOS 14.2 or later. DDC/CI works on
-Apple Silicon Macs (see the limits below).
+Requires macOS 13 or later. The signal limiter and the equalizer need macOS 14.2 or later.
+DDC/CI works on Apple Silicon Macs (see the limits below).
 Licence: GPL-3.0-or-later. Settings are kept on your Mac and can sync through
 [iCloud Drive](#settings-and-icloud-drive-sync).
 
@@ -109,6 +111,21 @@ switch the option on, never at launch.
 - If the tap delivers only silence while other apps play (permission refused, for
   example), Auricula stops the tap and falls back to the volume cap, so you are never
   left without sound.
+
+### Equalizer
+
+Each output has its own equalizer in Settings > Outputs, off by default.
+
+- Five bands (100 Hz, 300 Hz, 1 kHz, 3 kHz, 8 kHz), from −12 to +12 dB, and **Reset to Flat**.
+- It runs before the limiter, which keeps the final word on the ceiling. When the output is capped
+  by volume (simple limiter or speaker maximum), only cuts are applied.
+- For a headphone, **Suggest a Curve** starts from the last quick level test and proposes at most
+  6 dB per band, to adjust by ear. Nothing is applied on its own, and **Undo Suggestion** puts the
+  equalizer back as it was.
+- It needs macOS 14.2 or later and the "system audio recording" permission.
+- Earbuds have their own equalizer: the two are named separately, and the app says when both
+  change the sound.
+- With synced settings, the curve follows the output to your other Macs.
 
 ### Headset microphone blocker
 

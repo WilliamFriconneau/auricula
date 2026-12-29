@@ -207,7 +207,8 @@ rest of the system. It follows Apple's improvement the day Apple makes one.
 
 - `Auricula --demo earbuds|speakers|newoutput` runs the app on fictional data: no audio,
   Bluetooth or saved limiter settings.
-- `scripts/capture-ui.sh <folder>` takes real screen captures of the menu, the Settings panes and
-  the About panel, light and dark. It drives the screen and changes the system appearance: CI runs
-  it on every pull request and keeps the images as the `captures` artifact.
-- `scripts/render-ui.sh <folder>` renders the Settings panes and the sound panel off screen, French and English, light and dark (108 PNG files). No session or permission needed; it shows neither the menu bar nor a real window. In these renders the footer notes are right-aligned and the long WHO sentence of the Limiter pane is cut: judge alignment and truncation on the screen captures.
+- `scripts/capture-ui.sh light|dark <folder>` takes real screen captures, one appearance per run,
+  in French and English, of the menu bar icon, the sound panel, the Settings window and the About
+  panel (French only). It drives the screen and changes the system appearance: use a dedicated test
+  machine, not your own Mac. CI does not run it.
+- `scripts/render-ui.sh <folder>` renders the Settings panes and the sound panel off screen, French and English, light and dark (108 PNG files). No session or permission needed; it shows neither the menu bar nor a real window. In these renders the footer notes are right-aligned and the long WHO sentence of the Limiter pane is cut: judge alignment and truncation on the screen captures. CI takes no screen captures: on pushes to `main` and on pull requests from this repository, it runs this script through `scripts/e2e.sh` and keeps the images as the `renders` artifact.

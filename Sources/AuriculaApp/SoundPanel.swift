@@ -168,7 +168,7 @@ public struct SoundPanel: View {
 
     private var outputsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            sectionTitle(Loc.t("Output"))
+            outputsHeader
                 .padding(.bottom, 1)
             // Each output is a two-line row, as in macOS lists: the line sits right under its name,
             // and the gap between two outputs is clearly larger than the gap inside one.
@@ -199,12 +199,33 @@ public struct SoundPanel: View {
         }
     }
 
+    /// "Output" over the names and, once, what the switches below do.
+    private var outputsHeader: some View {
+        let hasSwitch = model.outputs.contains { limit(of: $0).isOn != nil }
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            sectionTitle(Loc.t("Output"))
+            Spacer(minLength: 8)
+            if hasSwitch {
+                Text(Loc.t("Limit volume"))
+                    .font(.footnote)
+                    .foregroundStyle(Color.primary)
+                // Ends where the switches end, left of the chevron column.
+                if hasDeviceSettings { Color.clear.frame(width: 22, height: 1) }
+            }
+        }
+    }
+
+    private func limit(of device: AudioDevice) -> OutputRowLimit {
+        OutputRowLimit.of(model.store.output(device.key),
+                          volumeSettable: model.volumeIsSettable(device.key),
+                          applied: model.limiterWarning(for: device.key) == nil)
+    }
+
     /// The row of one output: badge, name with its line under it, limit switch and, for the
     /// active one, the chevron of its settings. All centred on the two-line block.
     private func outputRow(_ device: AudioDevice, index: Int, active: Bool) -> some View {
         let known = model.store.output(device.key)
-        let limit = OutputRowLimit.of(known, volumeSettable: model.volumeIsSettable(device.key),
-                                      applied: model.limiterWarning(for: device.key) == nil)
+        let limit = limit(of: device)
         var parts: [String] = []
         if let type = typeName(OutputTransport(rawValue: device.transport)) { parts.append(type) }
         if matchesEarbuds(device) { parts.append(contentsOf: batteryParts) }
@@ -219,7 +240,8 @@ public struct SoundPanel: View {
             }
             .accessibilityIdentifier("auricula.output.\(index)")
             if let known, let isOn = limit.isOn {
-                Toggle(Loc.t("Limit volume of %@", device.name), isOn: Binding(
+                let spoken = Loc.t("Limit volume of %@", device.name)
+                Toggle(spoken, isOn: Binding(
                     get: { isOn },
                     set: { value in
                         if known.isHeadphone && known.canBeHeadphone {
@@ -228,8 +250,7 @@ public struct SoundPanel: View {
                             model.setSpeakerLimit(known.key, value)
                         }
                     }))
-                    .controlSize(.mini)
-                    .labelsHidden()
+                    .toggleStyle(.auricula(spokenLabel: spoken))
                     .accessibilityIdentifier("auricula.output.detail")
             }
             if active && hasDeviceSettings {
@@ -560,8 +581,9 @@ private struct DeviceRow: View {
                 }
                 .frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 0) {
+                    // Read in full: a long name takes a second line rather than losing its end.
                     Text(name)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let detail {
                         Text(detail)
                             .font(.footnote)

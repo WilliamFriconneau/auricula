@@ -12,10 +12,16 @@ struct AuriculaSwitchStyle: ToggleStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var colorScheme
 
+    /// Set for a switch whose column is named once, above it: nothing is drawn beside the track,
+    /// and VoiceOver reads this instead. `labelsHidden()` does not reach a custom toggle style.
+    var spokenLabel: String?
+
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 10) {
-            configuration.label
-            Spacer(minLength: 8)
+            if spokenLabel == nil {
+                configuration.label
+                Spacer(minLength: 8)
+            }
             // A button, not a tap on a shape: a button takes the focus, Space toggles it, and
             // VoiceOver announces it as an actionable control with its value.
             Button {
@@ -44,7 +50,7 @@ struct AuriculaSwitchStyle: ToggleStyle {
                     }
                     .allowsHitTesting(false)
             }
-            .accessibilityLabel(Loc.t("On"))
+            .accessibilityLabel(spokenLabel ?? Loc.t("On"))
             .accessibilityValue(configuration.isOn ? Loc.t("On") : Loc.t("Off"))
             .accessibilityAddTraits(.isButton)
         }
@@ -118,4 +124,9 @@ enum AuriculaSwitch {
 extension ToggleStyle where Self == AuriculaSwitchStyle {
     /// `Toggle(...).toggleStyle(.auricula)`: the switch drawn here, in all three states.
     static var auricula: AuriculaSwitchStyle { AuriculaSwitchStyle() }
+
+    /// The same switch with nothing beside it, for a row under a column title.
+    static func auricula(spokenLabel: String) -> AuriculaSwitchStyle {
+        AuriculaSwitchStyle(spokenLabel: spokenLabel)
+    }
 }

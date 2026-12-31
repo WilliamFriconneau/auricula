@@ -185,7 +185,7 @@ public struct SoundPanel: View {
                 // read as that device's.
                 if active, case .limited(let known) = model.activeState,
                    model.store.proposesThresholdTest(known.key) {
-                    thresholdOffer(known)
+                    thresholdOffer(HeadphoneSetupState.of(known, limit: limit(of: device)), known: known)
                         .padding(.bottom, 4)
                 }
             }
@@ -307,10 +307,11 @@ public struct SoundPanel: View {
     /// and a button big enough to hit. Never mandatory: the switch above still works, nothing
     /// opens by itself, and the line goes away once a test has been recorded. Turning it down
     /// happens in the sheet ("Later"), and the test stays reachable in the Outputs pane.
-    private func thresholdOffer(_ known: KnownOutput) -> some View {
+    private func thresholdOffer(_ state: HeadphoneSetupState, known: KnownOutput) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(Loc.t("Not set up yet"))
+            Text(setupText(state))
                 .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
                 // The secondary colour is too faint for small text on the panel.
                 .foregroundStyle(Color.primary)
             SettingsButton(before: { model.requestThresholdTest(known.key) }) {
@@ -323,6 +324,14 @@ public struct SoundPanel: View {
         .padding(.leading, 34)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("auricula.threshold.offer")
+    }
+
+    private func setupText(_ state: HeadphoneSetupState) -> String {
+        switch state {
+        case .notSetUp: return Loc.t("Not set up yet")
+        case .defaultEstimate: return Loc.t("Default estimate: level test not done yet")
+        case .testNotDone: return Loc.t("Level test not done yet")
+        }
     }
 
     // MARK: Settings of the active device

@@ -33,11 +33,11 @@ for lang in fr en; do
     "$BIN" --render-tab outputs "$OUT/$lang/earbuds-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
   done
   "$BIN" --render-tab outputs "$OUT/$lang/outputs-samephones.png" --scenario samephones -AppleLanguages "($lang)"
-  "$BIN" --render-tab outputs "$OUT/$lang/outputs-screen-headphone.png" --scenario screen-headphone -AppleLanguages "($lang)"
+  "$BIN" --render-tab outputs "$OUT/$lang/outputs-hdmi-screen.png" --scenario hdmi-screen -AppleLanguages "($lang)"
   for scenario in sync sync-noicloud; do
     "$BIN" --render-tab general "$OUT/$lang/general-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
   done
-  for scenario in speakers display-ddc display-plain micconflict firstlaunch newoutput samephones nokeyboard screen-headphone; do
+  for scenario in speakers display-ddc display-plain micconflict firstlaunch newoutput samephones nokeyboard hdmi-screen; do
     "$BIN" --render-panel "$OUT/$lang/panel-$scenario.png" --scenario "$scenario" -AppleLanguages "($lang)"
   done
   COUNT="$(ls "$OUT/$lang"/*.png | wc -l | tr -d ' ')"

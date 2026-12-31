@@ -38,7 +38,7 @@ final class BuildNumberTests: XCTestCase {
     func testTheHistoryReadsTheNumbersItRecords() throws {
         let entries = BuildHistory.entries(try history)
         XCTAssertEqual(entries.first, BuildHistory.Entry(version: "0.2.8", build: 12, current: false))
-        XCTAssertEqual(entries.last, BuildHistory.Entry(version: "0.2.14", build: 19, current: true))
+        XCTAssertEqual(entries.last, BuildHistory.Entry(version: "0.2.15", build: 20, current: true))
     }
 
     func testTwoVersionsCannotShareABuildNumber() {

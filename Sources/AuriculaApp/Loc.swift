@@ -48,8 +48,8 @@ public enum Loc {
     /// "75%" in English, "75 %" in French.
     static func percent(_ value: Int) -> String { Loc.t("%@%%", String(value)) }
 
-    /// Between the parts of a legend. A line may break before the dot, never after it: the dot
-    /// stays with the part that follows instead of ending a line on its own.
+    /// Between the parts of a legend. A line may break before the dot, never after it. In the sound
+    /// panel a legend that does not fit is split without any dot (LegendText).
     static let separator = " ·\u{00A0}"
 
     /// Language actually used for the interface (for checks and diagnostics).

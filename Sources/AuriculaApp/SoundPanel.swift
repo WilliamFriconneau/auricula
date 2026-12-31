@@ -234,7 +234,7 @@ public struct SoundPanel: View {
             DeviceRow(name: device.name,
                       symbol: Self.symbol(for: device, store: model.store),
                       active: active,
-                      detail: legend(parts)) {
+                      detail: parts) {
                 deviceExpanded = false
                 model.selectOutput(device)
             }
@@ -311,11 +311,13 @@ public struct SoundPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(Loc.t("Not set up yet"))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                // The secondary colour is too faint for small text on the panel.
+                .foregroundStyle(Color.primary)
             SettingsButton(before: { model.requestThresholdTest(known.key) }) {
                 Text(Loc.t("Set up"))
             }
-            .frame(minWidth: 96, minHeight: 44)
+            // Leading: the button starts where the line above it starts.
+            .frame(minWidth: 96, minHeight: 44, alignment: .leading)
             .accessibilityIdentifier("auricula.threshold.start")
         }
         .padding(.leading, 34)
@@ -386,7 +388,11 @@ public struct SoundPanel: View {
                 speakerSettings(speaker)
             }
             if isEarbuds {
-                if let battery = legend(batteryParts) { caption(battery) }
+                if !batteryParts.isEmpty {
+                    LegendText(parts: batteryParts)
+                        .font(.footnote)
+                        .foregroundStyle(Color.primary)
+                }
                 SettingsButton(before: {
                     UserDefaults.standard.set(SettingsTab.outputs.rawValue, forKey: "settings.pane")
                 }) { Text(Loc.t("Earbud Settings…")) }
@@ -436,15 +442,6 @@ public struct SoundPanel: View {
             }
         }
         return parts
-    }
-
-    /// The line under an output name. A line may break between two parts, before the dot, but
-    /// never inside one: "Right 80%" and "about 80 dB" stay whole, and no line ends on a dot.
-    private func legend(_ parts: [String]) -> String? {
-        guard !parts.isEmpty else { return nil }
-        return parts
-            .map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }
-            .joined(separator: Loc.separator)
     }
 
     private func caption(_ text: String) -> some View {
@@ -567,7 +564,7 @@ private struct DeviceRow: View {
     let name: String
     let symbol: String
     let active: Bool
-    var detail: String? = nil
+    var detail: [String] = []
     let action: () -> Void
 
     var body: some View {
@@ -584,11 +581,10 @@ private struct DeviceRow: View {
                     // Read in full: a long name takes a second line rather than losing its end.
                     Text(name)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let detail {
-                        Text(detail)
+                    if !detail.isEmpty {
+                        LegendText(parts: detail)
                             .font(.footnote)
                             .foregroundStyle(Color.primary)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)
@@ -597,7 +593,7 @@ private struct DeviceRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
-        .accessibilityValue(detail ?? "")
+        .accessibilityValue(detail.joined(separator: Loc.separator))
         .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 }

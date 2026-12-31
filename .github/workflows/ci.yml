@@ -8,34 +8,14 @@ on:
 permissions:
   contents: read
 
-# Mac jobs only run on our own virtual machine. If it is off, they wait in the queue.
-# Pull requests from forks never run there: their Mac check is skipped.
-# There are no screen captures here: the app draws its own panel and panes (the "renders" artifact).
+# Linux checks: the core logic, texts, translations and source rules (see docs/tests-linux.md).
+# The app itself (SwiftUI, AppKit, IOKit) needs macOS: its build, its tests, the renders and the
+# release are not run here.
 jobs:
-  build:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, macOS, xcode-27, auricula]
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.0
     steps:
       - uses: actions/checkout@v4
-      - name: Toolchain
-        run: swift --version
-      - name: Build
-        run: swift build
-      - name: Unit tests
-        run: swift test
-      - name: App bundle + E2E smoke test
-        env:
-          RENDER_DIR: renders
-        run: ./scripts/e2e.sh
-      # The panel and the panes drawn by the app itself: not screen captures.
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: renders
-          path: renders
-      # The built app, so it can be installed from a check of main.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app
-          path: dist/Auricula.zip
-          if-no-files-found: error
+      - name: Core tests
+        run: sh scripts/test-core-linux.sh

@@ -19,6 +19,13 @@ runs `swift test`. The tests read the app sources and the `Localizable.strings` 
 them: the full copy keeps these checks without touching a Mac. `SWIFT=/path/to/swift` picks the
 toolchain; the remaining arguments are passed to `swift test`.
 
+## What CI runs
+
+`.github/workflows/ci.yml` runs the script above on Linux, on pushes to `main` and on pull
+requests. There is no macOS job any more: the app build, the `AuriculaAppTests` target,
+`scripts/e2e.sh` with its renders and the publication of a release are not automated at the
+moment. They need macOS.
+
 ## Measurements of 26 December 2026 (base `0bf8a50`)
 
 | Test | Mac (virtual machine, CI run 51968217666) | Linux |
@@ -33,7 +40,7 @@ build 10 s, tests 13 s, e2e 115 s, uploads 5 s), not counting the runner queue. 
 tests moved to Linux, the same run would take about 2 min 17 s (test step down from 13 s to
 about 5 s for the 18 app tests); to be confirmed on the next CI run.
 
-What stays on the Mac does not depend on this repository: universal build of the app, tests of
+What needs macOS does not depend on this repository: universal build of the app, tests of
 the `AuriculaApp` target, image renders, localisation probe of the binary, ad hoc signature and
 `ditto`. Signing and notarization are driven from Linux by `scripts/sign-macos-linux.sh` (see
 `docs/signing-notarization-linux.md`) and wait for the Developer ID certificate.

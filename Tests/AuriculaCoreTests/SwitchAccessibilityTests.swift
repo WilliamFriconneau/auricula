@@ -43,6 +43,14 @@ final class SwitchAccessibilityTests: XCTestCase {
         XCTAssertTrue(text.contains(".accessibilityAddTraits(.isButton)"), "the switch is not announced as actionable")
     }
 
+    /// A toggle with a title and an explanation hands both to the style, which has to stack them.
+    func testATwoPartLabelIsStacked() throws {
+        let text = try String(contentsOf: root.appendingPathComponent("Sources/AuriculaApp/SwitchStyle.swift"),
+                              encoding: .utf8)
+        XCTAssertTrue(text.contains("VStack(alignment: .leading, spacing: 2) { configuration.label }"),
+                      "the title and its explanation are set side by side again")
+    }
+
     /// The click target is the clear label of the button, drawn at the same size as the track: at
     /// least 20 points high, including the switches of the Outputs tiles (the small control size no
     /// longer decides their size). The drawing itself does not move: 38 by 22 points, as measured.

@@ -8,6 +8,8 @@ let package = Package(
     products: [
         .executable(name: "Auricula", targets: ["Auricula"]),
         .library(name: "AuriculaCore", targets: ["AuriculaCore"]),
+        // The app target of the Xcode project (xcode/project.yml) links this.
+        .library(name: "AuriculaApp", targets: ["AuriculaApp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1"),

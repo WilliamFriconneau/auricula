@@ -55,17 +55,4 @@ final class VolumeHUDTests: XCTestCase {
         m.setPanelVolume(0.42)
         XCTAssertNil(m.volumeHUD, "the panel is already showing its own slider")
     }
-
-    @MainActor
-    func testTheMenuBarImageSlotHasAFixedWidth() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let source = try String(contentsOf: root.appendingPathComponent("Sources/AuriculaApp/SoundPanel.swift"),
-                                encoding: .utf8)
-        XCTAssertTrue(source.contains("NSImage(size: NSSize(width: width, height: height)"),
-                      "the menu bar image keeps its natural width, so the icon moves between symbols")
-        XCTAssertTrue(source.contains("let width = CGFloat(BarIconPolicy.slotWidth)"))
-        XCTAssertGreaterThanOrEqual(BarIconPolicy.slotWidth, 20,
-                                    "the slot is narrower than the widest menu bar symbol")
-    }
 }

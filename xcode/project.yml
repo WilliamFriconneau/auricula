@@ -1,0 +1,46 @@
+# Xcode project for Xcode Cloud, and to open the app in Xcode. The project is generated, not
+# committed: run `xcodegen generate` in this folder. See docs/xcode-cloud.md.
+name: Auricula
+options:
+  deploymentTarget:
+    macOS: "13.0"
+  developmentLanguage: en
+packages:
+  AuriculaPackage:
+    path: ..
+targets:
+  Auricula:
+    type: application
+    platform: macOS
+    sources:
+      - path: ../Sources/Auricula
+      - path: ../Resources
+        excludes:
+          - Info.plist
+          - build-history.txt
+      - path: ../LICENSE
+        buildPhase: resources
+    dependencies:
+      - package: AuriculaPackage
+        product: AuriculaApp
+    settings:
+      base:
+        PRODUCT_NAME: Auricula
+        PRODUCT_BUNDLE_IDENTIFIER: dev.loculus.auricula
+        INFOPLIST_FILE: ../Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ${CI_TEAM_ID}
+        CODE_SIGN_ENTITLEMENTS: Auricula.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  Auricula:
+    build:
+      targets:
+        Auricula: all
+    test:
+      targets:
+        - package: AuriculaPackage/AuriculaAppTests
+    archive:
+      config: Release

@@ -481,8 +481,8 @@ for lang in fr en; do
     warn "restore confirmation not reached ($lang)"
   fi
 
-  start screen-headphone $lang
-  capture_panel "submenu-screen-headphone$suffix-$mode" "auricula.device.disclosure"
+  start hdmi-screen $lang
+  capture_panel "submenu-hdmi-screen$suffix-$mode" "auricula.device.disclosure"
 
   permissions="Autorisations"; [ $lang = fr ] || permissions="Permissions"
   start welcome $lang

@@ -32,4 +32,21 @@ final class OutputRowLimitTests: XCTestCase {
         XCTAssertEqual(row(nil), .unknown)
         XCTAssertNil(row(nil).isOn)
     }
+
+    /// Before the level test, the limit already acts, on the default estimate.
+    func testLimitBeforeSetupUsesTheDefaultEstimate() {
+        var store = SettingsStore()
+        let key = DeviceKey(rawValue: "screen")
+        store.noteSeen(key: key, name: "Placeholder", kind: .display)
+        store.setScreenHeadphone(key, true)
+        store.setLimiter(key, true)
+        XCTAssertTrue(store.proposesThresholdTest(key))
+        XCTAssertEqual(store.plan(for: key)?.calibratedMaxDB, AudioSettings.defaultCalibration)
+
+        var o = output(.bluetooth, headphone: true, limiter: true)
+        XCTAssertEqual(HeadphoneSetupState.of(o, limit: row(o)), .defaultEstimate)
+        XCTAssertEqual(HeadphoneSetupState.of(o, limit: row(o, applied: false)), .notSetUp)
+        o.calibratedMaxDB = 110
+        XCTAssertEqual(HeadphoneSetupState.of(o, limit: row(o)), .testNotDone)
+    }
 }

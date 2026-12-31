@@ -6,7 +6,7 @@ import SwiftUI
 import AuriculaCore
 
 public enum AuriculaInfo {
-    public static let version = "0.2.15"
+    public static let version = "0.2.16"
 }
 
 @MainActor
@@ -426,7 +426,7 @@ public final class AppModel: ObservableObject {
             m.store.global.keyboardControlForDisplays = false
             m.keyboardDenied = true
             return m
-        case "screen-headphone":
+        case "hdmi-screen":
             let m = demoDisplay(ddcResponds: true)
             let screen = DeviceKey(rawValue: "demo:screen")
             m.store.noteSeen(key: screen, name: Loc.t("HDMI screen"), kind: .display)

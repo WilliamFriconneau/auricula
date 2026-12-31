@@ -349,6 +349,8 @@
 "Set up your headphones" = "Régler ce casque";
 "Bar length follows the time, and the shortest is enlarged to stay visible." = "La longueur suit le temps, et la plus courte est agrandie pour rester visible.";
 "Not set up yet" = "Pas encore réglé";
+"Default estimate: level test not done yet" = "Estimation par défaut : test de niveau pas encore fait";
+"Level test not done yet" = "Test de niveau pas encore fait";
 "Set up" = "Régler";
 "You will hear very soft beeps." = "Vous allez entendre des bips très faibles.";
 "It is not about hearing well, only about hearing them or not." = "Il ne s’agit pas d’entendre bien, seulement de les entendre ou non.";

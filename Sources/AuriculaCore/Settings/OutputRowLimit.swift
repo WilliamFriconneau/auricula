@@ -34,3 +34,18 @@ public enum OutputRowLimit: Equatable, Sendable {
         }
     }
 }
+
+/// What the line under a headphone that has not taken the level test can truthfully say.
+public enum HeadphoneSetupState: Equatable, Sendable {
+    /// No limit is acting: only the missing setup is said.
+    case notSetUp
+    /// The limit acts, on the default level estimate.
+    case defaultEstimate
+    /// The limit acts, on an estimate already stored for this headphone.
+    case testNotDone
+
+    public static func of(_ output: KnownOutput, limit: OutputRowLimit) -> HeadphoneSetupState {
+        guard case .headphone = limit else { return .notSetUp }
+        return output.calibratedMaxDB == nil ? .defaultEstimate : .testNotDone
+    }
+}

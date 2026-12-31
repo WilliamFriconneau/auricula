@@ -19,7 +19,9 @@ struct AuriculaSwitchStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 10) {
             if spokenLabel == nil {
-                configuration.label
+                // A title and its explanation reach a custom style as two views: the stack puts one
+                // under the other, as the system switch does; the row alone sets them side by side.
+                VStack(alignment: .leading, spacing: 2) { configuration.label }
                 Spacer(minLength: 8)
             }
             // A button, not a tap on a shape: a button takes the focus, Space toggles it, and

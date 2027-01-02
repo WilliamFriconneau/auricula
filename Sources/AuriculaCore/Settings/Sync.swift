@@ -174,7 +174,12 @@ extension SettingsStore {
         }
         s.removedOutputs = removed.isEmpty ? nil : removed
 
-        if (other.sharedModifiedAt ?? .distantPast) > (globalModifiedAt ?? .distantPast) {
+        // Values chosen before dates existed win over defaults nobody has touched.
+        func dated(_ date: Date?, _ values: SharedSettings) -> Date {
+            date ?? (values == SharedSettings(AudioSettings()) ? .distantPast : Date(timeIntervalSince1970: 0))
+        }
+        let theirSharedDate = dated(other.sharedModifiedAt, other.shared)
+        if theirSharedDate > dated(globalModifiedAt, SharedSettings(global)) {
             s.global.blockHeadsetMic = other.shared.blockHeadsetMic
             s.global.useVolumeCap = other.shared.useVolumeCap
             s.global.scrollOnIcon = other.shared.scrollOnIcon
@@ -183,7 +188,8 @@ extension SettingsStore {
             } else {
                 s.global.defaultTargetDB = other.shared.defaultTargetDB
             }
-            s.globalModifiedAt = other.sharedModifiedAt
+            // Dated even when the file had none, so that a refused limit is not asked about again.
+            s.globalModifiedAt = theirSharedDate
         }
         if (other.calibrationReferenceModifiedAt ?? .distantPast) > (calibrationReferenceModifiedAt ?? .distantPast) {
             s.calibrationReference = other.calibrationReference

@@ -26,6 +26,7 @@ public struct SyncDocument: Codable, Equatable, Sendable {
     public var calibrationReferenceModifiedAt: Date?
     public var outputs: [KnownOutput]
     public var declined: [DeviceKey]
+    public var differentHeadphones: [DeviceKey]?
     public var removed: [DeviceKey: Date]
 
     public init(_ store: SettingsStore, includeAudiograms: Bool) {
@@ -43,6 +44,8 @@ public struct SyncDocument: Codable, Equatable, Sendable {
         let kept = outputs
         declined = store.declined.filter { key in kept.contains { $0.key == key } }
             .sorted { $0.rawValue < $1.rawValue }
+        let different = (store.differentHeadphones ?? []).filter { key in kept.contains { $0.key == key } }
+        differentHeadphones = different.isEmpty ? nil : different.sorted { $0.rawValue < $1.rawValue }
         removed = store.removedOutputs ?? [:]
     }
 }
@@ -173,6 +176,10 @@ extension SettingsStore {
             if o.isLimited || o.isSpeakerLimited { pending.append(.removal(key, date)) } else { s.forget(key) }
         }
         s.removedOutputs = removed.isEmpty ? nil : removed
+        // An answer given on either Mac holds for both.
+        let different = Set((differentHeadphones ?? []) + (other.differentHeadphones ?? []))
+            .filter { s.output($0) != nil }
+        s.differentHeadphones = different.isEmpty ? nil : different.sorted { $0.rawValue < $1.rawValue }
 
         // Values chosen before dates existed win over defaults nobody has touched.
         func dated(_ date: Date?, _ values: SharedSettings) -> Date {
@@ -213,8 +220,15 @@ extension SettingsStore {
 
     /// A headphone under another identifier that carries the same name: the app asks "is it the same?".
     public func sameHeadphoneCandidate(for key: DeviceKey) -> KnownOutput? {
-        guard let new = output(key), new.canBeHeadphone, !new.isHeadphone, !declined.contains(key) else { return nil }
+        guard let new = output(key), new.canBeHeadphone, !new.isHeadphone, !declined.contains(key),
+              differentHeadphones?.contains(key) != true else { return nil }
         return outputs.first { $0.key != key && $0.name == new.name && $0.isHeadphone }
+    }
+
+    /// The user answered "no, another headphone": the question is not asked again.
+    public mutating func rejectSameHeadphone(for key: DeviceKey) {
+        guard differentHeadphones?.contains(key) != true else { return }
+        differentHeadphones = ((differentHeadphones ?? []) + [key]).sorted { $0.rawValue < $1.rawValue }
     }
 
     /// The user answered "yes, it is the same": the settings are copied.

@@ -185,6 +185,9 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public var outputs: [KnownOutput] = []
     /// Outputs for which the user answered "no" to the first-connection question.
     public var declined: [DeviceKey] = []
+    /// Outputs the user said are not a headphone already known under another identifier. Nil until
+    /// such an answer: data written before this field still decodes.
+    public var differentHeadphones: [DeviceKey]?
     /// Set by the migration from a version before 0.1.2 that had no per-device entry: those versions
     /// treated every wireless headphone as a headphone, so the first one seen after the update keeps
     /// that status. Cleared once used.
@@ -344,6 +347,7 @@ public struct SettingsStore: Codable, Equatable, Sendable {
     public mutating func forget(_ key: DeviceKey) {
         outputs.removeAll { $0.key == key }
         declined.removeAll { $0 == key }
+        differentHeadphones?.removeAll { $0 == key }
         if calibrationReference == key { calibrationReference = nil }
     }
 

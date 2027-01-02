@@ -146,6 +146,22 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(s.output(other)?.isHeadphone, true)
     }
 
+    func testAnotherHeadphoneAnswerIsKeptAndCrosses() throws {
+        var a = mac()
+        let other = DeviceKey(rawValue: "uid:x")
+        a.noteSeen(key: other, name: "Phones", kind: .bluetooth)
+        var b = a
+        a.rejectSameHeadphone(for: other)
+        XCTAssertNil(a.sameHeadphoneCandidate(for: other))
+        a = SettingsStore.decoded(from: try a.encoded())
+        XCTAssertNil(a.sameHeadphoneCandidate(for: other))
+        _ = try cloud.sync(a, includeAudiograms: false)
+        b = try cloud.sync(b, includeAudiograms: false).store
+        XCTAssertEqual(b.differentHeadphones, [other])
+        a.forget(other)
+        XCTAssertEqual(a.differentHeadphones, [])
+    }
+
     func testAMacThatOnlySawTheHeadphoneTakesItsSettings() throws {
         var a = mac(limit: 70)
         a.outputs[0].modifiedAt = nil

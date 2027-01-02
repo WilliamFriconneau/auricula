@@ -53,6 +53,43 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(result.store.output(key)?.targetDB, 90)
     }
 
+    /// General settings chosen before the sync existed carry no date: they still have to reach
+    /// a Mac where nobody has touched them, in whichever order the two Macs sync.
+    func testUndatedGeneralSettingsCross() throws {
+        var a = SettingsStore()
+        a.global.blockHeadsetMic = false
+        a.global.scrollOnIcon = false
+        a.global.defaultTargetDB = 75
+        let b = SettingsStore()
+        _ = try cloud.sync(b, includeAudiograms: false)
+        _ = try cloud.sync(a, includeAudiograms: false)
+        let onB = try cloud.sync(b, includeAudiograms: false)
+        XCTAssertEqual(SharedSettings(onB.store.global), SharedSettings(a.global))
+        XCTAssertEqual(onB.pending, [])
+        let onA = try cloud.sync(a, includeAudiograms: false)
+        XCTAssertEqual(SharedSettings(onA.store.global), SharedSettings(a.global))
+    }
+
+    func testALooserUndatedLimitIsAskedOnce() throws {
+        var a = SettingsStore()
+        a.global.defaultTargetDB = 90
+        _ = try cloud.sync(a, includeAudiograms: false)
+        let first = try cloud.sync(SettingsStore(), includeAudiograms: false)
+        XCTAssertEqual(first.store.global.defaultTargetDB, 80)
+        XCTAssertEqual(first.pending, [.sharedLimit(90)])
+        XCTAssertEqual(try cloud.sync(first.store, includeAudiograms: false).pending, [])
+    }
+
+    func testADatedReturnToDefaultsBeatsUndatedSettings() throws {
+        var a = SettingsStore()
+        a.global.scrollOnIcon = false
+        var b = SettingsStore()
+        change(&b, at: 5) { $0.global.scrollOnIcon = false }
+        change(&b, at: 6) { $0.global.scrollOnIcon = true }
+        _ = try cloud.sync(b, includeAudiograms: false)
+        XCTAssertTrue(try cloud.sync(a, includeAudiograms: false).store.global.scrollOnIcon)
+    }
+
     func testRemovalDoesNotComeBack() throws {
         var a = mac()
         a.setLimiter(key, false)

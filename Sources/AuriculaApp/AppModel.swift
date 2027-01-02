@@ -59,7 +59,6 @@ public final class AppModel: ObservableObject {
     // MARK: iCloud Drive (behaviour in AppModel+Sync.swift)
     @Published var syncStatus: SyncStatus = .waiting
     @Published var syncPending: [LooserChange] = []
-    @Published var differentHeadphones: Set<DeviceKey> = []
     var applyingSync = false
     var syncTimer: Timer?
     var pendingSync: DispatchWorkItem?

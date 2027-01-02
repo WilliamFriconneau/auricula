@@ -163,11 +163,11 @@ extension AppModel {
 
     /// The known headphone to ask about for this output, unless the user already said no.
     func sameHeadphone(as key: DeviceKey) -> KnownOutput? {
-        differentHeadphones.contains(key) ? nil : store.sameHeadphoneCandidate(for: key)
+        store.sameHeadphoneCandidate(for: key)
     }
 
     func answerSameHeadphone(_ other: DeviceKey, for key: DeviceKey, same: Bool) {
-        if same { store.adopt(other, for: key) } else { differentHeadphones.insert(key) }
+        if same { store.adopt(other, for: key) } else { store.rejectSameHeadphone(for: key) }
     }
 
     func describe(_ change: LooserChange) -> String {
